@@ -85,3 +85,6 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 @media(max-width:720px){.app .inline-form,.app .form-grid{gap:16px 12px}.app .panel{padding:16px}.app main{gap:16px}.app .modal form{gap:16px}}
 
 @media(max-width:350px){.signin-screen{padding-inline:10px}.registration-check iframe{height:92px}}
+
+/* Registration: only the official challenge; no duplicate labels. */
+.registration-check{display:block;min-width:0;width:100%;margin:2px 0;background:var(--bg);color-scheme:inherit}.registration-check iframe{width:100%;height:66px;background:var(--bg);display:block;border:0;border-radius:4px;color-scheme:inherit}.registration-check.compact iframe{height:142px}.registration-recovery{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}.registration-recovery p{font-size:11px;line-height:1.6}.registration-recovery button{flex-shrink:0}.signin-form>.signin-mode{margin-top:0}.signin-footer{margin-top:32px}

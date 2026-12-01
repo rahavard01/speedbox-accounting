@@ -1,4 +1,4 @@
-# MONEYBOX — 0.2.5
+# MONEYBOX — 0.2.6
 نرم‌افزار حسابداری مستقل. اتصال به پنل اسپیدباکس عمداً انجام نشده است. نسخه توسعه آزمایشی، نه محصول آماده استفاده مالی واقعی.
 
 The private repository may be renamed to MONEYBOX by its owner. Existing app identifiers, IndexedDB name, encryption salt, Cloudflare Worker and D1 identifiers are intentionally preserved for compatibility. Use the repository’s current Clone URL.
