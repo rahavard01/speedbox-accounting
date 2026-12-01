@@ -1,8 +1,6 @@
-# Scope / release gates
-0.1 local foundation: Persian RTL, six themes, one ledger in toman, double-entry journal, manual receipts/expenses/transfers, balances, contacts, reminders, CSV export and backup/restore. Local data is not encrypted at rest; do not use with real financial records yet.
+# Release scope and gates
+0.2 development preview: Persian RTL, six themes, whole-toman double-entry ledger, manual receipts/expenses/transfers, balances, contacts, reminders, CSV journal, multi-line purchase/sales invoices, inventory with FIFO lot allocation, full invoice reversal, multiple separate vaults, AES-GCM encrypted local and cloud snapshots, password-derived keys, encrypted backup, conflict-aware sync protocol, PWA, native test build definitions.
 
-Next: encrypted authentication and cloud sync (Cloudflare Workers/D1/Pages free plan subject to quotas; no paid services without approval). Conflict handling, idempotency, multi-device recovery, encryption and authorization tests required before release. Windows Tauri installer and Android Capacitor APK, iOS PWA hosted via HTTPS. Native binaries not included in 0.1.
+Pending: live Cloudflare deployment and real-device testing; security review, quota and recovery tests, native export/printing/notifications verification, production signing and updater, stable release packaging, consolidated multi-business reports, multi-currency/FX, discounts and tax, partial invoice settlement/returns, checks and installments/loans, budgets, fiscal periods, advanced PDF/Excel reports, OCR, subscriptions, push/Telegram, optional AI and tax integration. Do not market the prototype as a complete accounting package. Never use real financial records before these gates are met.
 
-Further scope: multi-business, multi-currency and rates, invoices, inventory/costing, checks and installments, loans, budgets, fiscal periods, reporting and printing, OCR, subscriptions and alerts, Telegram, optional AI and tax integration. These are not implemented yet. Do not market the prototype as a complete accounting package.
-
-SpeedBox panel integration is explicitly deferred. No changes or calls to the existing panel, no stored panel credentials. Later review read-only permissions and available endpoints; avoid storing an administrator password.
+SpeedBox panel integration explicitly deferred. No changes or calls to existing panel, no stored panel credentials. Later review existing read-only endpoints and account privileges without changing panel code.

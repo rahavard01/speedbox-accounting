@@ -1,19 +1,22 @@
-# SpeedBox Accounting — 0.1.0 (development preview)
+# SpeedBox Accounting — 0.2.0 development preview
+نرم‌افزار حسابداری مستقل. اتصال به پنل اسپیدباکس عمداً انجام نشده است. نسخه توسعه آزمایشی، نه محصول آماده استفاده مالی واقعی.
 
-نرم‌افزار حسابداری مستقل؛ نسخه توسعه اولیه، نه محصول نهایی. اتصال به پنل اسپیدباکس فعلاً انجام نمی‌شود.
-
-## Windows local preview
-Install Node.js 22 LTS (or compatible supported Node 22 release) and Git. From PowerShell:
-
+## Run locally
+Node.js 22, Git. PowerShell:
 ```powershell
 git clone https://github.com/rahavard01/speedbox-accounting.git
 cd speedbox-accounting
 npm install
 npm test
-npm run dev
-````
-Open http://127.0.0.1:5173 in Edge/Chrome. No login is implemented in this local preview. Data is in the browser's IndexedDB, not on GitHub. Do not use real financial data until security, concurrent-tab handling and backup validation have been completed. Keep one tab open. Clearing browser/site data can erase the ledger. Export backups frequently; JSON backup is unencrypted.
+npm run build
+npm run preview
+```
+Open http://127.0.0.1:4173. Use a new test vault name (English) and strong 14+ character passphrase. Leave cloud URL blank for local mode. Browser must support Web Crypto and Web Locks. Different ports/origins have different local data. One tab at a time. Lock / switch business from Settings. Encrypted JSON backup requires the same vault name and passphrase; restore merges, not destructive replacement. CSV is plaintext and must be protected.
 
-For production-like offline PWA test: `npm run build` then `npm run preview`; open http://127.0.0.1:4173 and wait for service worker installation before going offline. Browser storage for different ports is separate. Hosting on HTTPS is required for phone PWA testing; no hosting or cloud account is configured yet.
+## Installers (test)
+GitHub Actions > Build test installers > Run workflow (main), or check the push-triggered run. Download the Windows and Android artifacts only after successful builds; extract ZIP. Windows NSIS setup is unsigned; Android APK is debug-signed, not production release. Android debug keys may change on new builds; do not rely on updating in place or uninstall without encrypted backup. Install on personal test devices only. GitHub Actions consumes included runner minutes; do not enable paid billing for this project without approval.
 
-See docs/ROADMAP.md for pending scope. Currency: whole toman; no tax/legal compliance claim. No credentials or financial records should be committed to GitHub.
+## iPhone and sync
+See docs/CLOUDFLARE.md. No Cloudflare resource is automatically deployed by the repo. Deploy the Worker with static assets on free tier, then install from Safari. Native builds use the same URL for cloud sync. No App Store account needed.
+## Scope
+Double-entry, accounts/people, receipt/expense/transfer, journal, basic financial reports, purchase/sales invoices with FIFO stock, six themes, reminders, encrypted local vault and sync protocol. Separate vaults for businesses, no consolidated reporting. See docs/ROADMAP.md for pending work and release gates.

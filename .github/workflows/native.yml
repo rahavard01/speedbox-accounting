@@ -1,6 +1,12 @@
 name: Build test installers
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/native.yml'
+      - 'src-tauri/**'
+      - 'capacitor.config.json'
 permissions:
   contents: read
 jobs:
