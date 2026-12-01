@@ -64,7 +64,7 @@ public class MoneyboxSms extends Plugin {
             JSArray input=call.getArray("rules");JSONArray rules=new JSONArray();
             if(input!=null)for(int i=0;i<input.length();i++){
                 JSONObject r=input.getJSONObject(i);
-                String sender=Store.sender(r.optString("sender")),account=r.optString("account"),unit=r.optString("unit");
+                String sender=Store.sender(r.optString("sender")),account=r.optString("account"),unit="IRR";
                 if(!unit.isEmpty()&&!unit.equals("IRR")&&!unit.equals("IRT"))throw new IllegalArgumentException();
                 if(sender.isEmpty()||account.isEmpty()||account.length()>128||rules.length()>=30)throw new IllegalArgumentException();
                 for(int j=0;j<rules.length();j++)if(sender.equals(rules.getJSONObject(j).getString("sender")))throw new IllegalArgumentException();
@@ -99,7 +99,7 @@ public class MoneyboxSms extends Plugin {
                 SmsMessage[] parts=Telephony.Sms.Intents.getMessagesFromIntent(intent);if(parts==null||parts.length==0)return;
                 String sender=Store.sender(parts[0].getOriginatingAddress());if(sender.isEmpty())return;
                 JSONArray rules=config.optJSONArray("rules");if(rules==null)return;String account="",unit="";
-                for(int i=0;i<rules.length();i++){JSONObject r=rules.getJSONObject(i);if(sender.equals(r.getString("sender"))){account=r.getString("account");unit=r.optString("unit");break;}}
+                for(int i=0;i<rules.length();i++){JSONObject r=rules.getJSONObject(i);if(sender.equals(r.getString("sender"))){account=r.getString("account");unit="IRR";break;}}
                 if(account.isEmpty())return;
                 StringBuilder body=new StringBuilder();for(SmsMessage part:parts){if(!sender.equals(Store.sender(part.getOriginatingAddress())))return;body.append(part.getMessageBody());if(body.length()>4000)return;}
                 JSONObject parsed=Store.parse(body.toString(),unit);if(parsed==null)return;
