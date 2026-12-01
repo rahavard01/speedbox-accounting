@@ -1,9 +1,10 @@
+import {sameAccountName} from './account-presets.mjs';
 import {balances,validateBook} from './core.mjs';
 import {personId,personBalance,accountGroup} from './daily.mjs';
 import {obligationState} from './obligations.mjs';
 import {bankMetadata} from './bank-details.mjs';
 export const active=x=>!x.archived;
-const allowed={accounts:['name','description','bankId','card','accountNo','iban','group'],contacts:['name','phone','kind'],products:['name','code','price','kind'],reminders:['title','date','time','done','modifiedAt'],budgets:['name','account','amount','start','end'],obligations:['notes','number']};
+const allowed={accounts:['name','description','bankId','card','accountNo','iban','group','icon'],contacts:['name','phone','kind','icon'],products:['name','code','price','kind'],reminders:['title','date','time','done','modifiedAt'],budgets:['name','account','amount','start','end'],obligations:['notes','number']};
 const fail=m=>{throw Error(m)};
 export function revise(row,patch){return {...row,...patch,editRevision:(row.editRevision||0)+1}}
 export function manage(book,kind,id,patch={},remove=false){
@@ -16,7 +17,7 @@ export function manage(book,kind,id,patch={},remove=false){
  patch={archived:true};
  }else{
  patch=Object.fromEntries(Object.entries(patch).filter(([k])=>allowed[kind].includes(k)));
- if(kind==='accounts'){if(old.personId||old.obligationId)fail('حساب سیستمی از بخش مربوط مدیریت می‌شود');if(patch.name!==undefined&&(!patch.name.trim()||book.accounts.some(a=>a.id!==id&&active(a)&&a.name===patch.name)))fail('نام حساب نامعتبر یا تکراری است');if(accountGroup(old)==='bank'){patch={...patch,...bankMetadata({...old,...patch}),group:'bank'}}else if(patch.group!==undefined)delete patch.group}
+ if(kind==='accounts'){if(old.personId||old.obligationId)fail('حساب سیستمی از بخش مربوط مدیریت می‌شود');if(patch.name!==undefined&&(!patch.name.trim()||book.accounts.some(a=>sameAccountName(a,patch.name,accountGroup(old),old.parent||'',id))))fail('نام حساب نامعتبر یا تکراری است');if(accountGroup(old)==='bank'){patch={...patch,...bankMetadata({...old,...patch}),group:'bank'}}else if(patch.group!==undefined)delete patch.group}
  if(kind==='contacts'&&!String(patch.name??old.name).trim())fail('نام شخص را وارد کنید');
  if(kind==='products'&&patch.kind!==undefined&&patch.kind!==old.kind&&book.invoices.some(o=>o.lines.some(l=>l.product===id)))fail('نوع کالای دارای سابقه قابل تغییر نیست');
  }

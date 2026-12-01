@@ -426,3 +426,40 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 @media (forced-colors:active){
  .app .ledger-overview,.app .ledger-metric:nth-child(n){background-image:none!important;box-shadow:none!important}
 }
+
+/* Colored, locally rendered vector account artwork and nested account browser. */
+.account-icon-art{--icon-tone:#687384;display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;border-radius:10px;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--icon-tone) 82%,white),var(--icon-tone) 42%,color-mix(in srgb,var(--icon-tone) 75%,#172032));box-shadow:inset 0 1px 0 #ffffff66,inset 0 0 0 1px #ffffff18,0 2px 6px #0002;vertical-align:middle}
+.account-icon-art svg{color:#fff!important;flex-shrink:0;filter:drop-shadow(0 1px 1px #0004)}
+.app .account-tree-row{display:flex;align-items:center;gap:4px;padding-inline-start:calc(var(--tree-depth,0) * 13px);border-bottom:1px solid var(--line);min-width:0}
+.app .account-tree-row>.account-nav-row{flex:1;min-width:0;border-bottom:0;gap:8px;padding:10px 0}
+.app .account-tree-row>.account-nav-row>span:not(.account-icon-art):not(.bank-mark){min-width:0;flex:1;overflow-wrap:anywhere}
+.app .account-tree-row>.account-nav-row>strong{font-size:12px;white-space:normal;text-align:left;flex:0 1 auto}
+.app .account-tree-toggle{flex:0 0 34px;width:34px;height:36px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--muted)}
+.account-tree-toggle .expanded{transform:rotate(180deg)}
+.app .account-detail-title{display:flex;align-items:center;gap:9px}
+.app .account-icon-field,.app .account-select-field{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:13px;font-weight:550;color:var(--muted)}
+.app .icon-picker-trigger{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:4px 8px;text-align:right;background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:var(--control-radius)}
+.icon-picker-trigger>span:nth-child(2){flex:1}
+.icon-picker-trigger .account-icon-art,.account-select-art .account-icon-art{width:32px;height:32px;flex-basis:32px}
+.picker-dialog .icon-search{display:flex;align-items:center;gap:7px;background:var(--surface2);padding:0 10px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}
+.picker-dialog .icon-search input{border:0!important;outline:0!important;background:transparent!important;width:100%;min-width:0;font-size:16px;box-shadow:none!important}
+.icon-picker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:53dvh;overflow:auto}
+.icon-picker-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:7px 3px;border:1px solid var(--line);background:var(--surface2);color:var(--text);height:auto;min-height:72px;border-radius:8px}
+.icon-picker-grid button span:last-child{font-size:10px;overflow-wrap:anywhere;white-space:normal;text-align:center;line-height:1.5}
+.icon-picker-grid button[aria-pressed=true],.account-visual-options button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.app .account-select-control{display:flex;gap:7px;align-items:center;min-width:0}
+.app .account-select-control select{flex:1;min-width:0;width:100%}
+.app .account-select-art{width:42px;height:42px;flex:0 0 42px;padding:3px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface2)}
+.app .account-select-art .bank-mark{width:32px;height:32px;flex-basis:32px}
+.account-visual-options{display:grid;gap:12px;max-height:55dvh;overflow:auto}
+.account-visual-options section{display:grid;gap:5px}
+.account-visual-options section>small{font-weight:700;color:var(--muted);padding:5px}
+.account-visual-options button{display:flex;align-items:center;gap:9px;text-align:right;width:100%;min-height:43px;height:auto;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--text);white-space:normal}
+.account-visual-options button>span:last-child{min-width:0;overflow-wrap:anywhere;line-height:1.45}
+@media(max-width:350px){.app .account-tree-row{padding-inline-start:calc(var(--tree-depth,0) * 8px)}.icon-picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media screen{.app .entry-modal button.primary[data-tone]{background-image:var(--shine-button)}}
+@media(forced-colors:active){.account-icon-art{background:none;color:CanvasText;box-shadow:none;border:1px solid CanvasText}.account-icon-art svg{color:CanvasText!important;filter:none}}
+
+.app .account-nav-row>.account-icon-art,.app .person-row>.account-icon-art,.app .account-detail-title>.account-icon-art{flex:0 0 36px!important;min-width:36px;width:36px;height:36px}.app .account-select-art{height:var(--control-height);min-height:var(--control-height);width:var(--control-height);flex-basis:var(--control-height)}.app .account-select-control select{height:var(--control-height)}.app .icon-picker-trigger .bank-mark{width:32px;height:32px;flex-basis:32px!important}
+@media screen{.app button.primary[data-tone]{background-image:var(--shine-button)}}
+@media print{.account-icon-art{background:none;color:var(--text);box-shadow:none}.account-icon-art svg{color:var(--text)!important;filter:none}}

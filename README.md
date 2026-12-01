@@ -52,3 +52,5 @@ Mobile photo capture is offered when the platform supports it; oversized decodab
 0.3.8: static satin finish across all twelve existing palettes, with subtle gradients, highlights and shadows; no change to finance, sync, form geometry or print appearance. No continuous animation or backdrop blur.
 
 0.3.9: clearer porcelain-style reflections on five light palettes, reduced neutral white wash on the dark financial overview, and corrected the metric background cascade detected by the 0.3.8 browser test. No accounting or synchronization changes.
+
+0.4.0: 155 video-derived preset accounts with nested categories, 96 local vector icon choices, editable icons and visual transaction account selection. Presets added on unlock, idempotently and with no opening transactions; existing entries, base system accounts, custom accounts and archived presets retained. No preset bank brands or people are created. Parent balances and budgets include descendants. SMS integration remains separate.
