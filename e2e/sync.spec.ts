@@ -1,0 +1,17 @@
+import {test,expect} from '@playwright/test';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';import worker from '../worker/index.mjs';
+test('two devices synchronize encrypted independent transactions',async({browser})=>{
+ test.setTimeout(120000);
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../worker/migrations/0001_vault.sql',import.meta.url),'utf8'));
+ const env={SETUP_CODE:'test-setup-code-long-enough-123',DB:{prepare(sql:string){const stmt=db.prepare(sql);return {bind(...args:any[]){return {first:async()=>stmt.get(...args),run:async()=>({meta:{changes:stmt.run(...args).changes}})}}}}},ASSETS:{fetch:async()=>new Response('static')}};
+ const ca=await browser.newContext({serviceWorkers:'block'}),cb=await browser.newContext({serviceWorkers:'block'});let blockB=false;
+ try{
+ for(const c of [ca,cb])await c.route('https://vault.test/api/**',async route=>{if(c===cb&&blockB){await route.abort('internetdisconnected');return}const q=route.request(),method=q.method();const request=new Request(q.url(),{method,headers:await q.allHeaders(),body:['GET','HEAD','OPTIONS'].includes(method)?undefined:q.postDataBuffer() as any});const r=await worker.fetch(request,env);await route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()})});
+ const a=await ca.newPage(),b=await cb.newPage();
+ async function login(p:any,setup=false){await p.goto('http://127.0.0.1:4173/');await p.getByLabel('نام دفتر (انگلیسی)').fill('sync-office');await p.getByLabel('عبارت عبور (حداقل ۱۴ کاراکتر)').fill('strong sync test passphrase');await p.getByLabel('آدرس فضای ابری (اختیاری)').fill('https://vault.test');if(setup)await p.getByLabel('کد راه‌اندازی (فقط ایجاد دفتر ابری جدید)').fill(env.SETUP_CODE);await p.getByRole('button',{name:'ادامه',exact:true}).click();await expect(p.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible({timeout:20000})}
+ async function post(p:any,description:string,amount:string){await p.getByRole('button',{name:'ثبت سند',exact:true}).click();await p.getByLabel('شرح',{exact:true}).fill(description);await p.getByLabel('مبلغ (تومان)',{exact:true}).fill(amount);await p.getByRole('button',{name:'ثبت سند مالی'}).click();await expect(p.getByText(description,{exact:true})).toBeVisible({timeout:20000})}
+ async function sync(p:any){await p.getByRole('button',{name:'تنظیمات',exact:true}).click();await p.getByRole('button',{name:'همگام‌سازی اکنون'}).click();await expect(p.getByText('همگام‌سازی انجام شد',{exact:true})).toBeVisible({timeout:30000});await p.getByRole('button',{name:'داشبورد',exact:true}).click()}
+ await login(a,true);await login(b);await post(a,'device A income','1000');await sync(a);await sync(b);await expect(b.getByText('device A income',{exact:true})).toBeVisible();
+ blockB=true;await post(b,'device B offline income','2000');await post(a,'device A second income','3000');await sync(a);blockB=false;await sync(b);await sync(a);await expect(a.getByText('device B offline income',{exact:true})).toBeVisible();await expect(b.getByText('device A second income',{exact:true})).toBeVisible();
+ const row=db.prepare('SELECT revision,payload FROM vaults').get() as any;expect(row.revision).toBeGreaterThan(1);expect(row.payload).not.toContain('device A income');expect(row.payload).not.toContain('device B offline income');
+ }finally{await ca.close();await cb.close();db.close()}
+});
