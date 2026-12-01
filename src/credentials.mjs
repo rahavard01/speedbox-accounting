@@ -8,7 +8,7 @@ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function recoveryCode(){return Array.from(random(24),x=>alphabet[x&31]).join('').match(/.{4}/g).join('-')}
 export function normalizeRecoveryCode(s){return String(s||'').toUpperCase().replace(/[\s-]/g,'')}
 export function validRecoveryCode(s){return /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{24}$/.test(normalizeRecoveryCode(s))}
-export function validateNewPassword(p){if(typeof p!=='string'||p.length<14||p.length>256)throw Error('رمز جدید باید ۱۴ تا ۲۵۶ کاراکتر باشد.')}
+export function validateNewPassword(p){if(typeof p!=='string'||p.length<4||p.length>256)throw Error('رمز جدید باید ۴ تا ۲۵۶ کاراکتر باشد.')}
 export async function credentialId(name){name=canonicalName(name);if(!/^[a-z0-9._-]{3,64}$/.test(name))throw Error('نام ورود نامعتبر است');return hex(await crypto.subtle.digest('SHA-256',enc.encode('SpeedBox Accounting vault v1:'+name)))}
 const aad=(name,generation,kind)=>enc.encode(JSON.stringify(['moneybox-credentials-v1',canonicalName(name),generation,kind]));
 export async function credentialKeys(secret,salt,kind){

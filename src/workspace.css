@@ -538,3 +538,31 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .auto-backup-panel{display:grid;gap:8px;margin-bottom:16px}.auto-backup-panel .backup-toggle{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:650}.backup-toggle input{width:18px;height:18px;flex-shrink:0}.backup-list{display:grid;gap:8px}.backup-row,.backup-confirm{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface2)}.backup-row small{display:block;color:var(--muted);margin:4px 0 8px}.backup-row .actions{flex-wrap:wrap}.backup-row .actions button{min-width:0}
 
 .password-recovery-form{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);text-align:start}.password-recovery-form label{display:grid;gap:5px}.password-recovery-form .recovery-saved{display:flex;flex-direction:row;align-items:center;gap:8px}.recovery-saved input{width:18px;height:18px;flex-shrink:0}.recovery-code{font-family:monospace;font-size:16px;line-height:1.9;letter-spacing:1px;overflow-wrap:anywhere;user-select:all;text-align:center;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.password-recovery-form .actions{flex-wrap:wrap}.signin-recovery-help .password-recovery-form{padding:10px}.signin-recovery-help .message{margin:0}
+
+/* Authentication-only layout and theme-aware browser autofill. */
+.signin-form{gap:16px}
+.signin-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:4px 10px}
+.signin-links>.signin-mode:only-child{grid-column:1/-1}
+.signin-form .signin-links .signin-mode{font-size:12px;min-height:44px;padding:4px 2px;text-align:center}
+.signin-links-secondary{padding-top:8px;border-top:1px solid var(--line)}
+.signin-task-screen{justify-content:center;align-items:center;gap:20px}
+.signin-task{width:100%;max-width:430px;min-width:0;display:grid;gap:16px;margin:auto 0;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.signin-task h2{margin:0;font-size:19px;text-align:center}
+.signin-task p,.password-recovery-form p{margin:0;line-height:1.75}
+.signin-task-form,.password-recovery-form{display:grid;gap:14px;min-width:0}
+.signin-task .password-recovery-form{padding:0;border:0;background:transparent}
+.signin-task .password-recovery-form>b{display:none}
+.signin-task label{display:grid;gap:7px;min-width:0}
+.signin-task input:not([type=checkbox]),.password-recovery-form input:not([type=checkbox]){width:100%;min-width:0;font-size:16px;min-height:44px}
+.signin-task button,.password-recovery-form button{min-height:44px}
+.signin-task .signin-mode{width:100%;border:0;background:transparent;color:var(--accent);font-size:13px;font-weight:650}
+.signin-task-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.backup-file-button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.backup-filename{font-size:12px;overflow-wrap:anywhere;color:var(--muted);text-align:center}
+.security-action-group{display:grid;gap:12px}
+.security-action-group .password-recovery-form{margin-bottom:12px}
+.security-action-group .password-recovery-form label{gap:7px}
+.signin-input input:-webkit-autofill,.signin-task input:-webkit-autofill,.password-recovery-form input:-webkit-autofill{-webkit-text-fill-color:var(--text)!important;caret-color:var(--text);-webkit-box-shadow:0 0 0 1000px var(--surface) inset!important;box-shadow:0 0 0 1000px var(--surface) inset!important;border-radius:4px}
+.signin-input input:autofill,.signin-task input:autofill,.password-recovery-form input:autofill{box-shadow:0 0 0 1000px var(--surface) inset!important;color:var(--text)!important}
+@media(max-width:849px){.signin-layout{gap:clamp(20px,4dvh,36px)}.signin-brand img{width:clamp(92px,15dvh,140px);height:clamp(92px,15dvh,140px)}.signin-returning{gap:4px}}
+@media(max-width:350px){.signin-task{padding:14px}.signin-links{gap:2px}.signin-form .signin-links .signin-mode{font-size:11px}}

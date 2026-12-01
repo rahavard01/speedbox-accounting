@@ -58,6 +58,23 @@ async function commitCredentialRotation(v,local,oldMaterial,newPassword,newCode)
   return true
  }finally{material.fill(0)}
 }
+// Read-only preflight; the final rotation independently verifies the same credential again.
+export async function verifyRecoveryCredential({mode,name,url,secret,file}){
+ if(mode!=='recover'){
+  if(!session||locking)throw Error('دفتر قفل است');const v=session;
+  return serial(async()=>{if(session!==v||locking)throw Error('دفتر قفل است');const local=await localVault(v.name);if(!local)throw Error('اطلاعات حساب در دسترس نیست');let material;
+   try{material=v.credentials?await openCredentials(v.name,v.credentials,'password',secret):await deriveMaterial(v.name,secret);const check=await credentialSession(v.name,material,v.credentials);if(check.token!==v.token)throw Error('رمز فعلی اشتباه است.');await unseal(check,local.payload);if(v.url){check.url=v.url;await request(check,'GET')}if(session!==v||locking)throw Error('دفتر قفل است');return true}finally{material?.fill(0)}
+  })
+ }
+ if(session||opening||locking)throw Error('ابتدا از حساب خارج شوید');opening=true;let held=false,material;
+ try{await hold();held=true;name=canonicalName(name);url=endpoint(url);
+  if(file){if(file.name!==name||!file.credentials)throw Error('این فایل کد بازیابی ندارد');if(await localVault(name)||await read('book'))throw Error('حساب موجود است؛ از تنظیمات بازیابی کنید.');material=await openCredentials(name,file.credentials,'recovery',secret);await unseal(await credentialSession(name,material,file.credentials),file.payload);return true}
+  const local=await localVault(name);if(local&&local.url!==url)throw Error('نوع حساب با اطلاعات قبلی یکسان نیست');
+  if(url){const d=await credentialRequest(name,url);if(!d.credentials)throw Error('کد بازیابی قبلاً فعال نشده است');const r=await remoteCredentialMaterial(name,url,d.credentials,'recovery',secret);material=r.material;const check=await credentialSession(name,material,r.record);check.url=url;await unseal(check,(await request(check,'GET')).payload);if(local)await unseal(check,local.payload)}
+  else{if(!local?.credentials)throw Error('کد بازیابی قبلاً فعال نشده است');material=await openCredentials(name,local.credentials,'recovery',secret);await unseal(await credentialSession(name,material,local.credentials),local.payload)}
+  return true
+ }finally{material?.fill(0);if(held){releaseLock?.();releaseLock=undefined}opening=false}
+}
 export async function changePassword({currentPassword,newPassword,newCode}){
  if(!session||locking)throw Error('دفتر قفل است');const v=session;
  return serial(async()=>{if(session!==v||locking)throw Error('دفتر قفل است');const local=await localVault(v.name);if(!local)throw Error('دفتر محلی در دسترس نیست');
