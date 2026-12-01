@@ -16,5 +16,6 @@
       "database_id": "c2e778c9-3be6-4aaa-b85f-fa129178c648",
       "migrations_dir": "worker/migrations"
     }
-  ]
+  ],
+  "workers_dev": true
 }

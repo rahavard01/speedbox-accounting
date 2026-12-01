@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('local OCR reads a synthetic receipt without remote service',async({page})=>{
  test.setTimeout(120000);const external:string[]=[];page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173')&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))external.push(r.url())});
- await page.goto('/');await page.getByLabel('نام دفتر (انگلیسی)').fill('ocr-test');await page.getByLabel('عبارت عبور (حداقل ۱۴ کاراکتر)').fill('strong test password 1234');await page.getByRole('button',{name:'ادامه',exact:true}).click();await page.getByRole('button',{name:'ورود رسید و صورتحساب',exact:true}).click();
+ await page.goto('/');await page.getByLabel('نام دفتر (انگلیسی)').fill('ocr-test');await page.getByLabel('عبارت عبور (حداقل ۴ کاراکتر)').fill('strong test password 1234');await page.getByRole('button',{name:'ادامه',exact:true}).click();await page.getByRole('button',{name:'ورود رسید و صورتحساب',exact:true}).click();
  const data=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=1100;canvas.height=420;const c=canvas.getContext('2d')!;c.fillStyle='white';c.fillRect(0,0,1100,420);c.fillStyle='black';c.font='bold 54px Arial';c.fillText('AMOUNT 250000 TOMAN',50,110);c.fillText('REFERENCE 12345678',50,220);c.fillText('2026/12/01',50,330);return canvas.toDataURL('image/png').split(',')[1]});
  await page.locator('input[accept="image/png,image/jpeg,image/webp"]').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});await expect(page.getByLabel('مبلغ پیشنهادی (تومان)')).toHaveValue('250000',{timeout:90000});await expect(page.getByLabel('شماره پیگیری')).toHaveValue('12345678');expect(external).toEqual([]);
 });

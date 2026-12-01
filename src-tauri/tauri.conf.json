@@ -1,6 +1,6 @@
 {
-  "productName": "SpeedBox Accounting",
-  "version": "0.2.0",
+  "productName": "SPEEDBOX ACCOUNTING",
+  "version": "0.2.1",
   "identifier": "ir.speedbox.accounting",
   "build": {
     "beforeBuildCommand": "npm run build",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "SpeedBox Accounting",
+        "title": "SPEEDBOX ACCOUNTING",
         "width": 1200,
         "height": 800,
         "minWidth": 375,

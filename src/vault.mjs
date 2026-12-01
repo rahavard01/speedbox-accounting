@@ -7,7 +7,7 @@ const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'
 export const canonicalName=s=>String(s).trim().toLowerCase();
 export async function derive(name,password){
  name=canonicalName(name);if(!/^[a-z0-9._-]{3,64}$/.test(name))throw Error('نام ورود باید ۳ تا ۶۴ کاراکتر انگلیسی باشد');
- if(typeof password!=='string'||password.length<14||password.length>256)throw Error('عبارت عبور باید ۱۴ تا ۲۵۶ کاراکتر باشد');
+ if(typeof password!=='string'||password.length<4||password.length>256)throw Error('عبارت عبور باید ۴ تا ۲۵۶ کاراکتر باشد');
  const salt=enc.encode('SpeedBox Accounting vault v1:'+name);
  const master=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},master,512));

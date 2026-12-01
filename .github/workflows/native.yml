@@ -8,6 +8,8 @@ on:
       - 'src-tauri/**'
       - 'capacitor.config.json'
       - 'scripts/ocr-assets.mjs'
+      - 'scripts/icons.mjs'
+      - 'src/**'
 permissions:
   contents: read
 jobs:
