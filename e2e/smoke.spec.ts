@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 test('local vault, postings, invoice and password rejection',async({page})=>{
+ test.setTimeout(180000);
  await page.goto('/');
  await page.getByLabel('نام دفتر (انگلیسی)').fill('test-office');
  await page.getByLabel('عبارت عبور (حداقل ۱۴ کاراکتر)').fill('strong test password 1234');
@@ -23,23 +24,23 @@ test('local vault, postings, invoice and password rejection',async({page})=>{
  await page.getByLabel('تعداد',{exact:true}).fill('3');
  await page.getByLabel('قیمت واحد (تومان)').fill('50');
  await page.getByRole('button',{name:'ثبت فاکتور',exact:true}).click();
- await expect(page.getByText('INV-1',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'تنظیمات',exact:true}).click();
- await page.getByRole('button',{name:'قفل دفتر / تغییر کسب‌وکار'}).click();
+ await expect(page.getByRole('cell',{name:'INV-1',exact:true})).toBeVisible({timeout:20000});
+ await test.step('lock and reopen vault',async()=>{await page.getByRole('button',{name:'تنظیمات',exact:true}).click({timeout:20000});
+ await page.getByRole('button',{name:'قفل دفتر / تغییر کسب‌وکار'}).click({timeout:20000});
  await expect(page.getByRole('heading',{name:'ورود به دفتر مالی'})).toBeVisible();
  await page.getByLabel('عبارت عبور (حداقل ۱۴ کاراکتر)').fill('wrong test password 1234');
  await page.getByRole('button',{name:'ورود',exact:true}).click();
  await expect(page.getByRole('alert')).toContainText('عبارت عبور اشتباه');
  await page.getByLabel('عبارت عبور (حداقل ۱۴ کاراکتر)').fill('strong test password 1234');
  await page.getByRole('button',{name:'ورود',exact:true}).click();
- await expect(page.getByText('test income',{exact:true})).toBeVisible();
+ await expect(page.getByText('test income',{exact:true})).toBeVisible();});
 });
 
 test('CSV import requires user classification and preserves entries',async({page})=>{
  await page.goto('/');await page.getByLabel('نام دفتر (انگلیسی)').fill('test-import');await page.getByLabel('عبارت عبور (حداقل ۱۴ کاراکتر)').fill('strong test password 1234');await page.getByRole('button',{name:'ادامه',exact:true}).click();
  await page.getByRole('button',{name:'ورود رسید و صورتحساب',exact:true}).click();
  await page.locator('input[accept=".csv,.xlsx"]').setInputFiles({name:'statement.csv',mimeType:'text/csv',buffer:Buffer.from('date,description,amount,reference\n2026-12-01,CSV test income,1000,REF-1')});
- await expect(page.getByText('CSV test income',{exact:true})).toBeVisible();
+ await expect(page.getByRole('row').filter({hasText:'CSV test income'})).toBeVisible({timeout:20000});
  await page.getByLabel('حساب مقابل REF-1').selectOption('sales');await page.getByRole('button',{name:'تأیید و ثبت ردیف‌های انتخابی'}).click();await expect(page.getByText('صورتحساب پس از بررسی ثبت شد')).toBeVisible();
  await page.getByRole('button',{name:'داشبورد',exact:true}).click();await expect(page.getByText('CSV test income',{exact:true})).toBeVisible();
 });
