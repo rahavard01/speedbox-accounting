@@ -70,7 +70,7 @@ public class MoneyboxSms extends Plugin {
                 for(int j=0;j<rules.length();j++)if(sender.equals(rules.getJSONObject(j).getString("sender")))throw new IllegalArgumentException();
                 rules.put(new JSONObject().put("sender",sender).put("account",account).put("unit",unit));
             }
-            if(enabled&&rules.length()==0)throw new IllegalArgumentException();
+            
             synchronized(Store.class){JSONObject old=Store.read(getContext(),"config");
             if(!enabled&&!owner.equals(old.optString("owner"))){call.resolve();return;}
             Store.write(getContext(),"config",new JSONObject().put("owner",owner).put("enabled",enabled).put("rules",rules));}

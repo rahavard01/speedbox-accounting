@@ -1,0 +1,8 @@
+import {test,expect} from '@playwright/test';
+test('global rial preference changes displayed and entered money but preserves underlying transactions',async({page})=>{
+ await page.setViewportSize({width:1100,height:800});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید',exact:true}).click();
+ await page.getByLabel('نام کاربری').fill('currency-test');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await expect(page.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'تنظیمات',exact:true}).click();await page.getByLabel('واحد پول برنامه').selectOption('IRR');await expect(page.getByLabel('واحد پول برنامه')).toHaveValue('IRR');
+ await page.getByRole('button',{name:'داشبورد',exact:true}).click();await page.getByRole('button',{name:'ثبت سند',exact:true}).click();await page.getByRole('button',{name:'دریافت',exact:true}).click();await page.getByLabel('مبلغ (ریال)',{exact:true}).fill('123450');await page.getByLabel('توضیحات (اختیاری)',{exact:true}).fill('rial entry');await page.getByRole('button',{name:'ثبت دریافت',exact:true}).click();await expect(page.getByText('rial entry',{exact:true})).toBeVisible();await expect(page.locator('.activity-row').first()).toContainText('۱۲۳٬۴۵۰');
+ await page.getByRole('button',{name:'تنظیمات',exact:true}).click();await page.getByLabel('واحد پول برنامه').selectOption('IRT');await expect(page.getByLabel('واحد پول برنامه')).toHaveValue('IRT');await page.getByRole('button',{name:'داشبورد',exact:true}).click();await expect(page.locator('.activity-row').first()).toContainText('۱۲٬۳۴۵');
+});
