@@ -31,3 +31,5 @@ html,body,#root{max-width:100%;margin:0}html{overscroll-behavior:none;background
 
 /* Keep the mobile drawer within the visual viewport, even on iOS. */
 @media(max-width:720px){.sidebar{position:fixed;top:0;bottom:0;right:0;height:100dvh}.sidebar nav{touch-action:pan-y}.solar-head select{min-width:0}.header-actions{min-width:0}.modal-actions{margin-top:5px}}
+
+.brand b{letter-spacing:.065em}.brand img{object-fit:contain;flex-shrink:0}

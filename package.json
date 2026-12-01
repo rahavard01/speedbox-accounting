@@ -1,6 +1,6 @@
 {
-  "name": "speedbox-accounting",
-  "version": "0.2.1",
+  "name": "moneybox",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -40,6 +40,7 @@
     "@tauri-apps/cli": "^2.0.0",
     "@capacitor/cli": "^7.0.0",
     "wrangler": "^4.34.0",
-    "@playwright/test": "^1.51.1"
+    "@playwright/test": "^1.51.1",
+    "@resvg/resvg-js": "2.6.2"
   }
 }

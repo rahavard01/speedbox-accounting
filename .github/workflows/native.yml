@@ -10,6 +10,9 @@ on:
       - 'scripts/ocr-assets.mjs'
       - 'scripts/icons.mjs'
       - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
 permissions:
   contents: read
 jobs:
@@ -29,7 +32,7 @@ jobs:
       - run: npm run tauri -- build --bundles nsis
       - uses: actions/upload-artifact@v4
         with:
-          name: SpeedBox-Accounting-Windows-Test
+          name: MONEYBOX-Windows-Test
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 7
@@ -64,7 +67,7 @@ jobs:
           grep -Fx 'assets/public/ocr/worker.min.js' /tmp/sba-apk-files.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: SpeedBox-Accounting-Android-Test
+          name: MONEYBOX-Android-Test
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7

@@ -1,7 +1,7 @@
-# Cloudflare setup — test only
+# MONEYBOX Cloudflare setup — test only
 Use a Cloudflare Free account, no paid plan or add-ons. Workers Static Assets hosts the PWA and Worker API under one HTTPS URL; separate Pages project is not necessary. Free quotas and availability in Iran must be verified before real use. The current snapshot limit is deliberately about 500 KB of unencrypted JSON; attachments are not synced. Exceeding capacity should show a sync error without losing local writes.
 
-On a trusted PC, clone the private repository, run npm install, npm test and npm run build. Then:
+For a new deployment only; the existing speedbox-accounting Worker and database must not be recreated for a branding update. Preserve their identifiers and HTTPS URL. On a trusted PC, clone the private repository, run npm install, npm test and npm run build. Then:
 ```powershell
 npx wrangler login
 npx wrangler d1 create speedbox-accounting

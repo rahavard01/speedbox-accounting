@@ -1,6 +1,6 @@
 {
   "appId": "ir.speedbox.accounting",
-  "appName": "SPEEDBOX ACCOUNTING",
+  "appName": "MONEYBOX",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

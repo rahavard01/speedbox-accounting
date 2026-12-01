@@ -29,6 +29,6 @@ jobs:
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
-          name: speedbox-accounting-web-preview
+          name: moneybox-web-preview
           path: dist/
           retention-days: 7

@@ -1,6 +1,6 @@
 {
-  "productName": "SPEEDBOX ACCOUNTING",
-  "version": "0.2.1",
+  "productName": "MONEYBOX",
+  "version": "0.2.2",
   "identifier": "ir.speedbox.accounting",
   "build": {
     "beforeBuildCommand": "npm run build",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "SPEEDBOX ACCOUNTING",
+        "title": "MONEYBOX",
         "width": 1200,
         "height": 800,
         "minWidth": 375,
