@@ -1093,7 +1093,7 @@ export const presets=[
 ];
 const types={expense:'expense',income:'revenue',cash:'asset',bank:'asset',asset:'asset',debt:'liability',capital:'equity',debtor:'asset',creditor:'liability',other:'asset'};
 const base={cash:'cash',bank:'bank',receivable:'debtor',inventory:'asset',payable:'creditor',sales:'income',expense:'expense',cogs:'expense',capital:'capital'};
-const group=a=>a.personId?'person':a.group||base[a.id]||({asset:'bank',revenue:'income',expense:'expense',liability:'debt',equity:'capital'}[a.type])};
+const group=a=>a.personId?'person':a.group||base[a.id]||({asset:'bank',revenue:'income',expense:'expense',liability:'debt',equity:'capital'}[a.type]);
 const normalized=s=>String(s||'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').trim();
 export const validIcon=id=>typeof id==='string'&&Object.hasOwn(iconCatalog,id);
 export function iconFor(a,g){if(validIcon(a?.icon))return a.icon;const type=g||group(a||{}),n=normalized(a?.name);const matched=presets.find(p=>p[0]===type&&normalized(p[1])===n);if(matched)return matched[2];if(a?.parent){const child=presets.filter(p=>p[0]===type).flatMap(p=>p[3]).find(p=>normalized(p[0])===n);if(child)return child[1]}return groupIcon[type]||'other'}
