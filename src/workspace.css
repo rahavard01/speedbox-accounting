@@ -135,3 +135,76 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .datetime-control .solar-control{gap:0;justify-content:flex-end}.app .datetime-control .solar-wrap{flex:0 1 144px;width:144px}.app .datetime-control .solar-control input{flex:0 1 110px;text-align:right}.app .datetime-control>input{text-align:left}.app .bank-picker{height:auto;min-height:44px;white-space:normal}.app .iban-field{height:var(--control-height)}.app .entry-modal>form{scroll-padding-bottom:72px}.app .entry-modal>.panel-title{background:var(--surface);z-index:1}.app .entry-modal .modal-actions{flex-shrink:0}.app .account-browser .bank-detail .report-row{flex-wrap:wrap}
 
 .app .bank-picker-field{min-height:0}.app .bank-picker-field .bank-picker-list{max-height:300px;align-self:start}.app .bank-picker-field .bank-picker-list button{position:static}.app .entry-modal .modal-actions{margin-top:0}.app .datetime-control .solar-control input{direction:ltr;text-align:right}.app .datetime-control .solar-wrap{flex:0 1 144px}.app .datetime-control .solar-trigger{margin:0}.app .datetime-control .solar-control{flex-direction:row}.app .datetime-control .solar-wrap{direction:rtl}.app .datetime-control .solar-pop{direction:rtl}
+
+/* Consistent action hierarchy and vertical rhythm (all existing themes). */
+:root{--action-edit:#8ebdff;--action-receive:#6fdfb1;--action-pay:#edbd79;--action-danger:#f39aab;--action-utility:#bda9f4;--action-solid-edit:#9bc5ff;--action-solid-receive:#79deb6;--action-solid-pay:#e9ba78;--action-solid-utility:#bfaaf5;--action-solid-text:#14202a;--space-section:18px;--space-action:14px}
+:root:is([data-theme=light],[data-theme=paper],[data-theme=sand],[data-theme=sage],[data-theme=emerald]){--action-edit:#235fa9;--action-receive:#116b46;--action-pay:#865410;--action-danger:#aa3047;--action-utility:#6845a2;--action-solid-edit:#2864ae;--action-solid-receive:#18734d;--action-solid-pay:#875611;--action-solid-utility:#704ba8;--action-solid-text:#fff}
+.app [data-tone=edit]{--action-tone:var(--action-edit);--action-solid:var(--action-solid-edit)}
+.app [data-tone=receive]{--action-tone:var(--action-receive);--action-solid:var(--action-solid-receive)}
+.app [data-tone=pay]{--action-tone:var(--action-pay);--action-solid:var(--action-solid-pay)}
+.app [data-tone=utility]{--action-tone:var(--action-utility);--action-solid:var(--action-solid-utility)}
+.app [data-tone=danger],.app button.ghost.negative{--action-tone:var(--action-danger)}
+.app button.ghost,.app .button.ghost{color:var(--action-tone,var(--text));background:color-mix(in srgb,var(--action-tone,var(--muted)) 9%,var(--surface));border-color:color-mix(in srgb,var(--action-tone,var(--line)) 27%,var(--line));font-weight:600}
+.app button.ghost[data-tone=neutral]{background:var(--surface2);color:var(--muted);border-color:var(--line)}
+.app button.primary[data-tone]{background:var(--action-solid,var(--accent));color:var(--action-solid-text);border-color:transparent}
+.app button.primary{font-weight:700}
+.app button.ghost.negative,.app button.ghost[data-tone=danger]{color:var(--action-danger)}
+.app button.ghost:not(:disabled):hover,.app .button.ghost:hover{background:color-mix(in srgb,var(--action-tone,var(--muted)) 15%,var(--surface));filter:none}
+.app button.primary:not(:disabled):hover{filter:brightness(1.05)}
+.app button.primary:disabled,.app button.ghost:disabled{opacity:.48;cursor:not-allowed;filter:none}
+.app .operation-choices button{color:var(--action-tone,var(--text));background:color-mix(in srgb,var(--action-tone,var(--muted)) 7%,var(--surface));border-color:color-mix(in srgb,var(--action-tone,var(--line)) 25%,var(--line))}
+.app .operation-tabs button.selected{color:var(--action-tone,var(--accent));border-color:var(--action-tone,var(--accent));background:color-mix(in srgb,var(--action-tone,var(--accent)) 10%,var(--surface))}
+.app .panel{padding:var(--space-section);min-width:0}
+.app .panel-title{margin:0 0 var(--space-section);gap:10px}
+.app .panel>h2{margin-bottom:var(--space-action)}
+.app .panel>h2+.inline-form,.app .panel>h2+.form-grid{margin-top:0}
+.app .panel>.actions,.app .panel>.actions.compact,.app .panel form>.actions,.app .panel form>.actions.compact{margin-block:var(--space-action);gap:10px;align-items:center}
+.app .panel>.actions:last-child,.app .panel form>.actions:last-child{margin-bottom:0}
+.app .panel>.actions+.table-scroll,.app .panel>.actions.compact+.table-scroll{margin-top:var(--space-section)}
+.app .panel>.table-scroll{margin-block-start:var(--space-action)}
+.app .panel>.search-field+.table-scroll{margin-block-start:12px}
+.app .panel-title .actions,.app td .actions,.app .report-row .actions,.app .budget-card .actions{margin:0;gap:8px;align-items:center}
+.app .budget-card>.actions{margin-block:12px 4px}
+.app .obligation-row>.actions{margin-block:12px;gap:8px}
+.app .report-row,.app .reminder-row{padding-block:14px;min-width:0}
+.app .report-row>div:first-child,.app .report-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.app .report-row .actions{flex-shrink:0;max-width:100%}
+.app .inline-form,.app .form-grid{row-gap:16px;column-gap:12px;margin-block:16px 0}
+.app .inline-form button.primary,.app .inline-form button.ghost,.app .form-grid button.primary,.app .form-grid button.ghost{height:auto;min-height:44px}
+.app .inline-form>button:last-child{margin-top:2px}
+.app .account-detail-balance{padding:12px 0;gap:6px;margin-bottom:12px}
+.app .bank-detail{margin:0 0 16px}
+.app .bank-detail>.bank-mark{margin-bottom:12px}
+.app .account-browser .detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:16px 20px}
+.app .detail-actions>button{width:100%;min-height:44px}
+.app .account-browser .detail-actions+.table-scroll{margin-top:20px}
+.app .panel>p.subtle:empty{display:none}
+.app .message{padding:10px 12px;gap:9px;min-height:48px}
+.app .message.good{background:color-mix(in srgb,var(--positive) 7%,var(--surface));border-color:color-mix(in srgb,var(--positive) 25%,var(--line))}
+.app .message.bad{background:color-mix(in srgb,var(--negative) 7%,var(--surface));border-color:color-mix(in srgb,var(--negative) 25%,var(--line))}
+.app .message>.icon{width:32px;height:32px;min-height:32px;padding:4px;flex-shrink:0}
+.app .entry-modal>form{row-gap:16px}
+.app .entry-modal .modal-actions{padding-block:12px 2px;margin-top:8px}
+.app .entry-modal .modal-actions>.primary{min-height:46px}
+.app .quick-strip button:nth-child(3){background:color-mix(in srgb,var(--action-edit) 5%,var(--surface))}
+.app .quick-strip button:nth-child(4){background:color-mix(in srgb,var(--action-utility) 5%,var(--surface))}
+.app .mobile-dock button:nth-child(1)>svg{color:var(--action-edit)}
+.app .mobile-dock button:nth-child(2)>svg{color:var(--action-utility)}
+.app .mobile-dock button:nth-child(4)>svg{color:var(--action-receive)}
+.app .mobile-dock button.selected>svg{color:var(--accent)}
+@media(max-width:720px){:root{--space-section:16px;--space-action:12px}.app main{gap:15px}.app .panel-title{gap:9px}.app .panel-title .actions{width:100%;flex-wrap:wrap}.app .panel-title .actions>button{flex:1 1 auto}.app .panel>.actions{flex-wrap:wrap}.app .report-row:has(.actions){flex-wrap:wrap}.app .report-row .actions{margin-inline-start:auto}.app .panel>.table-scroll{overflow-x:auto}.app .panel .actions>button{min-height:40px}.app .detail-actions>button{min-height:44px}.app .report-row .actions>button,.app td .actions>button{min-height:36px}.app .entry-modal .modal-actions>.primary{min-height:46px}}
+@media print{.app .actions,.app .detail-actions{display:none!important}}
+
+.app .account-browser .bank-title{display:flex;align-items:center;gap:10px;min-width:0}
+.app .bank-title>span:last-child{min-width:0;overflow-wrap:anywhere}
+.app .bank-title .bank-mark{width:38px;height:38px;flex:0 0 38px!important}
+.app .bank-detail{padding:12px 14px;background:var(--surface2);border:1px solid var(--line);border-radius:9px;margin-block:0 16px}
+.bank-detail-caption{font-size:12px;color:var(--muted);font-weight:650;margin-bottom:4px}
+.bank-number-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.bank-number-row:last-of-type{border-bottom:0}
+.bank-number-content{flex:1;min-width:0;display:grid;gap:6px}
+.bank-number-content>span{font-size:12px;color:var(--muted)}
+.bank-number-content>b{font-size:14px;letter-spacing:.25px;overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text}
+.app .bank-copy{flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0;color:var(--action-edit);background:color-mix(in srgb,var(--action-edit) 9%,var(--surface));border-color:color-mix(in srgb,var(--action-edit) 25%,var(--line));border-radius:8px}
+.bank-copy-status{font-size:12px;padding-top:8px}
+@media(max-width:350px){.app .bank-detail{padding:10px}.bank-number-row{gap:7px}.bank-number-content>b{font-size:12px;letter-spacing:0}}
