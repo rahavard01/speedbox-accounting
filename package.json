@@ -25,7 +25,12 @@
     "tesseract.js-core": "6.1.2",
     "@tesseract.js-data/fas": "1.0.0",
     "@tesseract.js-data/eng": "1.0.0",
-    "exceljs": "4.4.0"
+    "exceljs": "4.4.0",
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-dialog": "^2.0.0",
+    "@tauri-apps/plugin-fs": "^2.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0"
   },
   "devDependencies": {
     "vite": "6.4.1",
