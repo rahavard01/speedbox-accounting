@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build": "npm run icons && vite build && node scripts/sw.mjs",
+    "dev": "npm run icons && node scripts/ocr-assets.mjs && vite --host 127.0.0.1",
+    "build": "npm run icons && node scripts/ocr-assets.mjs && vite build && node scripts/sw.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test",
     "icons": "node scripts/icons.mjs",
@@ -20,7 +20,12 @@
     "lucide-react": "0.468.0",
     "@fontsource-variable/vazirmatn": "5.2.6",
     "@capacitor/core": "^7.0.0",
-    "@capacitor/android": "^7.0.0"
+    "@capacitor/android": "^7.0.0",
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.1.2",
+    "@tesseract.js-data/fas": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "exceljs": "4.4.0"
   },
   "devDependencies": {
     "vite": "6.4.1",
