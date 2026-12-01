@@ -13,7 +13,7 @@ test('conservative bank SMS parser converts rial and toman, accepts Persian digi
  assert.equal(parseBankSms('واریز 1000 ریال\nواریز 2000 ریال'),null);
  assert.equal(parseBankSms('واریز 1001 ریال'),null);
  assert.equal(parseBankSms('واریز 1,25 تومان'),null);
- assert.equal(parseBankSms('برداشت 1234'),null);
+ assert.equal(parseBankSms('برداشت 1234'),null);assert.deepEqual(parseBankSms('برداشت: 123000\nمانده: 990000','IRR'),{kind:'expense',amount:12300});assert.deepEqual(parseBankSms('+ 25,000','IRT'),{kind:'income',amount:25000});assert.equal(parseBankSms('شماره حساب 123000','IRR'),null);
  assert.equal(parseBankSms('پیام شخصی ۱۲۳۴۵'),null);
 });
 test('sender normalization and strict local shortcut schema',async()=>{

@@ -1,9 +1,9 @@
 // Conservative, local-only SMS extraction. Unknown/ambiguous formats fail closed.
-export const smsPatterns={"sensitive":"رمز|گذرواژه|گذر واژه|کد\\s*(?:تایید|تأیید|فعالسازی|فعال سازی|ورود|امنیتی|احراز|یکبار مصرف|یک بار مصرف)|OTP|CVV2?|PIN\\s*[:=]|one[ -]?time|verification code|password|activation|تبلیغ|جشنواره|قرعه\\s*کشی|تخفیف|درخواست\\s*پرداخت|ناموفق|لغو\\s*تراکنش","income":"واریز|بستانکار|دریافت\\s*وجه|برگشت\\s*وجه|استرداد|سود\\s*(?:سپرده|حساب)|deposit|credit(?:ed)?|refund","expense":"برداشت|بدهکار|خرید|پرداخت|کارمزد|withdrawal|debit(?:ed)?|purchase","money":"(?:[+\\-−]\\s*)?([0-9][0-9,٬،. ]{0,22})\\s*(ریال|تومان|IRR|IRT|rial|toman)(?![A-Za-z])","balance":"مانده|موجودی|balance","nontransaction":"صورتحساب|اعلام\\s*موجودی|موجودی\\s*حساب"};
+export const smsPatterns={"sensitive":"رمز|گذرواژه|گذر واژه|کد\\s*(?:تایید|تأیید|فعالسازی|فعال سازی|ورود|امنیتی|احراز|یکبار مصرف|یک بار مصرف)|OTP|CVV2?|PIN\\s*[:=]|one[ -]?time|verification code|password|activation|تبلیغ|جشنواره|قرعه\\s*کشی|تخفیف|درخواست\\s*پرداخت|ناموفق|لغو\\s*تراکنش|کد\\s*(?:ملی|شناسایی|ورود به سیستم)|کلمه\\s*عبور|کد\\s*یکبارمصرف|خرید\\s*ناموفق|تراکنش\\s*ناموفق|در انتظار پرداخت|قبض\\s*قابل پرداخت","income":"واریز|بستانکار|دریافت\\s*وجه|برگشت\\s*وجه|استرداد|سود\\s*(?:سپرده|حساب)|deposit|credit(?:ed)?|refund","expense":"برداشت|بدهکار|خرید|پرداخت|کارمزد|withdrawal|debit(?:ed)?|purchase","money":"(?:[+\\-−]\\s*)?([0-9][0-9,٬،. ]{0,22})\\s*(ریال|تومان|IRR|IRT|rial|toman)(?![A-Za-z])","balance":"مانده|موجودی|balance","nontransaction":"صورتحساب|اعلام\\s*موجودی|موجودی\\s*حساب","noUnit":"(?:^|[\\r\\n؛;])\\s*(?:(واریز|برداشت|خرید|پرداخت|کارمزد|دریافت\\s*وجه|برگشت\\s*وجه|استرداد|سود\\s*(?:سپرده|حساب)|deposit|withdrawal|purchase|refund)\\s*(?:مبلغ)?\\s*[:=：]?\\s*|([+\\-−])\\s*)([0-9][0-9,٬،. ]{0,22})\\s*(?=$|[\\r\\n؛;])"};
 export const normalizeSms=s=>String(s??'').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,' ');
 export function normalizeSender(s){s=normalizeSms(s).trim().toLowerCase().replace(/[\s()-]/g,'');if(/^(?:\+98|0098|98)9\d{9}$/.test(s))s='0'+s.slice(-10);return /^[a-z0-9+._-]{2,40}$/.test(s)?s:''}
 export const sensitiveSms=s=>new RegExp(smsPatterns.sensitive,'i').test(normalizeSms(s));
-export function parseBankSms(text){
+export function parseBankSms(text,defaultUnit=''){
  if(typeof text!=='string'||text.length>4000||sensitiveSms(text))return null;
  const body=normalizeSms(text);
  const hits=[];
@@ -24,12 +24,13 @@ export function parseBankSms(text){
   if(!kind){const allI=inc.test(body),allE=exp.test(body);if(allI!==allE)kind=allI?'income':'expense'}
   if(kind)hits.push({kind,amount});
  }
- if(hits.length!==1)return null;
- return hits[0]
+ if(hits.length===1)return hits[0];
+ if(hits.length||!['IRR','IRT'].includes(defaultUnit)||new RegExp(smsPatterns.money,'i').test(body))return null;
+ const plain=[...body.matchAll(new RegExp(smsPatterns.noUnit,'gi'))];if(plain.length!==1)return null;const hit=plain[0],value=hit[3].trim();if(!/^(?:\d+|\d{1,3}(?:[,٬،. ]\d{3})+)$/.test(value))return null;const n=Number(value.replace(/[,٬،. ]/g,''));if(!Number.isSafeInteger(n)||n<=0||defaultUnit==='IRR'&&n%10!==0)return null;return {kind:hit[2]?hit[2]==='+'?'income':'expense':new RegExp(smsPatterns.income,'i').test(hit[1])?'income':'expense',amount:defaultUnit==='IRR'?n/10:n}
 }
 export function localDateTime(ms){const d=new Date(ms);if(!Number.isFinite(d.getTime()))throw Error('زمان نامعتبر است');return {date:[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),time:[d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')}}
 export async function smsFingerprint(s){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')}
-export function cleanCandidate(x){if(!x||!['income','expense'].includes(x.kind)||!Number.isSafeInteger(x.amount)||x.amount<=0||!Number.isSafeInteger(x.receivedAt)||x.receivedAt<0||x.receivedAt>Date.now()+300000||typeof x.id!=='string'||!/^[a-f0-9]{64}$/.test(x.id))throw Error('اطلاعات تراکنش نامعتبر است');return {id:x.id,kind:x.kind,amount:x.amount,receivedAt:x.receivedAt,account:typeof x.account==='string'&&x.account.length<=128?x.account:'',source:['android','ios','manual'].includes(x.source)?x.source:'manual'}}
+export function cleanCandidate(x){if(!x||!['income','expense'].includes(x.kind)||!Number.isSafeInteger(x.amount)||x.amount<=0||!Number.isSafeInteger(x.receivedAt)||x.receivedAt<0||x.receivedAt>Date.now()+300000||typeof x.id!=='string'||!/^[a-f0-9]{64}$/.test(x.id))throw Error('اطلاعات تراکنش نامعتبر است');return {id:x.id,kind:x.kind,amount:x.amount,receivedAt:x.receivedAt,account:typeof x.account==='string'&&/^[a-zA-Z0-9._:-]{1,128}$/.test(x.account)?x.account:'',source:['android','ios','manual'].includes(x.source)?x.source:'manual'}}
 export function shortcutCandidate(x,token,now=Date.now()){
  if(!x||typeof x!=='object'||Object.keys(x).some(k=>!['v','token','kind','amount','unit','receivedAt','eventId','account'].includes(k))||x.v!==1||!token||x.token!==token||!['income','expense'].includes(x.kind)||!['IRR','IRT'].includes(x.unit)||!Number.isSafeInteger(x.amount)||x.amount<=0||x.unit==='IRR'&&x.amount%10!==0||typeof x.eventId!=='string'||!/^[a-f0-9]{64}$/.test(x.eventId)||!Number.isSafeInteger(x.receivedAt)||x.receivedAt>now+300000)throw Error('اطلاعات یا کد اتصال Shortcut نامعتبر است');
  return cleanCandidate({id:x.eventId,kind:x.kind,amount:x.unit==='IRR'?x.amount/10:x.amount,receivedAt:x.receivedAt,account:x.account,source:'ios'})

@@ -1,0 +1,14 @@
+import {test,expect} from '@playwright/test';
+test('mobile SMS stays local until a reviewed normal transaction is posted',async({browser})=>{
+ const context=await browser.newContext({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',viewport:{width:390,height:844},acceptDownloads:true});
+ try{const page=await context.newPage();await page.goto('http://127.0.0.1:4173/');await page.getByRole('button',{name:'ساخت حساب جدید',exact:true}).click();
+ await page.getByLabel('نام کاربری').fill('sms-local-test');await page.getByLabel('رمز عبور',{exact:true}).fill('test-password-1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('test-password-1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await expect(page.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'بیشتر',exact:true}).click();await page.getByRole('button',{name:'پیامک‌های بانکی',exact:true}).click();
+ const panel=page.locator('.sms-panel').filter({has:page.getByRole('heading',{name:'ورود دستی پیامک'})});await panel.getByLabel('حساب بانکی').selectOption('bank');
+ await panel.getByLabel('متن پیامک بانکی').fill('رمز پویا 777777 مبلغ خرید 1000 تومان');await panel.getByRole('button',{name:'استخراج تراکنش'}).click();await expect(panel.getByRole('alert')).toBeVisible();
+ const body='واریز مبلغ 3,105,010 ریال\nمانده: 10,000,000 ریال';await panel.getByLabel('متن پیامک بانکی').fill(body);await panel.getByRole('button',{name:'استخراج تراکنش'}).click();await expect(page.locator('.sms-row')).toHaveCount(1);await expect(panel.getByLabel('متن پیامک بانکی')).toHaveValue('');
+ await panel.getByLabel('متن پیامک بانکی').fill(body);await panel.getByRole('button',{name:'استخراج تراکنش'}).click();await expect(page.locator('.sms-row')).toHaveCount(1);
+ await page.getByRole('button',{name:'بررسی و ثبت'}).click();const modal=page.getByRole('dialog',{name:'ثبت تراکنش'});await expect(modal.getByLabel('مبلغ (تومان)',{exact:true})).toHaveValue('310501');await modal.getByRole('button',{name:'دریافت از حساب',exact:true}).click();const picker=page.getByRole('dialog',{name:'انتخاب حساب — دریافت از حساب',exact:true});const group=picker.getByRole('button',{name:'درآمدها',exact:true});if(await group.getAttribute('aria-expanded')==='false')await group.click();await picker.getByRole('button',{name:'درآمد فروش',exact:true}).click();await modal.getByRole('button',{name:'ثبت دریافت',exact:true}).click();await expect(modal).toHaveCount(0);await expect(page.locator('.sms-row')).toHaveCount(0);
+ await page.getByRole('button',{name:'رفتن به داشبورد'}).click();await expect(page.locator('.activity-row').first()).toContainText('درآمد فروش');await expect(page.locator('.activity-row').first()).not.toContainText('واریز مبلغ');
+ }finally{await context.close()}
+});

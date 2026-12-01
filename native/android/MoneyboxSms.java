@@ -4,7 +4,9 @@ import android.Manifest;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
+import android.util.AtomicFile;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.content.pm.PackageManager;
 import android.provider.Telephony;
 import android.telephony.SmsMessage;
@@ -62,10 +64,11 @@ public class MoneyboxSms extends Plugin {
             JSArray input=call.getArray("rules");JSONArray rules=new JSONArray();
             if(input!=null)for(int i=0;i<input.length();i++){
                 JSONObject r=input.getJSONObject(i);
-                String sender=Store.sender(r.optString("sender")),account=r.optString("account");
+                String sender=Store.sender(r.optString("sender")),account=r.optString("account"),unit=r.optString("unit");
+                if(!unit.isEmpty()&&!unit.equals("IRR")&&!unit.equals("IRT"))throw new IllegalArgumentException();
                 if(sender.isEmpty()||account.isEmpty()||account.length()>128||rules.length()>=30)throw new IllegalArgumentException();
                 for(int j=0;j<rules.length();j++)if(sender.equals(rules.getJSONObject(j).getString("sender")))throw new IllegalArgumentException();
-                rules.put(new JSONObject().put("sender",sender).put("account",account));
+                rules.put(new JSONObject().put("sender",sender).put("account",account).put("unit",unit));
             }
             if(enabled&&rules.length()==0)throw new IllegalArgumentException();
             synchronized(Store.class){JSONObject old=Store.read(getContext(),"config");
@@ -95,11 +98,11 @@ public class MoneyboxSms extends Plugin {
                 String owner=Store.owner(config.optString("owner"));
                 SmsMessage[] parts=Telephony.Sms.Intents.getMessagesFromIntent(intent);if(parts==null||parts.length==0)return;
                 String sender=Store.sender(parts[0].getOriginatingAddress());if(sender.isEmpty())return;
-                JSONArray rules=config.optJSONArray("rules");if(rules==null)return;String account="";
-                for(int i=0;i<rules.length();i++){JSONObject r=rules.getJSONObject(i);if(sender.equals(r.getString("sender"))){account=r.getString("account");break;}}
+                JSONArray rules=config.optJSONArray("rules");if(rules==null)return;String account="",unit="";
+                for(int i=0;i<rules.length();i++){JSONObject r=rules.getJSONObject(i);if(sender.equals(r.getString("sender"))){account=r.getString("account");unit=r.optString("unit");break;}}
                 if(account.isEmpty())return;
                 StringBuilder body=new StringBuilder();for(SmsMessage part:parts){if(!sender.equals(Store.sender(part.getOriginatingAddress())))return;body.append(part.getMessageBody());if(body.length()>4000)return;}
-                JSONObject parsed=Store.parse(body.toString());if(parsed==null)return;
+                JSONObject parsed=Store.parse(body.toString(),unit);if(parsed==null)return;
                 long timestamp=parts[0].getTimestampMillis();if(timestamp<=0||timestamp>System.currentTimeMillis()+300000L)return;
                 String id=Store.hash(sender+"\n"+Store.normalize(body.toString()).trim()+"\n"+timestamp);
                 JSONArray rows=Store.rows(context,owner);if(rows.length()>=300)return;
@@ -117,7 +120,7 @@ public class MoneyboxSms extends Plugin {
         static String owner(String s){if(s==null||!s.matches("[a-z0-9._-]{3,64}"))throw new IllegalArgumentException();return s;}
         static String hash(String s)throws Exception{byte[] bytes=MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));StringBuilder out=new StringBuilder();for(byte b:bytes)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}
         static boolean has(String pattern,String text){return Pattern.compile(pattern,Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(text).find();}
-        static JSONObject parse(String raw)throws Exception{
+        static JSONObject parse(String raw,String defaultUnit)throws Exception{
             String body=normalize(raw);if(body.length()>4000||has(SmsPatterns.SENSITIVE,body))return null;
             Matcher match=Pattern.compile(SmsPatterns.MONEY,Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(body);
             JSONObject result=null;while(match.find()){
@@ -133,9 +136,17 @@ public class MoneyboxSms extends Plugin {
                 if(kind.isEmpty()){boolean ai=has(SmsPatterns.INCOME,body),ae=has(SmsPatterns.EXPENSE,body);if(ai!=ae)kind=ai?"income":"expense";}
                 if(kind.isEmpty())continue;if(result!=null)return null;
                 result=new JSONObject().put("kind",kind).put("amount",rial?number/10:number);
-            }return result;
+            }if(result!=null)return result;
+            if(!("IRR".equals(defaultUnit)||"IRT".equals(defaultUnit))||has(SmsPatterns.MONEY,body))return null;
+            Matcher plain=Pattern.compile(SmsPatterns.NOUNIT,Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(body);
+            if(!plain.find())return null;String label=plain.group(1),sign=plain.group(2),value=plain.group(3).trim();
+            if(plain.find()||!value.matches("(?:\\d+|\\d{1,3}(?:[,٬،. ]\\d{3})+)"))return null;
+            long number;try{number=Long.parseLong(value.replaceAll("[,٬،. ]",""));}catch(NumberFormatException e){return null;}
+            boolean rial="IRR".equals(defaultUnit);if(number<=0||number>9007199254740991L||rial&&number%10!=0)return null;
+            String kind=sign!=null?("+".equals(sign)?"income":"expense"):(has(SmsPatterns.INCOME,label)?"income":"expense");
+            return new JSONObject().put("kind",kind).put("amount",rial?number/10:number);
         }
-        static SharedPreferences prefs(Context c){return c.getSharedPreferences("moneybox_sms_local_v1",Context.MODE_PRIVATE);}
+        static AtomicFile file(Context c,String name){return new AtomicFile(new File(c.getNoBackupFilesDir(),"moneybox-sms-"+name));}
         static SecretKey key()throws Exception{
             String alias="moneybox.sms.local.v1";KeyStore store=KeyStore.getInstance("AndroidKeyStore");store.load(null);
             if(store.containsAlias(alias))return (SecretKey)store.getKey(alias,null);
@@ -143,7 +154,7 @@ public class MoneyboxSms extends Plugin {
             gen.init(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT).setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());return gen.generateKey();
         }
         static JSONObject read(Context c,String name)throws Exception{
-            String data=prefs(c).getString(name,null);if(data==null)return new JSONObject();
+            AtomicFile f=file(c,name);if(!f.getBaseFile().exists())return new JSONObject();String data=new String(f.readFully(),StandardCharsets.UTF_8);
             String[] parts=data.split(":",2);if(parts.length!=2)throw new IllegalArgumentException();
             Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(parts[0],Base64.NO_WRAP)));
             cipher.updateAAD(name.getBytes(StandardCharsets.UTF_8));return new JSONObject(new String(cipher.doFinal(Base64.decode(parts[1],Base64.NO_WRAP)),StandardCharsets.UTF_8));
@@ -151,7 +162,7 @@ public class MoneyboxSms extends Plugin {
         static void write(Context c,String name,JSONObject value)throws Exception{
             Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key());cipher.updateAAD(name.getBytes(StandardCharsets.UTF_8));
             String data=Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)+":"+Base64.encodeToString(cipher.doFinal(value.toString().getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);
-            if(!prefs(c).edit().putString(name,data).commit())throw new IllegalStateException();
+            AtomicFile f=file(c,name);FileOutputStream stream=f.startWrite();try{stream.write(data.getBytes(StandardCharsets.UTF_8));f.finishWrite(stream);}catch(Exception e){f.failWrite(stream);throw e;}
         }
         static JSONArray rows(Context c,String owner)throws Exception{JSONArray rows=read(c,"queue-"+hash(owner)).optJSONArray("rows");return rows==null?new JSONArray():rows;}
         static void writeRows(Context c,String owner,JSONArray rows)throws Exception{write(c,"queue-"+hash(owner),new JSONObject().put("rows",rows));}
