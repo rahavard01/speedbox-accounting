@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+test('mobile Persian dates, drawer, branding and themes',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto('/');
+ await page.getByLabel('نام دفتر (انگلیسی)').fill('mobile-layout');
+ await page.getByLabel('عبارت عبور (حداقل ۴ کاراکتر)').fill('1234');
+ await page.getByRole('button',{name:'ادامه',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible();
+ await expect(page.locator('.preview-banner')).toHaveCount(0);
+ await page.getByRole('button',{name:'منو',exact:true}).click();
+ await expect(page.locator('#app-sidebar')).toHaveClass(/open/);
+ await expect.poll(()=>page.evaluate(()=>document.body.style.position)).toBe('fixed');
+ await page.getByRole('button',{name:'یادآوری‌ها',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'یادآوری‌ها',exact:true})).toBeVisible();
+ await expect(page.locator('input[type=date]')).toHaveCount(0);
+ await expect(page.locator('.solar-control input').first()).toHaveValue(/^\d{4}\/\d{2}\/\d{2}$|^[۰-۹]{4}\/[۰-۹]{2}\/[۰-۹]{2}$/);
+ await page.getByRole('button',{name:'باز کردن تقویم شمسی'}).first().click();
+ await expect(page.getByRole('group',{name:'تقویم شمسی'})).toBeVisible();
+ await page.getByRole('button',{name:'امروز',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ await page.getByRole('button',{name:'منو',exact:true}).click();
+ await page.getByRole('button',{name:'تنظیمات',exact:true}).click();
+ await expect(page.locator('.theme-option')).toHaveCount(12);
+ await page.getByRole('button',{name:'گرافیت مینیمال'}).click();
+ await expect(page.locator('html')).toHaveAttribute('data-theme','graphite');
+});
