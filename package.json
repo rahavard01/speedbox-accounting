@@ -1,24 +1,33 @@
 {
   "name": "speedbox-accounting",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build && node scripts/sw.mjs",
+    "build": "npm run icons && vite build && node scripts/sw.mjs",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test"
+    "test": "node --test",
+    "icons": "node scripts/icons.mjs",
+    "tauri": "tauri",
+    "android": "cap sync android",
+    "cloud": "wrangler"
   },
   "dependencies": {
     "react": "19.1.1",
     "react-dom": "19.1.1",
     "lucide-react": "0.468.0",
-    "@fontsource-variable/vazirmatn": "5.2.6"
+    "@fontsource-variable/vazirmatn": "5.2.6",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/android": "^7.0.0"
   },
   "devDependencies": {
     "vite": "6.4.1",
     "typescript": "5.9.3",
     "@types/react": "19.1.16",
-    "@types/react-dom": "19.1.9"
+    "@types/react-dom": "19.1.9",
+    "@tauri-apps/cli": "^2.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "wrangler": "^4.34.0"
   }
 }

@@ -1,0 +1,9 @@
+[package]
+name = "speedbox-accounting"
+version = "0.2.0"
+description = "SpeedBox Accounting"
+edition = "2021"
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+[dependencies]
+tauri = { version = "2", features = [] }
