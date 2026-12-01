@@ -53,6 +53,6 @@ export function AccountVisualSelect({accounts,all,value,onChange,label,slot}:{ac
  const visible=groups.some(g=>g.rows.some(matches));
  return <>
   <button type="button" id={'entry-'+slot} className="account-select-trigger" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={show}><span className="account-select-art"><AccountIcon account={selected}/></span><span className="account-select-value">{selected?accountPath(all,selected):'انتخاب حساب'}</span><ChevronDown size={18} aria-hidden="true"/></button>
-  {open&&<PickerDialog label={'انتخاب حساب — '+label} onClose={()=>setOpen(false)} pageMode><label className="icon-search account-picker-search"><Search size={19}/><input aria-label="جستجوی حساب" placeholder="جستجوی حساب" value={query} onChange={e=>{setQuery(e.target.value);setSearchClosed([])}}/></label><div className="account-picker-list">{groups.map(renderGroup)}{!visible&&<p className="account-picker-empty">حسابی یافت نشد.</p>}</div></PickerDialog>}
+  {open&&<PickerDialog label={'انتخاب حساب — '+label} onClose={()=>setOpen(false)} pageMode><div className="icon-search account-picker-search"><Search size={19} aria-hidden="true"/><input aria-label="جستجوی حساب" placeholder="جستجوی حساب" value={query} onChange={e=>{setQuery(e.target.value);setSearchClosed([])}}/></div><div className="account-picker-list">{groups.map(renderGroup)}{!visible&&<p className="account-picker-empty">حسابی یافت نشد.</p>}</div></PickerDialog>}
  </>;
 }
