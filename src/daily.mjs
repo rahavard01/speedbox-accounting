@@ -3,7 +3,7 @@ export const personId=id=>'person:'+id;
 export const groupTypes={bank:'asset',cash:'asset',income:'revenue',expense:'expense',asset:'asset',debt:'liability',capital:'equity',debtor:'asset',creditor:'liability',other:'asset'};
 export const groupLabels={expense:'هزینه‌ها',income:'درآمدها',cash:'صندوق‌ها',bank:'بانک‌ها',person:'اشخاص',debtor:'بدهکاران',creditor:'بستانکاران',capital:'سرمایه',asset:'دارایی‌ها',debt:'بدهی‌ها',other:'سایر'};
 export function accountGroup(a){return a.personId?'person':a.group||({bank:'bank',cash:'cash',receivable:'debtor',inventory:'asset',payable:'creditor',sales:'income',expense:'expense',cogs:'expense',capital:'capital'}[a.id])||({asset:'bank',revenue:'income',expense:'expense',liability:'debt',equity:'capital'}[a.type])}
-export function dailyAccounts(book){return [...book.accounts.filter(a=>!a.personId&&!a.obligationId),...book.contacts.map(c=>({id:personId(c.id),name:c.name,type:'asset',personId:c.id}))]}
+export function dailyAccounts(book){return [...book.accounts.filter(a=>!a.personId&&!a.obligationId&&!a.archived),...book.contacts.filter(c=>!c.archived).map(c=>({id:personId(c.id),name:c.name,type:'asset',personId:c.id}))]}
 export const liquid=a=>['bank','cash'].includes(accountGroup(a));
 export function relatedIds(book,e){return [...new Set([...(e.relatedContacts||[]),e.contact,...e.lines.map(l=>book.accounts.find(a=>a.id===l.account)?.personId)].filter(Boolean))]}
 export function personBalance(book,id){return book.entries.reduce((n,e)=>n+e.lines.filter(l=>l.account===personId(id)).reduce((a,l)=>a+BigInt(l.debit)-BigInt(l.credit),0n),0n)}
@@ -12,7 +12,7 @@ export function dailyPost(book,input){
  const {kind,settlement='cash',contact='',amount,date,time,fx,id}=input;
  if(!['income','expense','transfer','manual'].includes(kind))throw Error('نوع تراکنش نامعتبر است');
  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time||''))throw Error('زمان نامعتبر است');
- if(contact&&!book.contacts.some(c=>c.id===contact))throw Error('شخص نامعتبر است');
+ if(contact&&!book.contacts.some(c=>c.id===contact&&!c.archived))throw Error('شخص نامعتبر است');
  const choices=dailyAccounts(book),find=id=>choices.find(a=>a.id===id);
  let debit=input.debit,credit=input.credit;
  if(settlement==='credit'&&kind!=='manual'&&kind!=='transfer'){

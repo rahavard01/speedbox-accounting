@@ -215,4 +215,4 @@ export default [
     "logo": true,
     "legacy": true
   }
-];
+,{id:'iran-venezuela',name:'بانک مشترک ایران و ونزوئلا',logo:false,legacy:false},{id:'ansar',name:'بانک انصار',logo:false,legacy:true},{id:'ghavamin',name:'بانک قوامین',logo:false,legacy:true},{id:'hekmat',name:'بانک حکمت ایرانیان',logo:false,legacy:true},{id:'mehr-eghtesad',name:'بانک مهر اقتصاد',logo:false,legacy:true},{id:'kosar',name:'مؤسسه اعتباری کوثر',logo:false,legacy:true},{id:'caspian',name:'مؤسسه اعتباری کاسپین',logo:false,legacy:true}];
