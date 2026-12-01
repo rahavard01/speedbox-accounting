@@ -1,4 +1,5 @@
 import {seedDefaultAccounts} from './account-presets.mjs';
+import {cleanCandidate} from './bank-sms.mjs';
 import {backupPreferences,backupDue} from './backup-prefs.mjs';
 import {syncErrorText} from './sync-errors.mjs';
 import {makeAttachment,sealAttachment,unsealAttachment,attachmentRefs,attachmentRequest,MAX_BACKUP} from './attachments.mjs';
@@ -141,3 +142,15 @@ export async function deleteLocalBackup(id){return serial(async()=>{if(!session|
 
 export async function importBackup(file){return serial(async()=>{if(!session)throw Error('دفتر قفل است');if(file.format!=='sba-encrypted-v1'||file.name!==session.name)throw Error('نسخه پشتیبان متعلق به این دفتر نیست');const book=await unseal(session,file.payload);const refs=attachmentRefs(book);for(const a of refs){const payload=file.files?.[a.id];if(payload)await unsealAttachment(session,a,payload);else{const local=await read(attachmentKey(session,a.id));if(!local)throw Error('نسخه پشتیبان فاقد پیوست است');await unsealAttachment(session,a,local.payload)}}for(const a of refs){const payload=file.files?.[a.id],key=attachmentKey(session,a.id);if(payload&&!await read(key))await putFile(key,{payload,uploaded:false})}return saveInside(book)})}
 export function lock(){locking=true;clearInterval(backupTimer);document.removeEventListener('visibilitychange',backupVisible);clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;window.removeEventListener('online',online);document.removeEventListener('visibilitychange',visible);return serial(async()=>{clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;session=undefined;current=undefined;releaseLock?.();releaseLock=undefined;locking=false})}
+
+// Separate encrypted device-only inbox; never included in book, sync, or backups.
+const smsEnc=new TextEncoder(),smsDec=new TextDecoder();
+const smsB64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const smsUn64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+const smsKey=v=>'sms-inbox:'+v.name;
+const smsAad=v=>smsEnc.encode('moneybox-local-sms-v1:'+v.id);
+async function smsState(v){const row=await read(smsKey(v));if(!row)return {pending:[],seen:[]};for(const key of [v.key,v.legacyKey].filter(Boolean)){try{const x=JSON.parse(smsDec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:smsUn64(row.iv),additionalData:smsAad(v)},key,smsUn64(row.ct))));if(Array.isArray(x.pending)&&Array.isArray(x.seen))return x}catch{}}throw Error('صف محلی پیامک قابل باز شدن نیست')}
+async function writeSmsState(v,x){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:smsAad(v)},v.key,smsEnc.encode(JSON.stringify(x)));let b='';const bytes=new Uint8Array(ct);for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));await putFile(smsKey(v),{iv:smsB64(iv),ct:btoa(b)});window.dispatchEvent(new Event('moneybox-sms'))}
+export async function smsInbox(){return serial(async()=>{if(!session||locking)throw Error('برنامه قفل است');const x=await smsState(session);return x.pending.filter(a=>!current.entries.some(e=>e.id===a.entryId))})}
+export async function addSmsCandidates(candidates){return serial(async()=>{if(!session||locking)throw Error('برنامه قفل است');const v=session,x=await smsState(v),accepted=[];for(const raw of candidates){const a=cleanCandidate(raw);if(x.seen.includes(a.id)||x.pending.some(p=>p.id===a.id)){accepted.push(a.id);continue}if(x.pending.length>=300)continue;x.pending.push({...a,entryId:crypto.randomUUID()});x.seen.push(a.id);accepted.push(a.id)}x.seen=x.seen.slice(-3000);if(accepted.length)await writeSmsState(v,x);return accepted})}
+export async function removeSmsCandidate(id){return serial(async()=>{if(!session||locking)throw Error('برنامه قفل است');const v=session,x=await smsState(v);x.pending=x.pending.filter(a=>a.id!==id);await writeSmsState(v,x)})}

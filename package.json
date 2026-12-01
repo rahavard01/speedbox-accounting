@@ -10,7 +10,7 @@
     "test": "node --test",
     "icons": "node scripts/icons.mjs",
     "tauri": "tauri",
-    "android": "node scripts/remove-legacy-android-security.mjs && cap sync android",
+    "android": "node scripts/remove-legacy-android-security.mjs && node scripts/install-android-sms.mjs && cap sync android",
     "cloud": "wrangler",
     "test:e2e": "playwright test"
   },

@@ -566,3 +566,5 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .signin-input input:autofill,.signin-task input:autofill,.password-recovery-form input:autofill{box-shadow:0 0 0 1000px var(--surface) inset!important;color:var(--text)!important}
 @media(max-width:849px){.signin-layout{gap:clamp(20px,4dvh,36px)}.signin-brand img{width:clamp(92px,15dvh,140px);height:clamp(92px,15dvh,140px)}.signin-returning{gap:4px}}
 @media(max-width:350px){.signin-task{padding:14px}.signin-links{gap:2px}.signin-form .signin-links .signin-mode{font-size:11px}}
+
+.sms-panel{display:grid;gap:12px}.sms-panel .panel-title h2{display:flex;align-items:center;gap:8px}.sms-panel .sms-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.sms-row small{display:block;color:var(--muted);margin-top:5px}.sms-guide{display:grid;gap:10px;padding:12px;background:var(--surface2);border:1px solid var(--line);border-radius:8px}.sms-guide code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;font-size:12px}.sms-panel textarea{min-height:100px}

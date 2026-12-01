@@ -10,6 +10,8 @@ on:
       - 'scripts/ocr-assets.mjs'
       - 'scripts/icons.mjs'
       - 'scripts/remove-legacy-android-security.mjs'
+      - 'scripts/install-android-sms.mjs'
+      - 'native/android/**'
       - 'src/**'
       - 'public/**'
       - 'index.html'
@@ -57,6 +59,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap add android
+      - run: node scripts/install-android-sms.mjs
       - run: node scripts/icons.mjs --android
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
