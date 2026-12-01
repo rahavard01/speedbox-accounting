@@ -11,6 +11,6 @@ test('lock default is immediate, legacy preview preference is ignored',()=>{
  assert.deepEqual(securityPreferences('user'),{delay:60});
  assert.deepEqual(updateSecurityPreferences('user',{delay:300,hidePreview:true}),{delay:300});
  assert.equal(values.get('moneybox-security:user'),'{"delay":300}');
- assert.deepEqual(updateSecurityPreferences('user',{delay:123}),{delay:0});
+ assert.deepEqual(updateSecurityPreferences('user',{delay:123}),{delay:0});assert.deepEqual(updateSecurityPreferences('user',{delay:-1}),{delay:-1});
  }finally{if(original===undefined)delete globalThis.localStorage;else Object.defineProperty(globalThis,'localStorage',{configurable:true,value:original})}
 });
