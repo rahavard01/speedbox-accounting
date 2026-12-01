@@ -10,7 +10,7 @@
     "test": "node --test",
     "icons": "node scripts/icons.mjs",
     "tauri": "tauri",
-    "android": "cap sync android",
+    "android": "node scripts/install-android-security.mjs && cap sync android",
     "cloud": "wrangler",
     "test:e2e": "playwright test"
   },

@@ -1,10 +1,15 @@
 // Device-verified local vault key wrapping; no unwrapped credentials are persisted.
+import {Capacitor,registerPlugin} from '@capacitor/core';
+const nativeSecurity=registerPlugin('MoneyboxSecurity');
+const nativeAndroid=()=>Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='android';
+const nativeAvailable=()=>nativeAndroid()&&Capacitor.isPluginAvailable('MoneyboxSecurity');
+export async function deviceUnlockSupported(){if(nativeAndroid()){try{return nativeAvailable()&&(await nativeSecurity.status()).available===true}catch{return false}}return deviceUnlockAvailable()}
 const enc=new TextEncoder(),dec=new TextDecoder();
 const bytes=n=>crypto.getRandomValues(new Uint8Array(n));
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const un64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
 const unavailable=()=>Error('این دستگاه یا مرورگر از باز کردن امن دفتر با کلید عبور (PRF) پشتیبانی نمی‌کند؛ از رمز اصلی استفاده کنید.');
-export function deviceUnlockAvailable(){return typeof window!=='undefined'&&window.isSecureContext&&typeof PublicKeyCredential!=='undefined'&&!!navigator.credentials?.create&&!!navigator.credentials?.get}
+export function deviceUnlockAvailable(){if(nativeAndroid())return nativeAvailable();return typeof window!=='undefined'&&window.isSecureContext&&typeof PublicKeyCredential!=='undefined'&&!!navigator.credentials?.create&&!!navigator.credentials?.get}
 function prfKey(result){const value=result?.prf?.results?.first;if(!value||value.byteLength!==32)throw unavailable();return new Uint8Array(value)}
 function checkClient(credential,challenge,type,origin){
  if(!credential||credential.type!=='public-key')throw unavailable();
@@ -15,6 +20,7 @@ function checkClient(credential,challenge,type,origin){
  if(!auth||auth.byteLength<37||(new Uint8Array(auth)[32]&5)!==5)throw Error('تأیید هویت دستگاه انجام نشد');
 }
 export async function createDeviceCredential(name){
+ if(nativeAndroid()){if(!await deviceUnlockSupported())throw unavailable();const r=await nativeSecurity.enroll();const secret=un64(r.secret);if(secret.length!==32)throw unavailable();return {binding:{kind:'android-keystore',origin:location.origin,alias:r.alias,iv:r.iv,ciphertext:r.ciphertext},secret}}
  if(!deviceUnlockAvailable())throw unavailable();
  const origin=location.origin,challenge=bytes(32),salt=bytes(32);
  const credential=await navigator.credentials.create({publicKey:{challenge,rp:{name:'MONEYBOX'},user:{id:bytes(32),name,displayName:name+' — MONEYBOX'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',userVerification:'required'},attestation:'none',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
@@ -26,6 +32,8 @@ export async function createDeviceCredential(name){
  throw unavailable();
 }
 export async function deviceSecret(binding){
+ if(binding?.kind==='android-keystore'){if(!nativeAvailable()||binding.origin!==location.origin)throw unavailable();const r=await nativeSecurity.recover({alias:binding.alias,iv:binding.iv,ciphertext:binding.ciphertext});const secret=un64(r.secret);if(secret.length!==32)throw unavailable();return secret}
+ if(nativeAndroid())throw unavailable();
  if(!deviceUnlockAvailable()||binding.origin!==location.origin)throw unavailable();
  const challenge=bytes(32);
  const credential=await navigator.credentials.get({publicKey:{challenge,allowCredentials:[{type:'public-key',id:un64(binding.credential),transports:['internal']}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:un64(binding.salt)}}}}});
@@ -33,7 +41,8 @@ export async function deviceSecret(binding){
  if(b64(credential.rawId)!==binding.credential)throw Error('کلید عبور این دفتر انتخاب نشده است');
  return prfKey(credential.getClientExtensionResults());
 }
-const aad=(name,url,binding)=>enc.encode(JSON.stringify(['moneybox-device-unlock-v1',name,url,binding.origin,binding.credential,binding.salt]));
+export async function forgetDeviceCredential(binding){if(binding?.kind==='android-keystore'&&nativeAvailable())try{await nativeSecurity.forget({alias:binding.alias})}catch{}}
+const aad=(name,url,binding)=>enc.encode(JSON.stringify(binding.kind==='android-keystore'?['moneybox-device-unlock-android-v1',name,url,binding.origin,binding.alias,binding.iv,binding.ciphertext]:['moneybox-device-unlock-v1',name,url,binding.origin,binding.credential,binding.salt]));
 async function wrappingKey(secret){if(!(secret instanceof Uint8Array)||secret.length!==32)throw unavailable();return crypto.subtle.importKey('raw',secret,{name:'AES-GCM'},false,['encrypt','decrypt'])}
 export async function wrapMaterial(name,url,binding,secret,material){
  if(!(material instanceof Uint8Array)||material.length!==64)throw Error('کلید دفتر نامعتبر است');

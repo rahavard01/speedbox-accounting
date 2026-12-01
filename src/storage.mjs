@@ -3,7 +3,7 @@ import {syncErrorText} from './sync-errors.mjs';
 import {makeAttachment,sealAttachment,unsealAttachment,attachmentRefs,attachmentRequest,MAX_BACKUP} from './attachments.mjs';
 import {emptyBook,validateBook} from './core.mjs';
 import {derive,deriveMaterial,sessionFromMaterial,canonicalName,seal,unseal,mergeBooks,synchronize,request,endpoint} from './vault.mjs';
-import {createDeviceCredential,deviceSecret,wrapMaterial,unwrapMaterial} from './security.mjs';
+import {createDeviceCredential,deviceSecret,wrapMaterial,unwrapMaterial,forgetDeviceCredential} from './security.mjs';
 let locking=false,opening=false;
 let dbPromise,session,current,tail=Promise.resolve(),timer,flushTimer,releaseLock,lastStatus={status:'local',detail:''};
 function db(){return dbPromise??=new Promise((resolve,reject)=>{const r=indexedDB.open('speedbox-accounting',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -33,18 +33,18 @@ export async function confirmSecurityPassword(password){const v=session;if(!v||l
 export async function beginQuickUnlock(){const v=session;if(!v||locking)throw Error('دفتر قفل است');return createDeviceCredential(v.name)}
 export async function enableQuickUnlock(password,pending){
  const v=session;if(!v||locking)throw Error('دفتر قفل است');
- const {binding}=pending;const secret=pending.secret||await deviceSecret(binding);let material;
- try{material=await verifiedMaterial(v,password);const wrapped=await wrapMaterial(v.name,v.url,binding,secret,material);return await serial(async()=>{if(session!==v||locking)throw Error('دفتر قفل شده است');await putFile(quickKey(v.name),wrapped);return true})}finally{secret.fill(0);material?.fill(0)}
+ const {binding}=pending;const secret=pending.secret||await deviceSecret(binding);let material,stored=false;
+ try{material=await verifiedMaterial(v,password);const wrapped=await wrapMaterial(v.name,v.url,binding,secret,material);return await serial(async()=>{if(session!==v||locking)throw Error('دفتر قفل شده است');const old=await read(quickKey(v.name));await putFile(quickKey(v.name),wrapped);stored=true;await forgetDeviceCredential(old?.binding);return true})}finally{secret.fill(0);material?.fill(0);if(!stored)await forgetDeviceCredential(binding)}
 }
 export async function disableQuickUnlock(password){
- const v=session;if(!v||locking)throw Error('دفتر قفل است');const material=await verifiedMaterial(v,password);material.fill(0);await serial(async()=>{if(session!==v||locking)throw Error('دفتر قفل شده است');await deleteFile(quickKey(v.name))});
+ const v=session;if(!v||locking)throw Error('دفتر قفل است');const material=await verifiedMaterial(v,password);material.fill(0);await serial(async()=>{if(session!==v||locking)throw Error('دفتر قفل شده است');const old=await read(quickKey(v.name));await deleteFile(quickKey(v.name));await forgetDeviceCredential(old?.binding)});
 }
 export async function unlockQuick(name,record){
  name=canonicalName(name);if(!record||record.name!==name||session||locking||opening)throw Error('ورود سریع در دسترس نیست');
  const secret=await deviceSecret(record.binding);let material;
  try{const saved=await read(quickKey(name)),local=await read('vault:'+name);if(!saved||saved.ct!==record.ct||saved.iv!==record.iv||!local||local.url!==record.url)throw Error('ورود سریع تغییر کرده است؛ از رمز اصلی استفاده کنید');material=await unwrapMaterial(record,secret);return await openVault(await sessionFromMaterial(name,material),record.url,'','login')}finally{secret.fill(0);material?.fill(0)}
 }
-export async function signOut(){const name=session?.name;if(name)await deleteFile(quickKey(name));await lock()}
+export async function signOut(){const name=session?.name;if(name){const old=await read(quickKey(name));await deleteFile(quickKey(name));await forgetDeviceCredential(old?.binding)}await lock()}
 function autoSync(){if(!session?.url||navigator.onLine===false)return;if(pendingSince&&Date.now()-pendingSince>=60000||Date.now()-lastAttempt>=300000)void sync()}
 function visible(){if(document.visibilityState==='visible')autoSync()}
 function online(){if(pendingSince||Date.now()-lastAttempt>=300000||lastStatus.status==='error')void sync()}
