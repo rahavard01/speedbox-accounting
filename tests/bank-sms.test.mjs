@@ -27,3 +27,5 @@ test('sender normalization and code-free strict local shortcut import',async()=>
  await assert.rejects(()=>shortcutFileCandidate('MONEYBOX-SMS-V1\n'+date+'\nرمز پویا 1000'));
  assert.equal(cleanCandidate({...candidate,raw:'secret'}).raw,undefined);
 });
+
+test('unitless bank lines can coexist with a labelled balance but not another transaction',()=>{assert.deepEqual(parseBankSms('برداشت: -۱۰۰٬۰۰۰\nمانده: 500000 ریال'),{kind:'expense',amount:10000});assert.equal(parseBankSms('برداشت +100000'),null);assert.equal(parseBankSms('واریز 100000 ریال\nبرداشت 200000'),null);assert.deepEqual(parseBankSms('واریز مبلغ 100 تومان'),{kind:'income',amount:100})});

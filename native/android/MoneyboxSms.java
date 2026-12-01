@@ -123,9 +123,10 @@ public class MoneyboxSms extends Plugin {
         static JSONObject parse(String raw,String defaultUnit)throws Exception{
             String body=normalize(raw);if(body.length()>4000||has(SmsPatterns.SENSITIVE,body))return null;
             Matcher match=Pattern.compile(SmsPatterns.MONEY,Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(body);
-            JSONObject result=null;while(match.find()){
+            JSONObject result=null;boolean explicit=false;while(match.find()){
                 String prefix=body.substring(Math.max(0,match.start()-38),match.start()).replaceFirst("(?s)^.*[\\r\\n؛;]","");
                 if(has(SmsPatterns.BALANCE,prefix))continue;
+                explicit=true;
                 String value=match.group(1).trim();if(!value.matches("(?:\\d+|\\d{1,3}(?:[,٬،. ]\\d{3})+)"))continue;
                 long number;try{number=Long.parseLong(value.replaceAll("[,٬،. ]",""));}catch(NumberFormatException e){continue;}
                 boolean rial=match.group(2).matches("(?i)ریال|IRR|rial");if(number<=0||number>9007199254740991L||rial&&number%10!=0)continue;
@@ -136,15 +137,19 @@ public class MoneyboxSms extends Plugin {
                 if(kind.isEmpty()){boolean ai=has(SmsPatterns.INCOME,body),ae=has(SmsPatterns.EXPENSE,body);if(ai!=ae)kind=ai?"income":"expense";}
                 if(kind.isEmpty())continue;if(result!=null)return null;
                 result=new JSONObject().put("kind",kind).put("amount",rial?number/10:number);
-            }if(result!=null)return result;
-            if(!("IRR".equals(defaultUnit)||"IRT".equals(defaultUnit))||has(SmsPatterns.MONEY,body))return null;
+            }
             Matcher plain=Pattern.compile(SmsPatterns.NOUNIT,Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(body);
-            if(!plain.find())return null;String label=plain.group(1),sign=plain.group(2),value=plain.group(3).trim();
+            boolean found=plain.find();
+            if(explicit)return result!=null&&!found?result:null;
+            if(!found||!("IRR".equals(defaultUnit)||"IRT".equals(defaultUnit)))return null;
+            String label=plain.group(1),sign=plain.group(2)!=null?plain.group(2):plain.group(3),value=plain.group(4).trim();
             if(plain.find()||!value.matches("(?:\\d+|\\d{1,3}(?:[,٬،. ]\\d{3})+)"))return null;
             long number;try{number=Long.parseLong(value.replaceAll("[,٬،. ]",""));}catch(NumberFormatException e){return null;}
             boolean rial="IRR".equals(defaultUnit);if(number<=0||number>9007199254740991L||rial&&number%10!=0)return null;
-            String kind=sign!=null?("+".equals(sign)?"income":"expense"):(has(SmsPatterns.INCOME,label)?"income":"expense");
-            return new JSONObject().put("kind",kind).put("amount",rial?number/10:number);
+            String direction=label==null?"":(has(SmsPatterns.INCOME,label)?"income":"expense");
+            String signed=sign==null?"":("+".equals(sign)?"income":"expense");
+            if(!direction.isEmpty()&&!signed.isEmpty()&&!direction.equals(signed))return null;
+            return new JSONObject().put("kind",direction.isEmpty()?signed:direction).put("amount",rial?number/10:number);
         }
         static AtomicFile file(Context c,String name){return new AtomicFile(new File(c.getNoBackupFilesDir(),"moneybox-sms-"+name));}
         static SecretKey key()throws Exception{
