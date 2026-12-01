@@ -520,3 +520,19 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 @media(max-width:720px){.picker-overlay.account-picker-overlay{padding:0}.account-picker-overlay .account-picker-page{width:100%;height:100%;max-height:100%;border:0;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));box-shadow:none}}
 @media(max-width:350px){.account-picker-group-content{padding-inline:6px}.account-picker-children{margin-inline-start:6px;padding-inline:5px}.account-picker-row .account-picker-option{gap:5px}}
 @media(prefers-reduced-motion:reduce){.account-picker-chevron{transition:none}}
+
+/* Local app security; no changes to financial screens. */
+.security-panel .panel-title h2{display:flex;align-items:center;gap:7px}
+.security-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.security-setting>div{flex:1;min-width:0}
+.security-setting small{display:block;color:var(--muted);font-size:12px;line-height:1.6;margin-top:5px}
+.security-setting>button,.security-setting>select{flex:0 0 auto;max-width:44%;width:auto;min-height:40px}
+.security-panel .security-preview{display:flex;flex-direction:row;align-items:center;gap:9px;padding:12px 0}
+.security-preview input{width:18px;height:18px;flex-shrink:0}
+.security-confirm{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2)}
+.security-confirm form{display:grid;gap:8px}
+.signin-returning{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text);padding:4px 0}
+.signin-returning>svg,.signin-returning>span{color:var(--muted)}
+.signin-quick{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+html[data-security-curtain=true]::after{content:'MONEYBOX';position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--bg,#18212b);color:var(--text,#fff);font-weight:750;font-size:23px;pointer-events:all}
+@media(max-width:350px){.security-setting{flex-wrap:wrap}.security-setting>div{flex:1 1 100%}.security-setting>button,.security-setting>select{max-width:100%}}

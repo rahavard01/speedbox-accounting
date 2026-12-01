@@ -5,17 +5,19 @@ const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromChar
 const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 export const canonicalName=s=>String(s).trim().toLowerCase();
-export async function derive(name,password){
- name=canonicalName(name);if(!/^[a-z0-9._-]{3,64}$/.test(name))throw Error('نام ورود باید ۳ تا ۶۴ کاراکتر انگلیسی باشد');
- if(typeof password!=='string'||password.length<4||password.length>256)throw Error('عبارت عبور باید ۴ تا ۲۵۶ کاراکتر باشد');
- const salt=enc.encode('SpeedBox Accounting vault v1:'+name);
+function vaultName(name){name=canonicalName(name);if(!/^[a-z0-9._-]{3,64}$/.test(name))throw Error('نام ورود باید ۳ تا ۶۴ کاراکتر انگلیسی باشد');return name}
+const vaultSalt=name=>enc.encode('SpeedBox Accounting vault v1:'+name);
+export async function deriveMaterial(name,password){
+ name=vaultName(name);if(typeof password!=='string'||password.length<4||password.length>256)throw Error('عبارت عبور باید ۴ تا ۲۵۶ کاراکتر باشد');
  const master=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
- const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},master,512));
- const key=await crypto.subtle.importKey('raw',bits.slice(0,32),{name:'AES-GCM'},false,['encrypt','decrypt']);
- const token=hex(bits.slice(32));bits.fill(0);
- const id=hex(await crypto.subtle.digest('SHA-256',salt));
- return {name,id,key,token};
+ return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:vaultSalt(name),iterations:600000},master,512));
 }
+export async function sessionFromMaterial(name,bits){
+ name=vaultName(name);if(!(bits instanceof Uint8Array)||bits.length!==64)throw Error('کلید دفتر نامعتبر است');
+ const key=await crypto.subtle.importKey('raw',bits.subarray(0,32),{name:'AES-GCM'},false,['encrypt','decrypt']);
+ return {name,id:hex(await crypto.subtle.digest('SHA-256',vaultSalt(name))),key,token:hex(bits.subarray(32))};
+}
+export async function derive(name,password){const bits=await deriveMaterial(name,password);try{return await sessionFromMaterial(name,bits)}finally{bits.fill(0)}}
 export async function seal(v,book){validateBook(book);const iv=crypto.getRandomValues(new Uint8Array(12));const data=enc.encode(JSON.stringify(book));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(v.id)},v.key,data);return {v:1,iv:b64(iv),ct:b64(new Uint8Array(ct))}}
 export async function unseal(v,p){if(!p||p.v!==1||typeof p.iv!=='string'||typeof p.ct!=='string'||p.ct.length>30_000_000)throw Error('فایل رمزنگاری‌شده معتبر نیست');try{return validateBook(JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(p.iv),additionalData:enc.encode(v.id)},v.key,un64(p.ct)))))}catch{throw Error('عبارت عبور اشتباه است یا داده آسیب دیده است')}}
 const stable=x=>Array.isArray(x)?'['+x.map(stable).join(',')+']':x!==null&&typeof x==='object'?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}':JSON.stringify(x);
