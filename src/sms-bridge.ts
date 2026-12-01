@@ -4,6 +4,6 @@ export const iosSms=!Capacitor.isNativePlatform()&&!('__TAURI_INTERNALS__' in wi
 export const smsMobile=androidSms||iosSms;
 export const smsNative=registerPlugin('MoneyboxSms');
 
-// A public iCloud Shortcut link will be set after the shared Shortcut is created and reviewed.
-export const shortcutInstallUrl='';
+// Public MONEYBOX Shortcut, local-file workflow. No device pairing or data in URL.
+export const shortcutInstallUrl='https://www.icloud.com/shortcuts/73641f95c3474223b1eafeda39b89116';
 try{for(const key of Object.keys(localStorage))if(key.startsWith('moneybox-sms-token:'))localStorage.removeItem(key)}catch{}
