@@ -34,3 +34,5 @@ Receive, pay or transfer using grouped accounts. Cash transactions may link a co
 Account browser includes separate debtor and creditor groups and bank/cash dashboard balances. Dedicated checks and loans use ledger-backed settlement, not just reminders; older schedules remain in reminders.
 
 Checks: issue, clear, return, cancel with compensating entries; loans: receive or lend, optional opening principal, fixed installments and fee allocation, explicit payment and full settlement. Advanced schedules, rescheduling, cheque endorsement and exact parity with the current Parmis UI are not implemented. Existing clients must be updated before new obligations are entered.
+
+0.3.2: combined Persian date/time entry, Persian-calendar dashboard ranges, optional bank identifiers and offline bank marks from MehrNet IranianBanks (MIT; bank trademarks retained). Dashboard income/expense/profit uses selected period; bank and asset balances remain current. Bank directory is not an authoritative licensing list.

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "wepod",
+    "name": "ویپاد (ترابانک پاسارگاد)",
+    "legacy": false
+  },
+  {
+    "id": "blubank",
+    "name": "بلوبانک (نئوبانک سامان)",
+    "legacy": false
+  },
+  {
+    "id": "bankino",
+    "name": "بانکینو (نئوبانک خاورمیانه)",
+    "legacy": false
+  },
+  {
+    "id": "banket",
+    "name": "بانکت (نئوبانک مهر ایران)",
+    "legacy": false
+  },
+  {
+    "id": "tobank",
+    "name": "توبانک (نئوبانک گردشگری)",
+    "legacy": false
+  },
+  {
+    "id": "omidbank",
+    "name": "امیدبانک (بانک دیجیتال سپه)",
+    "legacy": false
+  },
+  {
+    "id": "abank",
+    "name": "آبانک (بانک دیجیتال آینده)",
+    "legacy": true
+  },
+  {
+    "id": "melli",
+    "name": "بانک ملی ایران",
+    "legacy": false
+  },
+  {
+    "id": "sepah",
+    "name": "بانک سپه",
+    "legacy": false
+  },
+  {
+    "id": "mellat",
+    "name": "بانک ملت",
+    "legacy": false
+  },
+  {
+    "id": "saderat",
+    "name": "بانک صادرات ایران",
+    "legacy": false
+  },
+  {
+    "id": "tejarat",
+    "name": "بانک تجارت",
+    "legacy": false
+  },
+  {
+    "id": "keshavarzi",
+    "name": "بانک کشاورزی",
+    "legacy": false
+  },
+  {
+    "id": "maskan",
+    "name": "بانک مسکن",
+    "legacy": false
+  },
+  {
+    "id": "refah",
+    "name": "بانک رفاه کارگران",
+    "legacy": false
+  },
+  {
+    "id": "pasargad",
+    "name": "بانک پاسارگاد",
+    "legacy": false
+  },
+  {
+    "id": "saman",
+    "name": "بانک سامان",
+    "legacy": false
+  },
+  {
+    "id": "parsian",
+    "name": "بانک پارسیان",
+    "legacy": false
+  },
+  {
+    "id": "eghtesad-novin",
+    "name": "بانک اقتصاد نوین",
+    "legacy": false
+  },
+  {
+    "id": "karafarin",
+    "name": "بانک کارآفرین",
+    "legacy": false
+  },
+  {
+    "id": "sina",
+    "name": "بانک سینا",
+    "legacy": false
+  },
+  {
+    "id": "sarmayeh",
+    "name": "بانک سرمایه",
+    "legacy": false
+  },
+  {
+    "id": "shahr",
+    "name": "بانک شهر",
+    "legacy": false
+  },
+  {
+    "id": "dey",
+    "name": "بانک دی",
+    "legacy": false
+  },
+  {
+    "id": "ayandeh",
+    "name": "بانک آینده",
+    "legacy": true
+  },
+  {
+    "id": "gardeshgari",
+    "name": "بانک گردشگری",
+    "legacy": false
+  },
+  {
+    "id": "iran-zamin",
+    "name": "بانک ایران زمین",
+    "legacy": false
+  },
+  {
+    "id": "khavarmianeh",
+    "name": "بانک خاورمیانه",
+    "legacy": false
+  },
+  {
+    "id": "mehr-iran",
+    "name": "بانک قرض‌الحسنه مهر ایران",
+    "legacy": false
+  },
+  {
+    "id": "resalat",
+    "name": "بانک قرض‌الحسنه رسالت",
+    "legacy": false
+  },
+  {
+    "id": "post",
+    "name": "پست بانک ایران",
+    "legacy": false
+  },
+  {
+    "id": "tosee-taavon",
+    "name": "بانک توسعه تعاون",
+    "legacy": false
+  },
+  {
+    "id": "tosee-saderat",
+    "name": "بانک توسعه صادرات ایران",
+    "legacy": false
+  },
+  {
+    "id": "sanat-madan",
+    "name": "بانک صنعت و معدن",
+    "legacy": false
+  },
+  {
+    "id": "melal",
+    "name": "موسسه اعتباری ملل",
+    "legacy": false
+  },
+  {
+    "id": "noor",
+    "name": "موسسه اعتباری نور",
+    "legacy": true
+  }
+]
