@@ -6,10 +6,10 @@ test('local vault, postings, invoice and password rejection',async({page})=>{
  await page.getByLabel('رمز عبور',{exact:true}).fill('strong test password 1234');
  await page.getByLabel('تکرار رمز عبور',{exact:true}).fill(await page.getByLabel('رمز عبور',{exact:true}).inputValue());await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  await expect(page.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'ثبت سند',exact:true}).click();
- await page.getByLabel('شرح',{exact:true}).fill('test income');
+ await page.getByRole('button',{name:'ثبت سند',exact:true}).click();await page.getByRole('button',{name:'دریافت',exact:true}).click();
+ await page.getByLabel('توضیحات (اختیاری)',{exact:true}).fill('test income');
  await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('1000');
- await page.getByRole('button',{name:'ثبت سند مالی'}).click();
+ await page.getByRole('button',{name:'ثبت دریافت',exact:true}).click();
  await expect(page.getByText('test income',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'کالا و خدمات',exact:true}).click();
  await page.getByLabel('نام',{exact:true}).fill('test product');
