@@ -9,8 +9,7 @@ on:
       - 'capacitor.config.json'
       - 'scripts/ocr-assets.mjs'
       - 'scripts/icons.mjs'
-      - 'scripts/install-android-security.mjs'
-      - 'native/android/**'
+      - 'scripts/remove-legacy-android-security.mjs'
       - 'src/**'
       - 'public/**'
       - 'index.html'
@@ -58,7 +57,6 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap add android
-      - run: node scripts/install-android-security.mjs
       - run: node scripts/icons.mjs --android
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug

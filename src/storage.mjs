@@ -2,8 +2,7 @@ import {seedDefaultAccounts} from './account-presets.mjs';
 import {syncErrorText} from './sync-errors.mjs';
 import {makeAttachment,sealAttachment,unsealAttachment,attachmentRefs,attachmentRequest,MAX_BACKUP} from './attachments.mjs';
 import {emptyBook,validateBook} from './core.mjs';
-import {derive,deriveMaterial,sessionFromMaterial,canonicalName,seal,unseal,mergeBooks,synchronize,request,endpoint} from './vault.mjs';
-import {createDeviceCredential,deviceSecret,wrapMaterial,unwrapMaterial,forgetDeviceCredential} from './security.mjs';
+import {derive,seal,unseal,mergeBooks,synchronize,request,endpoint} from './vault.mjs';
 let locking=false,opening=false;
 let dbPromise,session,current,tail=Promise.resolve(),timer,flushTimer,releaseLock,lastStatus={status:'local',detail:''};
 function db(){return dbPromise??=new Promise((resolve,reject)=>{const r=indexedDB.open('speedbox-accounting',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -12,7 +11,8 @@ async function putFile(key,value){const d=await db();return new Promise((resolve
 async function deleteFile(key){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction('state','readwrite');t.objectStore('state').delete(key);t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}
 const attachmentKey=(v,id)=>'attachment:'+v.name+':'+id;
 async function write(value){const d=await db();const directory=(await read('directory'))||[];const next=[...directory.filter(p=>p.name!==value.name),{name:value.name,url:value.url}].sort((a,b)=>a.name.localeCompare(b.name));return new Promise((resolve,reject)=>{const t=d.transaction('state','readwrite');const s=t.objectStore('state');s.put(value,'vault:'+value.name);s.put(next,'directory');s.put(value.name,'lastProfile');s.delete('book');s.delete('vault');t.oncomplete=()=>resolve();t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}
-export async function profile(){const list=(await read('directory'))||[];const legacy=await read('vault');if(legacy&&!list.some(p=>p.name===legacy.name))list.push({name:legacy.name,url:legacy.url});const last=(await read('lastProfile'))||legacy?.name;return {list,last:list.find(p=>p.name===last)||list[0]||null}}
+async function removeLegacyQuickUnlocks(){const d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state'),r=store.openCursor(IDBKeyRange.bound('quick-unlock:','quick-unlock:~'));r.onsuccess=()=>{const c=r.result;if(!c)return;c.delete();c.continue()};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
+export async function profile(){await removeLegacyQuickUnlocks();const list=(await read('directory'))||[];const legacy=await read('vault');if(legacy&&!list.some(p=>p.name===legacy.name))list.push({name:legacy.name,url:legacy.url});const last=(await read('lastProfile'))||legacy?.name;return {list,last:list.find(p=>p.name===last)||list[0]||null}}
 let lastAttempt=0,lastSuccess=0,pendingSince=0;
 function emit(status,detail=''){lastStatus={status,detail,lastSuccess};window.dispatchEvent(new CustomEvent('sba-sync',{detail:lastStatus}))}
 export function syncStatus(){return lastStatus}
@@ -23,28 +23,7 @@ async function cleanDrafts(v,book){const prefix='attachment:'+v.name+':',keep=ne
 async function persist(book){const payload=await seal(session,book);await write({name:session.name,url:session.url,payload});current=book}
 async function openVault(v,url,verification,mode='login'){if(session||opening||locking)throw Error('دفتر در حال باز یا بسته شدن است');opening=true;let held=false;try{await hold();held=true;const old=await read('vault');const local=(await read('vault:'+v.name))||(old?.name===v.name?old:null);v.url=endpoint(url);if(mode==='register'&&local)throw Error('این نام کاربری روی دستگاه وجود دارد؛ از بخش ورود استفاده کنید');if(mode==='login'&&!local&&!v.url)throw Error('حساب محلی پیدا نشد؛ برای ساخت حساب جدید اقدام کنید');if(local&&(local.name!==v.name||(local.url&&local.url!==v.url)))throw Error('نام دفتر و آدرس ابری باید با تنظیم اولیه یکسان باشند');let book=local?await unseal(v,local.payload):null;if(!book){const legacy=await read('book');if(legacy&&!(await read('directory'))?.length&&!old)book=validateBook(legacy);else book=emptyBook();}if(v.url&&(!local||!local.url)){try{const r=await request(v,'GET');if(mode==='register')throw Error('این حساب از قبل وجود دارد؛ وارد شوید');book=mergeBooks(book,await unseal(v,r.payload))}catch(e){if(e.status!==404||!verification||mode!=='register')throw e;await request(v,'POST',{payload:await seal(v,book)},verification)}}book=validateBook(seedDefaultAccounts(book));session=v;lastAttempt=0;lastSuccess=0;pendingSince=0;await persist(book);await cleanDrafts(v,book);emit(v.url?'pending':'local');if(v.url){timer=setInterval(()=>autoSync(),300000);window.addEventListener('online',online);document.addEventListener('visibilitychange',visible);void sync()}return current}catch(e){session=undefined;current=undefined;if(held){releaseLock?.();releaseLock=undefined}throw e}finally{opening=false}}
 export async function unlock({name,password,url,verification,mode='login'}){return openVault(await derive(name,password),url,verification,mode)}
-const quickKey=name=>'quick-unlock:'+canonicalName(name);
-export async function quickUnlockRecord(name){return name?await read(quickKey(name)):null}
-async function verifiedMaterial(v,password){
- const material=await deriveMaterial(v.name,password);
- try{const check=await sessionFromMaterial(v.name,material),local=await read('vault:'+v.name);if(!local||local.url!==v.url)throw Error('دفتر محلی در دسترس نیست');await unseal(check,local.payload);if(session!==v||locking)throw Error('دفتر قفل شده است');return material}catch(e){material.fill(0);throw e}
-}
-export async function confirmSecurityPassword(password){const v=session;if(!v||locking)throw Error('دفتر قفل است');const material=await verifiedMaterial(v,password);material.fill(0)}
-export async function beginQuickUnlock(){const v=session;if(!v||locking)throw Error('دفتر قفل است');return createDeviceCredential(v.name)}
-export async function enableQuickUnlock(password,pending){
- const v=session;if(!v||locking)throw Error('دفتر قفل است');
- const {binding}=pending;const secret=pending.secret||await deviceSecret(binding);let material,stored=false;
- try{material=await verifiedMaterial(v,password);const wrapped=await wrapMaterial(v.name,v.url,binding,secret,material);return await serial(async()=>{if(session!==v||locking)throw Error('دفتر قفل شده است');const old=await read(quickKey(v.name));await putFile(quickKey(v.name),wrapped);stored=true;await forgetDeviceCredential(old?.binding);return true})}finally{secret.fill(0);material?.fill(0);if(!stored)await forgetDeviceCredential(binding)}
-}
-export async function disableQuickUnlock(password){
- const v=session;if(!v||locking)throw Error('دفتر قفل است');const material=await verifiedMaterial(v,password);material.fill(0);await serial(async()=>{if(session!==v||locking)throw Error('دفتر قفل شده است');const old=await read(quickKey(v.name));await deleteFile(quickKey(v.name));await forgetDeviceCredential(old?.binding)});
-}
-export async function unlockQuick(name,record){
- name=canonicalName(name);if(!record||record.name!==name||session||locking||opening)throw Error('ورود سریع در دسترس نیست');
- const secret=await deviceSecret(record.binding);let material;
- try{const saved=await read(quickKey(name)),local=await read('vault:'+name);if(!saved||saved.ct!==record.ct||saved.iv!==record.iv||!local||local.url!==record.url)throw Error('ورود سریع تغییر کرده است؛ از رمز اصلی استفاده کنید');material=await unwrapMaterial(record,secret);return await openVault(await sessionFromMaterial(name,material),record.url,'','login')}finally{secret.fill(0);material?.fill(0)}
-}
-export async function signOut(){const name=session?.name;if(name){const old=await read(quickKey(name));await deleteFile(quickKey(name));await forgetDeviceCredential(old?.binding)}await lock()}
+export async function signOut(){await lock()}
 function autoSync(){if(!session?.url||navigator.onLine===false)return;if(pendingSince&&Date.now()-pendingSince>=60000||Date.now()-lastAttempt>=300000)void sync()}
 function visible(){if(document.visibilityState==='visible')autoSync()}
 function online(){if(pendingSince||Date.now()-lastAttempt>=300000||lastStatus.status==='error')void sync()}
