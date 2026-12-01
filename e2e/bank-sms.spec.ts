@@ -43,3 +43,20 @@ test('iPhone folder import reads all local SMS files, skips unrelated files and 
   await picker.setInputFiles(dir);await expect(page.locator('#sms-pending').getByRole('status')).toContainText('۱۰۵ مورد قبلاً بررسی شده');await expect(page.locator('.sms-row')).toHaveCount(104);
  }finally{await context.close();await rm(dir,{recursive:true,force:true})}
 });
+
+test('iPhone clipboard diagnostic is user initiated and never creates a transaction',async({browser})=>{
+ const context=await browser.newContext({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',viewport:{width:390,height:844}});
+ try{
+  await context.addInitScript(()=>{(window as any).clipboardReadCount=0;(window as any).clipboardTestValue='MONEYBOX-TEST-123';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>{(window as any).clipboardReadCount++;return (window as any).clipboardTestValue}}})});
+  const page=await context.newPage();await page.goto('http://127.0.0.1:4173/');
+  await page.getByRole('button',{name:'ساخت حساب جدید',exact:true}).click();
+  await page.getByLabel('نام کاربری').fill('sms-clipboard-test');await page.getByLabel('رمز عبور',{exact:true}).fill('test-password-1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('test-password-1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await expect(page.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible();
+  await page.locator('.quick-strip .quick-sms').click();
+  await expect(page.getByRole('link',{name:'اجرای شورتکات Test'})).toHaveAttribute('href','shortcuts://run-shortcut?name=Test');
+  expect(await page.evaluate(()=>(window as any).clipboardReadCount)).toBe(0);
+  await page.getByRole('button',{name:'آزمایش خواندن Clipboard'}).click();await expect(page.getByTestId('clipboard-test-result')).toHaveText('آزمایش Clipboard موفق بود.');
+  await page.evaluate(()=>{(window as any).clipboardTestValue='PRIVATE-UNRELATED-TEXT'});
+  await page.getByRole('button',{name:'آزمایش خواندن Clipboard'}).click();await expect(page.getByTestId('clipboard-test-result')).toHaveText('متن آزمایشی در Clipboard پیدا نشد.');
+  await expect(page.locator('.sms-row')).toHaveCount(0);await expect(page.getByText('PRIVATE-UNRELATED-TEXT',{exact:true})).toHaveCount(0);
+ }finally{await context.close()}
+});
