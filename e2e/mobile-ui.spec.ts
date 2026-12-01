@@ -23,3 +23,10 @@ test('mobile Persian dates, drawer, branding and themes',async({page})=>{
  await page.getByRole('button',{name:'گرافیت مینیمال'}).click();
  await expect(page.locator('html')).toHaveAttribute('data-theme','graphite');
 });
+
+test('mobile workspace navigation and fast expense workflow',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByLabel('نام دفتر (انگلیسی)').fill('workspace-test');await page.getByLabel('عبارت عبور (حداقل ۴ کاراکتر)').fill('long secure test password');await page.getByRole('button',{name:'ادامه',exact:true}).click();
+ await expect(page.getByRole('region',{name:'خلاصه مالی'})).toBeVisible();await page.getByRole('button',{name:'ثبت هزینه',exact:true}).click();await expect(page.getByLabel('نوع تراکنش')).toHaveValue('expense');await page.getByRole('button',{name:'بستن',exact:true}).click();
+ await page.getByRole('button',{name:'بیشتر',exact:true}).click();await expect(page.locator('.nav-group')).toHaveCount(4);await page.getByRole('textbox',{name:'جستجوی منو'}).fill('بودجه');await expect(page.locator('.nav-group')).toHaveCount(1);await page.getByRole('button',{name:'بودجه‌بندی',exact:true}).click();await expect(page.getByRole('heading',{name:'بودجه‌بندی',exact:true})).toBeVisible();await expect(page.locator('#app-sidebar')).not.toHaveClass(/open/);
+ await page.getByRole('button',{name:'رفتن به داشبورد'}).click();await expect(page.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'رفتن به داشبورد'})).toHaveAttribute('aria-current','page');await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});

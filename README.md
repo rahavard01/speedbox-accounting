@@ -1,4 +1,4 @@
-# MONEYBOX — 0.2.2
+# MONEYBOX — 0.2.3
 نرم‌افزار حسابداری مستقل. اتصال به پنل اسپیدباکس عمداً انجام نشده است. نسخه توسعه آزمایشی، نه محصول آماده استفاده مالی واقعی.
 
 The private repository may be renamed to MONEYBOX by its owner. Existing app identifiers, IndexedDB name, encryption salt, Cloudflare Worker and D1 identifiers are intentionally preserved for compatibility. Use the repository’s current Clone URL.
@@ -22,3 +22,6 @@ GitHub Actions > Build test installers > Run workflow (main), or check the push-
 See docs/CLOUDFLARE.md. No Cloudflare resource is automatically deployed by the repo. Deploy the Worker with static assets on free tier, then install from Safari. Native builds use the same URL for cloud sync. No App Store account needed.
 ## Scope
 Double-entry, accounts/people, receipt/expense/transfer, journal, period financial reports, purchase/sales invoices with FIFO stock, twelve themes and Persian date picker, budgets, installment/check/subscription schedules, FX conversion to toman (not separate FX balances), CSV/XLSX reviewed bank import, CSV/XLSX export, local OCR (accuracy must be tested), invoice print preview, encrypted local vault and sync protocol. Separate vaults for businesses, no consolidated reporting. See docs/ROADMAP.md for pending work and release gates.
+
+### Workspace design
+Grouped navigation, a searchable mobile drawer, bottom quick navigation, ledger-first summary and compact financial controls shared by every platform.
