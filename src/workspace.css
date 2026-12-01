@@ -316,3 +316,80 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 @media(min-width:1000px){.app .ledger-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:720px){.app .ledger-metric{padding:12px 9px}.app .ledger-metric>.ledger-metric-label{font-size:14px;min-height:42px}.app .ledger-metric-label>svg{width:20px;height:20px;flex-basis:20px}.app .ledger-top h2{font-size:18px}}
 @media(max-width:350px){.app .ledger-metric>.ledger-metric-label{font-size:13px;gap:4px}.app .ledger-metric-label>svg{width:18px;height:18px;flex-basis:18px}.app .ledger-metric b{font-size:21px}.app .ledger-metric{padding:10px 7px}}
+
+/* Satin finish: static, theme-aware light reflections. No geometry, filters or animations. */
+@media screen {
+ :root{
+  --shine-edge:rgb(255 255 255 / .15);
+  --shine-top:rgb(255 255 255 / .065);
+  --shine-low:rgb(0 0 0 / .11);
+  --shine-shadow:rgb(0 0 0 / .23);
+  --shine-surface:linear-gradient(155deg,var(--shine-top),transparent 51%,var(--shine-low));
+  --shine-button:linear-gradient(165deg,rgb(255 255 255 / .18),transparent 49%,rgb(0 0 0 / .095));
+ }
+ :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]){
+  --shine-edge:rgb(255 255 255 / .95);
+  --shine-top:rgb(255 255 255 / .50);
+  --shine-low:rgb(37 52 72 / .035);
+  --shine-shadow:rgb(30 45 65 / .085);
+  --shine-button:linear-gradient(165deg,rgb(255 255 255 / .12),transparent 49%,rgb(0 0 0 / .09));
+ }
+ body,.signin-screen{
+  background-image:radial-gradient(ellipse at 86% 0%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 68%),radial-gradient(ellipse at 0% 32%,color-mix(in srgb,var(--section-blue) 6%,transparent),transparent 70%);
+  background-repeat:no-repeat;
+  background-size:100% 620px,100% 950px;
+ }
+ .app .panel,.app .stat,.app .ledger-overview,.app .quick-strip{
+  background-image:var(--shine-surface);
+  border-color:color-mix(in srgb,var(--line) 78%,var(--accent) 22%);
+  box-shadow:inset 0 1px 0 var(--shine-edge),0 6px 18px var(--shine-shadow);
+ }
+ .app .ledger-overview{
+  background-image:radial-gradient(ellipse at 92% 0%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 69%),var(--shine-surface);
+ }
+ .app .ledger-overview:before{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 72%,white),var(--accent) 55%,color-mix(in srgb,var(--accent) 70%,var(--bg)));
+ }
+ .app .ledger-metric{
+  --metric-tone:var(--section-blue);
+  background-image:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--metric-tone) 15%,transparent),transparent 78%),var(--shine-surface);
+  box-shadow:inset 0 1px 0 var(--shine-edge),inset 0 0 0 1px color-mix(in srgb,var(--metric-tone) 15%,transparent);
+ }
+ .app .ledger-metric:nth-child(1){--metric-tone:var(--positive)}
+ .app .ledger-metric:nth-child(2){--metric-tone:var(--negative)}
+ .app .ledger-metric:nth-child(4){--metric-tone:var(--section-violet)}
+ .app .quick-strip button{background-image:linear-gradient(160deg,var(--shine-top),transparent 76%)}
+ .app .sidebar,.app .mobile-dock{
+  background-image:linear-gradient(155deg,var(--shine-top),transparent 55%,var(--shine-low));
+  box-shadow:inset 0 1px 0 var(--shine-edge);
+ }
+ .app .nav-group .nav.active,.app .workspace-switch,.app .bank-detail,.app .attachment-editor,.app .linked-person{
+  background-image:var(--shine-surface);
+  box-shadow:inset 0 1px 0 var(--shine-edge);
+ }
+ .app .modal,.picker-dialog,.app .bank-picker-list{
+  background-image:var(--shine-surface);
+  box-shadow:inset 0 1px 0 var(--shine-edge),0 15px 48px var(--shine-shadow);
+ }
+ /* Preserve the native/custom arrow images on select and avoid extra focus rings. */
+ .app button.primary,.signin-form>.primary.signin-submit,.picker-actions .picker-confirm{
+  background-image:var(--shine-button);
+  box-shadow:inset 0 1px 0 var(--shine-edge),0 3px 8px var(--shine-shadow);
+ }
+ .app button.ghost,.app .button.ghost,.app .bank-copy,.app .sync-error-banner>button.sync-retry,
+ .app .operation-choices button,.app .operation-tabs button,.signin-account-type button{
+  background-image:var(--shine-surface);
+  box-shadow:inset 0 1px 0 var(--shine-edge);
+ }
+ .app .signin-input,.signin-input,.app .search-field,.app .nav-search,.app .datetime-control,.app .iban-field{
+  background-image:linear-gradient(180deg,var(--shine-low),transparent 65%);
+ }
+ .app .theme-sample{background-image:linear-gradient(145deg,rgb(255 255 255 / .19),transparent 55%,rgb(0 0 0 / .1))}
+ .app .theme-sample i{background-image:var(--shine-button)!important;box-shadow:inset 0 1px 0 var(--shine-edge)}
+ .app .theme-option{background-image:var(--shine-surface)}
+ .app .sync-dot.synced{box-shadow:0 0 5px color-mix(in srgb,var(--positive) 38%,transparent)}
+ .app .header-brand img{box-shadow:0 2px 6px var(--shine-shadow)}
+}
+@media (forced-colors:active){
+ body,.signin-screen,.app .panel,.app .ledger-overview,.app .ledger-metric,.app .quick-strip,.app button,.picker-dialog{background-image:none!important;box-shadow:none!important}
+}

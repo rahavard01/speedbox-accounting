@@ -48,3 +48,5 @@ Checks: issue, clear, return, cancel with compensating entries; loans: receive o
 Mobile photo capture is offered when the platform supports it; oversized decodable images are converted to JPEG locally. PDF is downloaded/opened externally, not embedded. Draft files are removed after cancellation or on next unlock. Account password strength remains important for encrypted financial evidence; a four-character password is not recommended.
 
 0.3.7: more legible financial dashboard labels, icons and figures; compact circular left-aligned retry action and Persian network/timeout messages. Sync intervals and financial calculations unchanged.
+
+0.3.8: static satin finish across all twelve existing palettes, with subtle gradients, highlights and shadows; no change to finance, sync, form geometry or print appearance. No continuous animation or backdrop blur.
