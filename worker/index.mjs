@@ -6,7 +6,7 @@ const safeEqual=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==
 const validPayload=p=>p&&p.v===1&&typeof p.iv==='string'&&/^[A-Za-z0-9+/]{16}$/.test(p.iv)&&typeof p.ct==='string'&&p.ct.length>=24&&p.ct.length<=690000&&/^[A-Za-z0-9+/]+={0,2}$/.test(p.ct);
 
 const base64=(s,n)=>typeof s==='string'&&s.length===n&&/^[A-Za-z0-9+/]+={0,2}$/.test(s);
-const validPart=p=>p&&base64(p.salt,24)&&base64(p.iv,16)&&base64(p.ct,108)&&typeof p.proofHash==='string'&&/^[a-f0-9]{64}$/.test(p.proofHash);
+const validPart=p=>p&&base64(p.salt,24)&&base64(p.iv,16)&&(base64(p.ct,108)||base64(p.ct,152))&&typeof p.proofHash==='string'&&/^[a-f0-9]{64}$/.test(p.proofHash);
 const validCredentials=c=>c?.v===1&&typeof c.generation==='string'&&/^[a-f0-9-]{36}$/.test(c.generation)&&validPart(c.password)&&validPart(c.recovery);
 const dataPayload=p=>({v:p.v,iv:p.iv,ct:p.ct});
 const cleanPart=p=>({salt:p.salt,iv:p.iv,ct:p.ct,proofHash:p.proofHash});
@@ -25,13 +25,13 @@ async function credentialRoute(req,env,id,json){
  }
  if(req.method!=='PUT')return json({error:'method'},405);
  if(!/^Bearer [a-f0-9]{64}$/.test(auth)||!safeEqual(await hash(auth.slice(7)),row.token_hash))return json({error:'auth'},401);
- const reader=req.body?.getReader();if(!reader)return json({error:'body'},400);let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();return json({error:'too large'},413)}chunks.push(value)}
+ const reader=req.body?.getReader();if(!reader)return json({error:'body'},400);let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>705000){await reader.cancel();return json({error:'too large'},413)}chunks.push(value)}
  const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}let data;try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{return json({error:'json'},400)}
- if(!validCredentials(data?.record)||typeof data.newToken!=='string'||!/^[a-f0-9]{64}$/.test(data.newToken)||data.record.generation===record?.generation)return json({error:'credentials'},400);
- if(data.expectedGeneration!==(record?.generation||null))return json({error:'conflict'},409);
+ if(!validCredentials(data?.record)||!validPayload(data.payload)||!Number.isSafeInteger(data.expectedRevision)||typeof data.newToken!=='string'||!/^[a-f0-9]{64}$/.test(data.newToken)||data.record.generation===record?.generation)return json({error:'credentials'},400);
+ if(data.expectedGeneration!==(record?.generation||null)||data.expectedRevision!==row.revision)return json({error:'conflict'},409);
  const nextHash=await hash(data.newToken);if(safeEqual(nextHash,row.token_hash))return json({error:'token reuse'},400);
  const clean={v:1,generation:data.record.generation,password:cleanPart(data.record.password),recovery:cleanPart(data.record.recovery)};
- const next=JSON.stringify({...dataPayload(payload),credentials:clean});
+ const next=JSON.stringify({...dataPayload(data.payload),credentials:clean});
  const result=await env.DB.prepare('UPDATE vaults SET token_hash=?,revision=revision+1,payload=? WHERE id=? AND token_hash=? AND revision=?').bind(nextHash,next,id,row.token_hash,row.revision).run();
  return result.meta.changes===1?json({generation:clean.generation}):json({error:'conflict'},409)
 }

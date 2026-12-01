@@ -41,13 +41,20 @@ async function commitCredentialRotation(v,local,oldMaterial,newPassword,newCode)
  const material=rotateMaterial(oldMaterial);let next;
  try{
   const record=await makeCredentials(v.name,newPassword,newCode,material);next=await credentialSession(v.name,material,record);next.url=v.url;
+  let book=await unseal(v,local.payload),revision;
   if(v.url){
-   try{await credentialRequest(v.name,v.url,'PUT',v.token,{expectedGeneration:v.credentials?.generation||null,record,newToken:next.token})}
+   const remote=await request(v,'GET');revision=remote.revision;book=mergeBooks(book,await unseal(v,remote.payload));
+   for(const a of attachmentRefs(book)){const row=await getAttachment(v,a);const bytes=await unsealAttachment(v,a,row.payload);bytes.fill(0)}
+   await uploadAttachments(v,book)
+  }
+  const payload=await seal(next,book);
+  if(v.url){
+   try{await credentialRequest(v.name,v.url,'PUT',v.token,{expectedGeneration:v.credentials?.generation||null,expectedRevision:revision,record,newToken:next.token,payload})}
    catch(e){if(e.status&&e.status<500)throw e;const check=await credentialRequest(v.name,v.url).catch(()=>null);if(check?.credentials?.generation!==record.generation)throw Error('نتیجه تغییر رمز ابری مشخص نیست؛ اینترنت را بررسی کنید و پیش از تلاش مجدد با رمز جدید وارد شوید.')}
   }
-  try{await write({name:v.name,url:v.url,payload:local.payload,credentials:record})}
-  catch(e){if(v.url){if(session===v)session=next;throw Error('رمز فضای ابری تغییر کرد اما ذخیره محلی انجام نشد؛ با رمز جدید وارد شوید و داده‌های دستگاه را حذف نکنید.')}throw e}
-  if(session===v)session=next;
+  try{await write({name:v.name,url:v.url,payload,credentials:record})}
+  catch(e){if(v.url){if(session===v){session=next;current=book;changed()}throw Error('رمز فضای ابری تغییر کرد اما ذخیره محلی انجام نشد؛ با رمز جدید وارد شوید و داده‌های دستگاه را حذف نکنید.')}throw e}
+  if(session===v){session=next;current=book;changed()}
   return true
  }finally{material.fill(0)}
 }
@@ -80,8 +87,8 @@ export async function restoreLocalBackupFile({file,password,code,newPassword,new
  else material=record?await openCredentials(name,record,'password',password):await deriveMaterial(name,password);
  const v=await credentialSession(name,material,record),book=await unseal(v,file.payload),files=[];
  for(const a of attachmentRefs(book)){const payload=file.files?.[a.id];if(!payload)throw Error('نسخه پشتیبان فاقد پیوست است');const data=await unsealAttachment(v,a,payload);data.fill(0);files.push({key:attachmentKey(v,a.id),row:{payload,uploaded:false}})}
- if(code){nextMaterial=rotateMaterial(material);record=await makeCredentials(name,newPassword,newCode,nextMaterial)}
- await write({name,url:'',payload:file.payload,...(record?{credentials:record}:{})},files);return name
+ let payload=file.payload;if(code){nextMaterial=rotateMaterial(material);record=await makeCredentials(name,newPassword,newCode,nextMaterial);payload=await seal(await credentialSession(name,nextMaterial,record),book)}
+ await write({name,url:'',payload,...(record?{credentials:record}:{})},files);return name
  }finally{material?.fill(0);nextMaterial?.fill(0);if(held){releaseLock?.();releaseLock=undefined}opening=false}
 }
 export async function signOut(){await lock()}

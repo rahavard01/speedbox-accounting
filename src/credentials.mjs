@@ -20,7 +20,7 @@ export async function credentialKeys(secret,salt,kind){
 }
 async function wrap(name,generation,kind,secret,material){const salt=b64(random(16)),iv=random(12),keys=await credentialKeys(secret,salt,kind);return {salt,iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(name,generation,kind)},keys.key,material)),proofHash:keys.proofHash}}
 export async function makeCredentials(name,password,code,material){
- validateNewPassword(password);if(!validRecoveryCode(code)||!(material instanceof Uint8Array)||material.length!==64)throw Error('کد بازیابی یا کلید دفتر نامعتبر است');
+ validateNewPassword(password);if(!validRecoveryCode(code)||!(material instanceof Uint8Array)||![64,96].includes(material.length))throw Error('کد بازیابی یا کلید دفتر نامعتبر است');
  const generation=crypto.randomUUID();
  const [passwordWrap,recoveryWrap]=await Promise.all([wrap(name,generation,'password',password,material),wrap(name,generation,'recovery',code,material)]);
  return {v:1,generation,password:passwordWrap,recovery:recoveryWrap}
@@ -29,10 +29,10 @@ export async function openCredentials(name,record,kind,secret,keys){
  if(record?.v!==1||!['password','recovery'].includes(kind)||!record[kind])throw Error('بازیابی برای این حساب فعال نشده است');
  try{const part=record[kind];keys=keys||await credentialKeys(secret,part.salt,kind);if(keys.proofHash!==part.proofHash)throw Error('invalid proof');
  const material=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(part.iv),additionalData:aad(name,record.generation,kind)},keys.key,un64(part.ct)));
- if(material.length!==64){material.fill(0);throw Error('invalid material')}return material
+ if(![64,96].includes(material.length)){material.fill(0);throw Error('invalid material')}return material
  }catch{throw Error(kind==='recovery'?'کد بازیابی اشتباه است یا تغییر کرده است.':'رمز عبور اشتباه است یا تغییر کرده است.')}
 }
-export function rotateMaterial(old){if(!(old instanceof Uint8Array)||old.length!==64)throw Error('کلید دفتر نامعتبر است');const next=random(64);next.set(old.subarray(0,32));return next}
+export function rotateMaterial(old){if(!(old instanceof Uint8Array)||![64,96].includes(old.length))throw Error('کلید دفتر نامعتبر است');const next=random(96);if(old.length===64)next.set(old.subarray(0,32),64);else{next.set(old.subarray(0,32),0);next.set(old.subarray(64,96),64)}return next}
 export async function credentialRequest(name,url,method='GET',proof='',body){
  const id=await credentialId(name);const r=await fetch(url+'/api/v1/vault/'+id+'/credentials',{method,headers:{...(proof?{Authorization:'Bearer '+proof}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)});
  if(!r.ok){const e=Error(r.status===401?'رمز یا کد بازیابی نامعتبر است.':r.status===404?'سرویس بازیابی ابری در دسترس نیست.':r.status===409?'اطلاعات دفتر تغییر کرده است؛ دوباره وارد شوید.':r.status===429?'تعداد تلاش‌ها زیاد است؛ یک دقیقه دیگر تلاش کنید.':'سرویس بازیابی ابری پاسخ نداد ('+r.status+').');e.status=r.status;throw e}return r.json()
