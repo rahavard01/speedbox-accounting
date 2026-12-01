@@ -7,6 +7,7 @@ on:
       - '.github/workflows/native.yml'
       - 'src-tauri/**'
       - 'capacitor.config.json'
+      - 'scripts/ocr-assets.mjs'
 permissions:
   contents: read
 jobs:
@@ -53,6 +54,12 @@ jobs:
       - run: node scripts/icons.mjs --android
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Verify packaged OCR assets
+        run: |
+          unzip -Z1 android/app/build/outputs/apk/debug/app-debug.apk > /tmp/sba-apk-files.txt
+          grep -Fx 'assets/public/ocr/lang/fas.traineddata' /tmp/sba-apk-files.txt
+          grep -Fx 'assets/public/ocr/lang/eng.traineddata' /tmp/sba-apk-files.txt
+          grep -Fx 'assets/public/ocr/worker.min.js' /tmp/sba-apk-files.txt
       - uses: actions/upload-artifact@v4
         with:
           name: SpeedBox-Accounting-Android-Test
