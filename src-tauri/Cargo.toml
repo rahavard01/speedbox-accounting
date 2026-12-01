@@ -1,6 +1,6 @@
 [package]
 name = "speedbox-accounting"
-version = "0.3.8"
+version = "0.3.9"
 description = "MONEYBOX"
 edition = "2021"
 [build-dependencies]

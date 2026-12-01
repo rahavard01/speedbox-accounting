@@ -50,3 +50,5 @@ Mobile photo capture is offered when the platform supports it; oversized decodab
 0.3.7: more legible financial dashboard labels, icons and figures; compact circular left-aligned retry action and Persian network/timeout messages. Sync intervals and financial calculations unchanged.
 
 0.3.8: static satin finish across all twelve existing palettes, with subtle gradients, highlights and shadows; no change to finance, sync, form geometry or print appearance. No continuous animation or backdrop blur.
+
+0.3.9: clearer porcelain-style reflections on five light palettes, reduced neutral white wash on the dark financial overview, and corrected the metric background cascade detected by the 0.3.8 browser test. No accounting or synchronization changes.

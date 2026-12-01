@@ -5,7 +5,7 @@ test('satin finish in all palettes without changing dashboard geometry',async({p
  for(const theme of ['midnight','dark','light','emerald','gold','violet','graphite','paper','sand','ocean','sage','obsidian']){
   await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
   expect(await overview.evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('gradient');
-  expect(await metric.evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('gradient');
+  for(const card of await page.locator('.ledger-metric').all())expect(await card.evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('gradient');
   expect(await overview.evaluate(e=>getComputedStyle(e).animationName)).toBe('none');
   const box=await overview.boundingBox();expect(Math.abs(box!.width-initial!.width)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
