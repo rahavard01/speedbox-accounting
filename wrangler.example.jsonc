@@ -2,6 +2,30 @@
   "name": "speedbox-accounting",
   "main": "worker/index.mjs",
   "compatibility_date": "2026-11-01",
-  "assets": {"directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"]},
-  "d1_databases": [{"binding": "DB", "database_name": "speedbox-accounting", "database_id": "REPLACE_WITH_DATABASE_ID", "migrations_dir": "worker/migrations"}]
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "speedbox-accounting",
+      "database_id": "REPLACE_WITH_DATABASE_ID",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "REGISTRATION_LIMIT",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ],
+  "keep_vars": true
 }

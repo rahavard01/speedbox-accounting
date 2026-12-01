@@ -1,4 +1,4 @@
-# MONEYBOX — 0.2.4
+# MONEYBOX — 0.2.5
 نرم‌افزار حسابداری مستقل. اتصال به پنل اسپیدباکس عمداً انجام نشده است. نسخه توسعه آزمایشی، نه محصول آماده استفاده مالی واقعی.
 
 The private repository may be renamed to MONEYBOX by its owner. Existing app identifiers, IndexedDB name, encryption salt, Cloudflare Worker and D1 identifiers are intentionally preserved for compatibility. Use the repository’s current Clone URL.
@@ -26,4 +26,4 @@ Double-entry, accounts/people, receipt/expense/transfer, journal, period financi
 ### Workspace design
 Grouped navigation, a searchable mobile drawer, bottom quick navigation, ledger-first summary and compact financial controls shared by every platform.
 
-Existing accounts sign in with username and password. New cloud accounts require a setup code; local accounts do not. Existing usernames and passwords remain unchanged.
+Existing accounts sign in with username and password. New cloud accounts require verified Turnstile; local accounts do not. Existing usernames and passwords remain unchanged.

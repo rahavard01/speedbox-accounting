@@ -17,5 +17,16 @@
       "migrations_dir": "worker/migrations"
     }
   ],
-  "workers_dev": true
+  "workers_dev": true,
+  "ratelimits": [
+    {
+      "name": "REGISTRATION_LIMIT",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ],
+  "keep_vars": true
 }

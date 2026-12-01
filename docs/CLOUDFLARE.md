@@ -1,20 +1,6 @@
-# MONEYBOX Cloudflare setup — test only
-Use a Cloudflare Free account, no paid plan or add-ons. Workers Static Assets hosts the PWA and Worker API under one HTTPS URL; separate Pages project is not necessary. Free quotas and availability in Iran must be verified before real use. The current snapshot limit is deliberately about 500 KB of unencrypted JSON; attachments are not synced. Exceeding capacity should show a sync error without losing local writes.
-
-For a new deployment only; the existing speedbox-accounting Worker and database must not be recreated for a branding update. Preserve their identifiers and HTTPS URL. On a trusted PC, clone the private repository, run npm install, npm test and npm run build. Then:
-```powershell
-npx wrangler login
-npx wrangler d1 create speedbox-accounting
-Copy-Item wrangler.example.jsonc wrangler.jsonc
-```
-Replace REPLACE_WITH_DATABASE_ID in wrangler.jsonc with the returned UUID. Do not commit this local config.
-```powershell
-npx wrangler d1 migrations apply speedbox-accounting --remote
-npx wrangler deploy
-npx wrangler secret put SETUP_CODE
-```
-Enter a random setup code of at least 24 characters when prompted, not your Cloudflare password. Deploy creates the workers.dev address. Open that HTTPS address in Safari (Add to Home Screen / Open as Web App) or enter it in the Windows/Android login screen. Choose a unique lowercase English vault name and a strong passphrase of at least 14 characters (prefer a random multiword passphrase). Enter the setup code only for creating a new vault. On additional devices enter the exact same name, passphrase and HTTPS URL, no setup code. If all devices are closed there is no local sync running; cloud retains the last synchronized snapshot. Sync automatically on opening, saving, reconnecting and every 30 seconds while open.
-
-The Worker stores encrypted payloads, a hashed auth token, a vault identifier and revision. A stale write returns 409 and the client merges and retries. Conflicting invoices/oversold lots/duplicate reversals are rejected, not silently overwritten. Keep an encrypted backup outside the devices. Lost passphrase cannot be reset. A compromised device or deployed frontend can expose financial data while the vault is unlocked. No security audit, real-device or live cloud test yet. Do not use real accounts until these pass.
-
-After creating all intended vaults, remove the setup secret (npx wrangler secret delete SETUP_CODE) to disable new cloud vault registration; existing vault access continues. Never place account passwords, setup code or backups in GitHub.
+# MONEYBOX Cloudflare deployment
+Keep the existing Worker name, D1 database and HTTPS URL unchanged. Cloudflare Free supports Workers and Turnstile; stay within quotas. Deploy from the private repository using the existing pipeline. For new environments only, create D1 and apply migrations before deploying.
+## Public registration
+Create a Managed Turnstile widget for the Worker hostname (speedbox-accounting.fc25.workers.dev for the existing deployment). Use Rest of World, no pre-clearance. In Worker Settings > Variables and Secrets set TURNSTILE_SITE_KEY as a text variable and TURNSTILE_SECRET_KEY as a secret. The Wrangler configuration preserves dashboard variables and adds a registration rate limit of five verified submission attempts per IP per 60 seconds per Cloudflare location. No schema migration needed for existing accounts. Registration fails closed until configured; existing login and local account creation remain independent. Remove obsolete SETUP_CODE after successful deployment. Never commit the secret. The hosted challenge is framed inside the native apps; verify on real devices, including WebView, before release. The token must pass Siteverify with exact hostname and action register. Tokens are short-lived and single-use; failed submissions require a fresh check.
+## Security
+Four characters remain the permitted minimum at the owner's request, but use a strong unique passphrase of at least 14 characters for any real financial data. Weak credentials can compromise encrypted snapshots. Password recovery is unavailable. The encrypted snapshot size limit is about 500 KB unencrypted JSON; attachments are not synced. Back up encrypted data and test recovery. Security audit, native device testing and live cross-device checks remain required before production. Rate limiting is approximate and per Cloudflare location, not an absolute account quota.

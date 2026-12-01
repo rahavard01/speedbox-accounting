@@ -2,9 +2,9 @@ import {test,expect} from '@playwright/test';
 test('local vault, postings, invoice and password rejection',async({page})=>{
  test.setTimeout(180000);
  await page.goto('/');
- await page.getByRole('button',{name:'حساب ندارید؟ ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('test-office');
+ await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('test-office');
  await page.getByLabel('رمز عبور',{exact:true}).fill('strong test password 1234');
- await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
+ await page.getByLabel('تکرار رمز عبور',{exact:true}).fill(await page.getByLabel('رمز عبور',{exact:true}).inputValue());await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  await expect(page.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'ثبت سند',exact:true}).click();
  await page.getByLabel('شرح',{exact:true}).fill('test income');
@@ -37,7 +37,7 @@ test('local vault, postings, invoice and password rejection',async({page})=>{
 });
 
 test('CSV import requires user classification and preserves entries',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'حساب ندارید؟ ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('test-import');await page.getByLabel('رمز عبور',{exact:true}).fill('strong test password 1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
+ await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('test-import');await page.getByLabel('رمز عبور',{exact:true}).fill('strong test password 1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill(await page.getByLabel('رمز عبور',{exact:true}).inputValue());await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  await page.getByRole('button',{name:'ورود رسید و صورتحساب',exact:true}).click();
  await page.locator('input[accept=".csv,.xlsx"]').setInputFiles({name:'statement.csv',mimeType:'text/csv',buffer:Buffer.from('date,description,amount,reference\n2026-12-01,CSV test income,1000,REF-1')});
  await expect(page.getByRole('row').filter({hasText:'CSV test income'})).toBeVisible({timeout:20000});

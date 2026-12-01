@@ -1,0 +1,8 @@
+import React,{useEffect,useRef,useState} from 'react';
+export function RegistrationCheck({url,onToken}:{url:string,onToken:(s:string)=>void}){
+ const frame=useRef<HTMLIFrameElement>(null),[status,setStatus]=useState(''),[retry,setRetry]=useState(0);
+ let origin='';try{const u=new URL(url);if(u.protocol==='https:'&&u.pathname==='/'&&!u.username&&!u.password&&!u.search&&!u.hash)origin=u.origin}catch{}
+ const parent=location.origin;const src=origin?origin+'/api/v1/registration/check?parent='+encodeURIComponent(parent)+'&attempt='+retry:'';
+ useEffect(()=>{onToken('');setStatus('');if(!origin)return;const receive=(e:MessageEvent)=>{if(e.origin!==origin||e.source!==frame.current?.contentWindow||e.data?.type!=='moneybox-registration')return;if(e.data.state==='success'&&typeof e.data.token==='string'&&e.data.token.length<=2048){onToken(e.data.token);setStatus('success')}else{onToken('');setStatus(e.data.state==='unavailable'?'unavailable':e.data.state==='expired'?'expired':'error')}};window.addEventListener('message',receive);return()=>window.removeEventListener('message',receive)},[origin,retry,onToken]);
+ return <div className="registration-check"><span className="signin-field">بررسی امنیتی</span>{src?<iframe ref={frame} key={src} src={src} title="بررسی امنیتی ثبت‌نام" sandbox="allow-scripts allow-same-origin allow-popups" referrerPolicy="no-referrer"/>:<p>آدرس فضای ابری معتبر نیست.</p>}{status==='success'?<p>بررسی امنیتی انجام شد.</p>:status==='unavailable'?<p>ثبت‌نام ابری هنوز در دسترس نیست. حساب محلی یا ورود به حساب قبلی در دسترس است.</p>:status?<p>بررسی امنیتی نیاز به تکرار دارد.</p>:null}<button type="button" className="text-action" onClick={()=>setRetry(n=>n+1)}>تازه‌سازی بررسی امنیتی</button></div>
+}
