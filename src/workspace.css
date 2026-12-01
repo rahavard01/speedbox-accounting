@@ -571,3 +571,5 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 
 /* Mobile SMS dashboard entry follows the existing quick-strip theme. */
 .app .quick-strip .quick-sms{grid-column:1/-1;border-inline-start:0;border-top:1px solid var(--line);align-items:center;background:color-mix(in srgb,var(--action-utility) 5%,var(--surface))}.quick-sms>svg:first-child{color:var(--section-violet)}.quick-sms-copy{display:grid;gap:4px;line-height:1.55}.quick-sms-copy b{font-size:13px;font-weight:650}.quick-sms-copy small{color:var(--muted);font-size:11px}.quick-sms-count{min-width:28px;padding:3px 8px;text-align:center;border-radius:20px;background:var(--surface2);border:1px solid var(--line);font-size:12px}.sms-guide ol{margin:0;padding-inline-start:22px;display:grid;gap:8px;line-height:1.8}.sms-guide p{margin:0;line-height:1.75}#sms-pending{scroll-margin-top:16px}.sms-import-button{width:100%;justify-content:center}
+
+.sms-import-fallback{width:100%;font-size:12px;min-height:44px;justify-content:center}

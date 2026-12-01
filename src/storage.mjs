@@ -152,5 +152,17 @@ const smsAad=v=>smsEnc.encode('moneybox-local-sms-v1:'+v.id);
 async function smsState(v){const row=await read(smsKey(v));if(!row)return {pending:[],seen:[]};for(const key of [v.key,v.legacyKey].filter(Boolean)){try{const x=JSON.parse(smsDec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:smsUn64(row.iv),additionalData:smsAad(v)},key,smsUn64(row.ct))));if(Array.isArray(x.pending)&&Array.isArray(x.seen))return x}catch{}}throw Error('صف محلی پیامک قابل باز شدن نیست')}
 async function writeSmsState(v,x){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:smsAad(v)},v.key,smsEnc.encode(JSON.stringify(x)));let b='';const bytes=new Uint8Array(ct);for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));await putFile(smsKey(v),{iv:smsB64(iv),ct:btoa(b)});window.dispatchEvent(new Event('moneybox-sms'))}
 export async function smsInbox(owner){return serial(async()=>{if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');const x=await smsState(session);const pending=x.pending.filter(a=>!current.entries.some(e=>e.id===a.entryId));if(pending.length!==x.pending.length)await writeSmsState(session,{...x,pending});return pending})}
-export async function addSmsCandidates(owner,candidates){return serial(async()=>{if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');const v=session,x=await smsState(v),accepted=[];for(const raw of candidates){const a=cleanCandidate(raw);if(x.seen.includes(a.id)||x.pending.some(p=>p.id===a.id)){accepted.push(a.id);continue}if(x.pending.length>=300)continue;x.pending.push({...a,entryId:crypto.randomUUID()});x.seen.push(a.id);accepted.push(a.id)}x.seen=x.seen.slice(-3000);if(accepted.length)await writeSmsState(v,x);return accepted})}
+export async function addSmsCandidates(owner,candidates,{details=false}={}){return serial(async()=>{
+ if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');
+ const v=session,x=await smsState(v),accepted=[],seen=new Set(x.seen),pendingIds=new Set(x.pending.map(p=>p.id));let added=0,duplicates=0,deferred=0;
+ for(const raw of candidates){const a=cleanCandidate(raw);
+  if(seen.has(a.id)||pendingIds.has(a.id)){accepted.push(a.id);duplicates++;continue}
+  // Preserve fingerprints of previously imported or dismissed files; never evict silently.
+  const limit=a.source==='ios'?3000:300;
+  if(x.pending.length>=limit||seen.size>=100000){deferred++;continue}
+  x.pending.push({...a,entryId:crypto.randomUUID()});seen.add(a.id);pendingIds.add(a.id);accepted.push(a.id);added++;
+ }
+ if(added){x.seen=Array.from(seen);await writeSmsState(v,x)}
+ return details?{accepted,added,duplicates,deferred,historyFull:seen.size>=100000}:accepted
+})}
 export async function removeSmsCandidate(owner,id){return serial(async()=>{if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');const v=session,x=await smsState(v);x.pending=x.pending.filter(a=>a.id!==id);await writeSmsState(v,x)})}
