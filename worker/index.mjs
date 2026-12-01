@@ -19,6 +19,7 @@ async function credentialRoute(req,env,id,json){
  if(req.method==='GET'){
   if(!auth)return json({credentials:record?{generation:record.generation,password:{salt:record.password.salt},recovery:{salt:record.recovery.salt}}:null});
   if(!record||!/^Bearer [a-f0-9]{64}$/.test(auth))return json({error:'auth'},401);
+  if(env.REGISTRATION_LIMIT){const limit=await env.REGISTRATION_LIMIT.limit({key:'credentials:'+String(req.headers.get('CF-Connecting-IP')||'unknown')});if(!limit.success)return json({error:'rate limit'},429)}
   const proof=await hash(auth.slice(7));if(!safeEqual(proof,record.password.proofHash)&&!safeEqual(proof,record.recovery.proofHash))return json({error:'auth'},401);
   return json({record})
  }

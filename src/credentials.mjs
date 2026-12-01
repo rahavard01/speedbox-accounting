@@ -35,7 +35,7 @@ export async function openCredentials(name,record,kind,secret,keys){
 export function rotateMaterial(old){if(!(old instanceof Uint8Array)||old.length!==64)throw Error('کلید دفتر نامعتبر است');const next=random(64);next.set(old.subarray(0,32));return next}
 export async function credentialRequest(name,url,method='GET',proof='',body){
  const id=await credentialId(name);const r=await fetch(url+'/api/v1/vault/'+id+'/credentials',{method,headers:{...(proof?{Authorization:'Bearer '+proof}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)});
- if(!r.ok){const e=Error(r.status===401?'رمز یا کد بازیابی نامعتبر است.':r.status===404?'سرویس بازیابی ابری در دسترس نیست.':r.status===409?'اطلاعات دفتر تغییر کرده است؛ دوباره وارد شوید.':'سرویس بازیابی ابری پاسخ نداد ('+r.status+').');e.status=r.status;throw e}return r.json()
+ if(!r.ok){const e=Error(r.status===401?'رمز یا کد بازیابی نامعتبر است.':r.status===404?'سرویس بازیابی ابری در دسترس نیست.':r.status===409?'اطلاعات دفتر تغییر کرده است؛ دوباره وارد شوید.':r.status===429?'تعداد تلاش‌ها زیاد است؛ یک دقیقه دیگر تلاش کنید.':'سرویس بازیابی ابری پاسخ نداد ('+r.status+').');e.status=r.status;throw e}return r.json()
 }
 export async function remoteCredentialMaterial(name,url,descriptor,kind,secret){
  const keys=await credentialKeys(secret,descriptor[kind].salt,kind);
