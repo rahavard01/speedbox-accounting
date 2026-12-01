@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS vaults (id TEXT PRIMARY KEY NOT NULL, token_hash TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision>=1), payload TEXT NOT NULL);
