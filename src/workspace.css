@@ -480,3 +480,41 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .account-nav-row>.account-icon-art,.app .person-row>.account-icon-art,.app .account-detail-title>.account-icon-art{flex:0 0 36px!important;min-width:36px;width:36px;height:36px}.app .account-select-art{height:var(--control-height);min-height:var(--control-height);width:var(--control-height);flex-basis:var(--control-height)}.app .account-select-control select{height:var(--control-height)}.app .icon-picker-trigger .bank-mark{width:32px;height:32px;flex-basis:32px!important}
 @media screen{.app button.primary[data-tone]{background-image:var(--shine-button)}}
 @media print{.account-icon-art{background:none;color:var(--text);box-shadow:none}.account-icon-art svg{color:var(--text)!important;filter:none}}
+
+/* Transaction account selection: a single field and a dedicated, theme-aware page. */
+.app .account-select-trigger{width:100%;display:flex;align-items:center;gap:8px;min-width:0;min-height:var(--control-height);height:auto;padding:3px 8px;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--surface2);color:var(--text);text-align:start;white-space:normal}
+.app .account-select-trigger>.account-select-art{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;min-height:34px;padding:0;border:0;background:transparent}
+.app .account-select-trigger .account-icon-art,.app .account-select-trigger .bank-mark{width:32px;height:32px;min-width:32px;flex-basis:32px!important}
+.app .account-select-value{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.55;font-size:14px;font-weight:600}
+.app .account-select-trigger>svg{flex-shrink:0;color:var(--muted)}
+.account-picker-overlay .account-picker-page{width:min(100%,560px);height:min(740px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;gap:12px;padding:16px}
+.account-picker-page .picker-title{flex-shrink:0;min-height:44px}
+.account-picker-page .picker-title strong{min-width:0;overflow-wrap:anywhere}
+.account-picker-page .picker-title button{flex-shrink:0;width:44px;height:44px}
+.account-picker-page .account-picker-search{flex-shrink:0;min-height:44px}
+.account-picker-page .account-picker-list{flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:9px;scroll-padding-block:8px;padding-bottom:8px}
+.account-picker-group{flex-shrink:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.account-picker-group-toggle,.account-picker-option{display:flex;align-items:center;gap:9px;width:100%;height:auto;min-height:48px;min-width:0;padding:9px;color:var(--text);text-align:start;white-space:normal;border:0;border-radius:0;background:transparent}
+.account-picker-group-toggle{background:var(--surface2);font-weight:700;min-height:56px}
+.account-picker-group-toggle>b,.account-picker-name{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.55}
+.account-picker-group-toggle>svg,.account-picker-option>svg{flex-shrink:0;color:var(--muted)}
+.account-picker-group-content{padding:0 8px}
+.account-picker-node{min-width:0;border-bottom:1px solid var(--line)}
+.account-picker-node:last-child{border-bottom:0}
+.account-picker-row{display:flex;align-items:center;gap:5px;min-width:0}
+.account-picker-row .account-picker-option{flex:1;padding-inline:0}
+.account-picker-name{font-size:14px;font-weight:600}
+.account-picker-name small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.account-picker-select-parent{flex-shrink:0;min-height:40px;height:auto;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface2);color:var(--muted);font-size:11px;white-space:nowrap}
+.account-picker-chevron{transition:transform .15s ease}
+.account-picker-chevron.expanded{transform:rotate(180deg)}
+.account-picker-option[aria-pressed=true],.account-picker-select-parent[aria-pressed=true]{color:var(--accent)}
+.account-picker-option .account-picker-check{color:var(--accent)}
+.account-picker-children{margin:0 10px 8px 0;margin-inline-start:10px;margin-inline-end:0;padding:1px 8px;border:1px solid var(--line);border-inline-start:2px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--surface2) 85%,var(--surface))}
+.account-picker-children .account-picker-name{font-size:13px;font-weight:500}
+.account-picker-children .account-icon-art,.account-picker-children .bank-mark{width:27px;height:27px;min-width:27px;flex-basis:27px!important;border-radius:7px}
+.account-picker-children .account-icon-art svg{width:16px;height:16px}
+.account-picker-empty{text-align:center;color:var(--muted);padding:16px}
+@media(max-width:720px){.picker-overlay.account-picker-overlay{padding:0}.account-picker-overlay .account-picker-page{width:100%;height:100%;max-height:100%;border:0;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));box-shadow:none}}
+@media(max-width:350px){.account-picker-group-content{padding-inline:6px}.account-picker-children{margin-inline-start:6px;padding-inline:5px}.account-picker-row .account-picker-option{gap:5px}}
+@media(prefers-reduced-motion:reduce){.account-picker-chevron{transition:none}}
