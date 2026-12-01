@@ -28,6 +28,7 @@ export function dailyPost(book,input){
  const contacts=[...new Set([d.personId,c.personId,contact].filter(Boolean))];
  const description=String(input.description||'').trim()|| (kind==='expense'?d.name:kind==='income'?c.name:kind==='transfer'?c.name+' ← '+d.name:'سند دستی');
  const rec={...makeEntry({id,date,description,amount,debit,credit,contact:contacts[0]||'',fx}),time,operation:kind,settlement:kind==='transfer'?'transfer':settlement==='credit'?(kind==='expense'?'creditor':'debtor'):'settled',relatedContacts:contacts};
+ if(input.attachments?.length)rec.attachments=input.attachments;
  if(Number.isInteger(input.offsetMinutes)&&Math.abs(input.offsetMinutes)<=840)rec.offsetMinutes=input.offsetMinutes;
  return post({...book,accounts:accountList},rec);
 }

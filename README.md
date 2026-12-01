@@ -42,3 +42,7 @@ Checks: issue, clear, return, cancel with compensating entries; loans: receive o
 0.3.4: shared spacing and semantic action styles, bank logo placed in account heading, individual clipboard actions for card/account/IBAN (with manual selection fallback). No accounting or synchronization model changes.
 
 0.3.5: shared detached calendar and editable time controls, receipt timestamp review and transfer, aligned statement upload, larger header branding and form layout fixes. Date-only ranges and due dates remain date-only. When no unambiguous receipt time is detected, the current local time is proposed for explicit review before posting.
+
+0.3.6: optional transaction attachments (up to 3 per entry; JPEG/PNG/WebP/PDF, 1 MB per file, 30 MB unique content per ledger). Client-side encrypted separate records in existing vaults table, immutable upload before ledger synchronization, on-demand download, encrypted backup with files (45 MB JSON limit). Old clients must be updated before using attachments. Historical cancelled transactions keep original attachments; reversal entries do not duplicate them. No additional Cloudflare binding or migration. No public links or automatic file OCR.
+
+Mobile photo capture is offered when the platform supports it; oversized decodable images are converted to JPEG locally. PDF is downloaded/opened externally, not embedded. Draft files are removed after cancellation or on next unlock. Account password strength remains important for encrypted financial evidence; a four-character password is not recommended.

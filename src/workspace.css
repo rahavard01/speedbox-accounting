@@ -274,3 +274,22 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 @media(max-height:460px){.picker-overlay{padding:8px}.picker-dialog{max-height:100%;gap:8px}.picker-dialog .solar-grid button{height:30px}}
 
 .app .statement-controls .button:has(input:disabled){opacity:.5;pointer-events:none}.app .receipt-text textarea{display:block;min-width:0}.app .header-brand:focus-visible{outline-offset:3px}.picker-dialog .solar-head select:focus-visible,.picker-dialog .time-picker-fields select:focus-visible{outline:none;border-color:var(--line);background:var(--surface2)}
+
+.app .attachment-editor{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--surface2)}
+.attachment-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.attachment-heading>span{display:flex;align-items:center;gap:6px;color:var(--text);font-weight:600}
+.app .attachment-add{width:100%;border-style:dashed}
+.attachment-edit-row,.attachment-choice{display:flex;align-items:center;gap:8px;min-width:0;padding:9px 0}
+.attachment-edit-row{border-top:1px solid var(--line)}
+.attachment-edit-row>span,.attachment-choice>span{flex:1;min-width:0;text-align:right}
+.attachment-edit-row b,.attachment-choice b{display:block;overflow-wrap:anywhere;white-space:normal;font-size:12px}
+.attachment-edit-row>svg,.attachment-choice>svg{flex-shrink:0;color:var(--muted)}
+.app .attachment-edit-row>button{width:36px;min-height:36px;padding:0;flex-shrink:0}
+.app td .attachment-open{margin-bottom:6px;white-space:nowrap;min-height:34px}
+.attachment-list{display:grid;gap:8px;min-width:0}
+.attachment-choice{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--text)}
+.attachment-choice.selected{border-color:var(--accent)}
+.attachment-preview{width:100%;max-height:48dvh;object-fit:contain;display:block;background:var(--bg);border-radius:8px}
+.attachment-editor p,.picker-dialog p{font-size:12px;overflow-wrap:anywhere}
+
+.attachment-add-actions{display:flex;align-items:stretch;gap:8px}.app .attachment-add-actions>.attachment-add{flex:1;min-width:0;width:auto}.app .attachment-add-actions>.attachment-camera{flex:0 0 auto;padding-inline:10px}.app .attachment-add-actions>button{min-height:44px}.attachment-editor small{line-height:1.55}.picker-dialog .picker-actions button{white-space:normal;height:auto;min-height:40px}
