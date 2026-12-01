@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {emptyBook,makeEntry,post,totals,balances,reverse,validateBook} from '../src/core.mjs';
+const entry=(id,amount,debit,credit)=>makeEntry({id,date:'2026-12-01',description:id,amount,debit,credit});
+test('sale and expense preserve double entry',()=>{const b=post(post(emptyBook(),entry('s',100,'bank','sales')),entry('e',40,'expense','bank'));assert.equal(totals(b).profit,60n);assert.equal(balances(b).bank,60n);assert.equal(Object.values(balances(b)).reduce((a,v)=>a+v,0n),0n)});
+test('reject duplicate, invalid amounts and imbalance',()=>{const a=entry('s',100,'bank','sales'),b=post(emptyBook(),a);assert.throws(()=>post(b,a));assert.throws(()=>entry('x',0,'bank','sales'));assert.throws(()=>post(b,{...a,id:'x',lines:[{account:'bank',debit:1,credit:0},{account:'sales',debit:0,credit:2}]}));assert.throws(()=>validateBook({...b,entries:[a,a]}))});
+test('reversal preserves history',()=>{const b=post(emptyBook(),entry('s',100,'bank','sales'));const r=reverse(b,'s','r','2026-12-02');assert.equal(r.entries.length,2);assert.equal(totals(r).profit,0n);assert.throws(()=>reverse(r,'s','r2','2026-12-02'))});
+test('transfer not revenue',()=>{const b=post(emptyBook(),entry('t',100,'bank','cash'));assert.equal(totals(b).income,0n);assert.equal(totals(b).profit,0n)});
+test('invalid calendar date rejected',()=>assert.throws(()=>post(emptyBook(),{...entry('s',1,'bank','sales'),date:'2026-02-30'})));
