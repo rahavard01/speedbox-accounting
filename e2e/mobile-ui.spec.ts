@@ -14,7 +14,7 @@ test('mobile Persian dates, drawer, branding and themes',async({page})=>{
  await expect(page.locator('input[type=date]')).toHaveCount(0);
  await expect(page.locator('.solar-control input').first()).toHaveValue(/^\d{4}\/\d{2}\/\d{2}$|^[۰-۹]{4}\/[۰-۹]{2}\/[۰-۹]{2}$/);
  await page.getByRole('button',{name:'باز کردن تقویم شمسی'}).first().click();
- await expect(page.getByRole('group',{name:'تقویم شمسی'})).toBeVisible();
+ await expect(page.getByRole('dialog',{name:'تقویم شمسی'})).toBeVisible();
  await page.getByRole('button',{name:'امروز',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.getByRole('button',{name:'منو',exact:true}).click();
