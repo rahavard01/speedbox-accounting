@@ -1,0 +1,20 @@
+{
+  "name": "speedbox-accounting",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "speedbox-accounting",
+      "database_id": "c2e778c9-3be6-4aaa-b85f-fa129178c648",
+      "migrations_dir": "worker/migrations"
+    }
+  ]
+}
