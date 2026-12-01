@@ -1,4 +1,4 @@
-# MONEYBOX — 0.3.0
+# MONEYBOX — 0.3.1
 نرم‌افزار حسابداری مستقل. اتصال به پنل اسپیدباکس عمداً انجام نشده است. نسخه توسعه آزمایشی، نه محصول آماده استفاده مالی واقعی.
 
 The private repository may be renamed to MONEYBOX by its owner. Existing app identifiers, IndexedDB name, encryption salt, Cloudflare Worker and D1 identifiers are intentionally preserved for compatibility. Use the repository’s current Clone URL.
@@ -30,3 +30,7 @@ Existing accounts sign in with username and password. New cloud accounts require
 
 ### Daily finance
 Receive, pay or transfer using grouped accounts. Cash transactions may link a contact without creating a balance. Credit transactions post directly to a dedicated signed personal account without changing bank balances. Later settlements do not duplicate revenue or expense. New daily entries store Persian-calendar dates and local time plus offset; old records retain their original date and unknown time. Historic contact tags alone do not create personal debts. Existing invoice/stock and scheduled reminders remain separate. Update all clients before entering new transactions; take an encrypted backup first. Advanced check/loan accounting and recurring transaction shortcuts are not complete. Automatic synchronization polls every five minutes and batches local changes for approximately one minute while the app is running.
+
+Account browser includes separate debtor and creditor groups and bank/cash dashboard balances. Dedicated checks and loans use ledger-backed settlement, not just reminders; older schedules remain in reminders.
+
+Checks: issue, clear, return, cancel with compensating entries; loans: receive or lend, optional opening principal, fixed installments and fee allocation, explicit payment and full settlement. Advanced schedules, rescheduling, cheque endorsement and exact parity with the current Parmis UI are not implemented. Existing clients must be updated before new obligations are entered.
