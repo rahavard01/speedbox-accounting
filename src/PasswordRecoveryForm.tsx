@@ -1,12 +1,12 @@
 import React,{useState} from 'react';
 import {Copy,Download} from 'lucide-react';
 import {recoveryCode,validateNewPassword,validRecoveryCode} from './credentials.mjs';
-import {changePassword,recoverPassword} from './storage.mjs';
+import {changePassword,recoverPassword,restoreLocalBackupFile} from './storage.mjs';
 import {saveFile} from './files';
-export function PasswordRecoveryForm({mode,name,url='',onDone,onCancel}:{mode:'change'|'replace'|'recover',name:string,url?:string,onDone:()=>void,onCancel:()=>void}){
+export function PasswordRecoveryForm({mode,name,url='',restoreFile,onDone,onCancel}:{mode:'change'|'replace'|'recover',name:string,url?:string,restoreFile?:any,onDone:()=>void,onCancel:()=>void}){
  const [old,setOld]=useState(''),[next,setNext]=useState(''),[confirm,setConfirm]=useState(''),[code,setCode]=useState(''),[saved,setSaved]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const prepare=()=>{setError('');setNotice('');try{if(mode==='recover'&&!validRecoveryCode(old))throw Error('کد بازیابی ۲۴ کاراکتری را وارد کنید.');if(mode!=='recover'&&!old)throw Error('رمز فعلی را وارد کنید.');const password=mode==='replace'?old:next;validateNewPassword(password);if(mode!=='replace'&&password!==confirm)throw Error('رمز جدید و تکرار آن یکسان نیستند.');setCode(recoveryCode());setSaved(false)}catch(e:any){setError(e.message)}};
- const finish=async()=>{if(busy||!saved||!code)return;setBusy(true);setError('');try{if(mode==='recover')await recoverPassword({name,url,code:old,newPassword:next,newCode:code});else await changePassword({currentPassword:old,newPassword:mode==='replace'?old:next,newCode:code});setOld('');setNext('');setConfirm('');setCode('');onDone()}catch(e:any){setError(e.message||'عملیات انجام نشد')}finally{setBusy(false)}};
+ const finish=async()=>{if(busy||!saved||!code)return;setBusy(true);setError('');try{if(mode==='recover'&&restoreFile)await restoreLocalBackupFile({file:restoreFile,code:old,newPassword:next,newCode:code});else if(mode==='recover')await recoverPassword({name,url,code:old,newPassword:next,newCode:code});else await changePassword({currentPassword:old,newPassword:mode==='replace'?old:next,newCode:code});setOld('');setNext('');setConfirm('');setCode('');onDone()}catch(e:any){setError(e.message||'عملیات انجام نشد')}finally{setBusy(false)}};
  return <div className="password-recovery-form">
  <b>{mode==='recover'?'تعیین رمز جدید با کد بازیابی':mode==='replace'?'ایجاد یا جایگزینی کد بازیابی':'تغییر رمز عبور'}</b>
  {!code?<><label>{mode==='recover'?'کد بازیابی فعلی':'رمز عبور فعلی'}<input type={mode==='recover'?'text':'password'} dir="ltr" autoComplete={mode==='recover'?'off':'current-password'} autoCapitalize="none" spellCheck={false} aria-label={mode==='recover'?'کد بازیابی فعلی':'رمز عبور فعلی'} value={old} onChange={e=>setOld(e.target.value)}/></label>

@@ -2,6 +2,7 @@ import {AccountIcon,IconPicker,AccountVisualSelect} from './AccountIcons';
 import {SecurityPanel} from './SecurityPanel';
 import {AutoBackupPanel} from './AutoBackupPanel';
 import {PasswordRecoveryForm} from './PasswordRecoveryForm';
+import {LocalBackupRestore} from './LocalBackupRestore';
 import {securityPreferences} from './security.mjs';
 import {sameAccountName,accountPath,accountDepth,descendantIds,accountOrder} from './account-presets.mjs';
 import {AttachmentEditor,AttachmentViewer} from './AttachmentFields';
@@ -210,7 +211,7 @@ function Gate(){
  {mode==='login'&&<><button type="button" className="signin-mode" aria-expanded={forgotHelp} onClick={()=>{setForgotHelp(v=>!v);setError('');setPassword('')}} disabled={busy}>رمز عبور را فراموش کرده‌ام</button>{forgotHelp&&<div className="signin-recovery-help"><b>راهنمای بازیابی رمز</b><p>اگر قبلاً کد بازیابی ساخته‌اید، رمز جدید تعیین کنید. در غیر این صورت بدون رمز قبلی بازیابی ممکن نیست. داده‌های دستگاه را حذف نکنید.</p><PasswordRecoveryForm mode="recover" name={name} url={url} onCancel={()=>setForgotHelp(false)} onDone={()=>{setForgotHelp(false);setRecoveryNotice(true);setPassword('');setReturning(true);setError('')}}/></div>}</>}
  {recoveryNotice&&<p role="status" className="message good">رمز تغییر کرد. با رمز جدید وارد شوید.</p>}
  <button type="button" className="signin-mode" onClick={()=>switchMode(mode==='login'?'register':'login')} disabled={busy}>{mode==='login'?'ساخت حساب جدید':'حساب دارید؟ ورود'}</button>
- </form></section></div><div className="signin-footer" dir="ltr">MONEYBOX <span>·</span> 0.4.0</div></div>
+ </form>{mode==='login'&&!forgotHelp&&<LocalBackupRestore onDone={restored=>{setName(restored);setUrl('');setReturning(true);setPassword('');setError('');setRecoveryNotice(false);profile().then(p=>setProfiles(p.list)).catch(()=>{})}}/>}</section></div><div className="signin-footer" dir="ltr">MONEYBOX <span>·</span> 0.4.0</div></div>
 }
 createRoot(document.getElementById('root')!).render(<Gate/>);
 if(import.meta.env.PROD&&'serviceWorker' in navigator&&!('__TAURI_INTERNALS__' in window)&&!(window as any).Capacitor?.isNativePlatform?.())navigator.serviceWorker.register('/sw.js').catch(console.error);
