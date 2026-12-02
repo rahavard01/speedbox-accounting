@@ -589,3 +589,16 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .account-reports .report-chart{display:grid;gap:8px;margin-top:12px}
 .account-reports .report-chart .track{margin-top:4px}
 .account-reports .report-subheading{margin:16px 0 8px}
+
+.date-stamp{direction:ltr;unicode-bidi:isolate;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.app .transaction-cards>div{display:grid;gap:10px;margin-top:12px}
+.app .transaction-card{min-width:0;border:1px solid var(--line);border-inline-start:3px solid var(--section-blue,var(--accent));background:var(--surface2);border-radius:10px;padding:12px;display:grid;gap:10px}
+.app .transaction-card[data-kind=income]{border-inline-start-color:var(--positive)}.app .transaction-card[data-kind=expense]{border-inline-start-color:var(--negative)}.app .transaction-card[data-reversed=true]{border-inline-start-color:var(--muted)}
+.transaction-card-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}.transaction-card-title{min-width:0;overflow-wrap:anywhere}.transaction-card-title small{margin-top:4px}
+.transaction-card-amount{text-align:left;min-width:0;max-width:100%;overflow-wrap:anywhere}.transaction-card-amount strong{font-size:clamp(15px,2vw,20px)}.transaction-card-amount strong small{display:inline;font-size:11px}
+.transaction-card-state{grid-column:1/-1}.transaction-card-bottom{border-top:1px solid var(--line);padding-top:9px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.transaction-card-bottom>div:first-child{min-width:0;flex:1}.transaction-route{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;margin-top:4px}.transaction-route span{overflow-wrap:anywhere;min-width:0}.transaction-card-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;flex-shrink:0;max-width:42%}
+.transaction-filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.transaction-filters button{flex:1}.transaction-filters button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.app .entry-modal .modal-actions:has(>button:nth-child(2)){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.app .entry-modal .modal-actions>button{min-width:0}
+.app .ledger-balance .dashboard-privacy{width:30px;height:30px;flex:0 0 30px;align-self:center;background:transparent;border:0;box-shadow:none}
+@media(max-width:720px){.transaction-card-bottom{align-items:flex-end}.transaction-card-actions{max-width:40%}.transaction-card-top{gap:4px 8px}.app .transaction-card{padding:10px}}

@@ -9,3 +9,11 @@ test('account report preserves opening, period movement and running balance',()=
  const all=accountReport(b,'','2026-02-01','2026-02-02');assert.equal(all.income,50n);assert.equal(all.expense,20n);assert.equal(all.closing,0n);
  assert.deepEqual(reportRange('week','2026-12-02'),['2026-11-28','2026-12-02']);
 });
+
+test('person without posted person account appears and linked cash entry does not create debt',()=>{
+ const b={...emptyBook(),contacts:[{id:'p',name:'Person',kind:'سایر',phone:''}]};
+ const next=post(b,makeEntry({id:'tag',date:'2026-01-02',amount:100,debit:'bank',credit:'sales',description:'tagged',contact:'p'}));
+ const report=accountReport(next,'person:p');
+ assert.equal(report.statement.length,1);assert.equal(report.statement[0].amount,100n);assert.equal(report.statement[0].relatedOnly,true);assert.equal(report.closing,0n);
+ assert.equal(report.groups[0].rows[0].account.name,'Person');
+});

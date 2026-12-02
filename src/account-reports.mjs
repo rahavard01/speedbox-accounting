@@ -1,14 +1,19 @@
 import {descendantIds} from './account-presets.mjs';
-import {accountGroup,groupLabels} from './daily.mjs';
+import {accountGroup,groupLabels,personId,relatedIds} from './daily.mjs';
 import {dashboardRange} from './calendar.mjs';
 export function reportRange(period,today,start='',end=''){
  if(period==='week'){const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+1)%7));return [d.toISOString().slice(0,10),today]}
  return dashboardRange(period,today,start,end)
 }
+export function reportAccounts(book){
+ const ordinary=book.accounts.filter(a=>!a.personId),people=(book.contacts||[]).map(c=>({...book.accounts.find(a=>a.id===personId(c.id)),id:personId(c.id),name:c.name,type:'asset',personId:c.id,icon:c.icon||'',archived:!!c.archived}));
+ return [...ordinary,...people,...book.accounts.filter(a=>a.personId&&!people.some(p=>p.id===a.id))];
+}
 export function accountReport(book,account='',start='',end=''){
  if(start&&end&&start>end)throw Error('بازه تاریخ نامعتبر است');
- const ids=account?descendantIds(book.accounts,account):new Set(book.accounts.map(a=>a.id));
- const selected=book.accounts.filter(a=>ids.has(a.id));
+ const all=reportAccounts(book),ids=account?descendantIds(all,account):new Set(all.map(a=>a.id));
+ const selected=all.filter(a=>ids.has(a.id)),person=selected.length===1?selected[0].personId:undefined;
+ const accountNames=new Map(all.map(a=>[a.id,a.name]));
  const entries=[...book.entries].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')||a.id.localeCompare(b.id));
  const rows=new Map(selected.map(a=>[a.id,{account:a,opening:0n,debit:0n,credit:0n,closing:0n}]));
  let opening=0n,debit=0n,credit=0n,income=0n,expense=0n;const statement=[];
@@ -20,7 +25,8 @@ export function accountReport(book,account='',start='',end=''){
    row.debit+=dr;row.credit+=cr;d+=dr;c+=cr;
    if(row.account.type==='revenue')income-=delta;if(row.account.type==='expense')expense+=delta;
   }
-  if(d||c){debit+=d;credit+=c;statement.push({id:e.id,date:e.date,time:e.time||'',description:e.description,debit:d,credit:c,balance:opening+debit-credit})}
+  const tagged=!!person&&(!start||e.date>=start)&&relatedIds(book,e).includes(person);
+  if(d||c||tagged){debit+=d;credit+=c;statement.push({id:e.id,date:e.date,time:e.time||'',description:e.description,debit:d,credit:c,balance:opening+debit-credit,amount:e.lines.reduce((n,l)=>n+BigInt(l.debit),0n),relatedOnly:tagged&&!d&&!c,from:e.lines.filter(l=>l.credit).map(l=>accountNames.get(l.account)||l.account).join('، '),to:e.lines.filter(l=>l.debit).map(l=>accountNames.get(l.account)||l.account).join('، ')})}
  }
  const groups=Object.entries(groupLabels).map(([id,label])=>{const list=[...rows.values()].filter(r=>accountGroup(r.account)===id);return {id,label,rows:list,closing:list.reduce((sum,r)=>sum+(['revenue','liability','equity'].includes(r.account.type)?-r.closing:r.closing),0n)}}).filter(g=>g.rows.length);
  return {opening,debit,credit,closing:opening+debit-credit,income,expense,statement,groups}

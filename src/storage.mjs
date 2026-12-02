@@ -1,3 +1,4 @@
+import {securityPreferences,resumeAllowed,markDeviceActivity,clearDeviceActivity} from './security.mjs';
 import {seedDefaultAccounts} from './account-presets.mjs';
 import {smsEntryId,mergeSmsQueue} from './sms-queue.mjs';
 import {cleanCandidate} from './bank-sms.mjs';
@@ -36,10 +37,37 @@ async function resolveLogin(name,password,url,mode){
  if(local?.credentials){const material=await openCredentials(name,local.credentials,'password',password);try{return await credentialSession(name,material,local.credentials)}finally{material.fill(0)}}
  return derive(name,password)
 }
-export async function unlock({name,password,url,verification,mode='login'}){return openVault(()=>resolveLogin(name,password,url,mode),url,verification,mode)}
+const resumeKey=name=>'device-session-v2:'+name;
+const tokenAad=(name,id,url,generation)=>new TextEncoder().encode(JSON.stringify(['moneybox-device-session-v2',name,id,url,generation]));
+async function revokeDeviceSession(name){if(!name)return;clearDeviceActivity(name);await deleteFile(resumeKey(name))}
+export async function refreshDeviceSession(){return serial(async()=>{
+ const v=session;if(!v||locking)throw Error('دفتر قفل است');
+ clearDeviceActivity(v.name);
+ if(securityPreferences(v.name).delay===0){await deleteFile(resumeKey(v.name));return}
+ try{const deviceKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),iv=crypto.getRandomValues(new Uint8Array(12)),generation=v.credentials?.generation||null;
+ const token=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:tokenAad(v.name,v.id,v.url,generation)},deviceKey,new TextEncoder().encode(v.token));
+ if(session!==v||locking)throw Error('دفتر قفل است');
+ await putFile(resumeKey(v.name),{v:2,name:v.name,id:v.id,url:v.url,generation,key:v.key,legacyKey:v.legacyKey,deviceKey,iv,token});
+ if(session!==v||locking){await revokeDeviceSession(v.name);return}
+ markDeviceActivity(v.name);
+ }catch(e){await revokeDeviceSession(v.name).catch(()=>{});throw e}
+})}
+export async function unlock({name,password,url,verification,mode='login'}){const book=await openVault(()=>resolveLogin(name,password,url,mode),url,verification,mode);await refreshDeviceSession().catch(()=>{});return book}
+export async function resumeDeviceSession(name,url){
+ name=canonicalName(name);url=endpoint(url);const row=await read(resumeKey(name));if(!row)return false;
+ if(!resumeAllowed(name)){await revokeDeviceSession(name);return false}
+ try{await openVault(async()=>{
+  if(!resumeAllowed(name)||row.v!==2||row.name!==name||row.url!==url||!row.key||!row.deviceKey)throw Error('نشست دستگاه معتبر نیست');
+  const local=await localVault(name);if(!local||local.url!==url||(local.credentials?.generation||null)!==row.generation)throw Error('نشست دستگاه تغییر کرده است');
+  const token=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv,additionalData:tokenAad(name,row.id,url,row.generation)},row.deviceKey,row.token));
+  const v={name,id:row.id,url,key:row.key,legacyKey:row.legacyKey,token,credentials:local.credentials};
+  if(url&&navigator.onLine!==false){try{const remote=await credentialRequest(name,url);if((remote.credentials?.generation||null)!==row.generation)throw Error('رمز دفتر تغییر کرده است');await request(v,'GET')}catch(e){if(e.status||!(e instanceof TypeError||e.name==='TimeoutError'||e.name==='AbortError'))throw e}}
+  if(!resumeAllowed(name))throw Error('مهلت نشست پایان یافته است');return v;
+ },url,'','login');markDeviceActivity(name);return true}catch(e){await revokeDeviceSession(name).catch(()=>{});return false}
+}
 export async function recoveryStatus(){if(!session||locking)throw Error('دفتر قفل است');return {enabled:!!session.credentials,cloud:!!session.url}}
 async function commitCredentialRotation(v,local,oldMaterial,newPassword,newCode){
- validateNewPassword(newPassword);
+ validateNewPassword(newPassword);await revokeDeviceSession(v.name);
  const material=rotateMaterial(oldMaterial);let next;
  try{
   const record=await makeCredentials(v.name,newPassword,newCode,material);next=await credentialSession(v.name,material,record);next.url=v.url;
@@ -172,7 +200,7 @@ export async function readLocalBackup(id){return serial(async()=>{if(!session||l
 export async function deleteLocalBackup(id){return serial(async()=>{if(!session||locking||typeof id!=='string'||!/^\d+-[a-f0-9-]{36}$/.test(id))throw Error('نسخه پشتیبان نامعتبر است');const name=session.name,rows=await backupRows(name),d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state');store.delete(backupPrefix(name)+id);store.put(rows.filter(row=>row.id!==id),backupIndex(name));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});notifyBackup()})}
 
 export async function importBackup(file){return serial(async()=>{if(!session)throw Error('دفتر قفل است');if(file.format!=='sba-encrypted-v1'||file.name!==session.name)throw Error('نسخه پشتیبان متعلق به این دفتر نیست');const book=await unseal(session,file.payload);const refs=attachmentRefs(book);for(const a of refs){const payload=file.files?.[a.id];if(payload)await unsealAttachment(session,a,payload);else{const local=await read(attachmentKey(session,a.id));if(!local)throw Error('نسخه پشتیبان فاقد پیوست است');await unsealAttachment(session,a,local.payload)}}for(const a of refs){const payload=file.files?.[a.id],key=attachmentKey(session,a.id);if(payload&&!await read(key))await putFile(key,{payload,uploaded:false})}return saveInside(book)})}
-export function lock(){locking=true;clearInterval(backupTimer);document.removeEventListener('visibilitychange',backupVisible);clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;window.removeEventListener('online',online);document.removeEventListener('visibilitychange',visible);return serial(async()=>{clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;session=undefined;current=undefined;releaseLock?.();releaseLock=undefined;locking=false})}
+export function lock(){const name=session?.name;clearDeviceActivity(name);locking=true;clearInterval(backupTimer);document.removeEventListener('visibilitychange',backupVisible);clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;window.removeEventListener('online',online);document.removeEventListener('visibilitychange',visible);return serial(async()=>{clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;session=undefined;current=undefined;try{if(name)await deleteFile(resumeKey(name))}finally{releaseLock?.();releaseLock=undefined;locking=false}})}
 
 // Separate encrypted device-only inbox; never included in book, sync, or backups.
 const smsEnc=new TextEncoder(),smsDec=new TextDecoder();
