@@ -1,22 +1,22 @@
 import {test,expect} from '@playwright/test';
-test('satin finish in all palettes without changing dashboard geometry',async({page})=>{
+test('original flat surfaces in all palettes without changing dashboard geometry',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('satin-theme');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  const overview=page.locator('.ledger-overview'),metric=page.locator('.ledger-metric').first();await expect(overview).toBeVisible();const initial=await overview.boundingBox();
  for(const theme of ['midnight','dark','light','emerald','gold','violet','graphite','paper','sand','ocean','sage','obsidian']){
   await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
-  expect(await overview.evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('gradient');
-  for(const card of await page.locator('.ledger-metric').all())expect(await card.evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('gradient');
+  await expect(page.locator('body')).toHaveCSS('background-image','none');await expect(overview).toHaveCSS('background-image','none');expect(await overview.evaluate(e=>getComputedStyle(e).borderTopColor)).toBe(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--line').trim().replace(/^#([0-9a-f]{6})$/i,(_,hex)=>'rgb('+[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')')));
+  for(const card of await page.locator('.ledger-metric').all())await expect(card).toHaveCSS('background-image','none');await expect(card).toHaveCSS('box-shadow','none');
   expect(await overview.evaluate(e=>getComputedStyle(e).animationName)).toBe('none');
   const box=await overview.boundingBox();expect(Math.abs(box!.width-initial!.width)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
- await page.getByRole('button',{name:'ثبت درآمد',exact:true}).click();await expect(page.locator('.entry-modal')).toBeVisible();expect(await page.locator('.entry-modal .primary').evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('gradient');
+ await page.getByRole('button',{name:'ثبت درآمد',exact:true}).click();await expect(page.locator('.entry-modal')).toBeVisible();await expect(page.locator('.entry-modal .primary')).toHaveCSS('background-image','none');
 });
 
 test('original graphite, obsidian and light backgrounds survive theme switches and reload',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('theme-persistence');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await page.getByRole('button',{name:'منو',exact:true}).click();await page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();
  for(const [name,id,bg] of [['مشکی مطلق و نقره‌ای','obsidian','rgb(8, 9, 11)'],['روشن کلاسیک','light','rgb(244, 246, 251)'],['گرافیت مینیمال','graphite','rgb(24, 25, 28)']]){
-  await page.locator('.theme-option').filter({hasText:name}).click();await expect(page.locator('html')).toHaveAttribute('data-theme',id);await expect(page.locator('body')).toHaveCSS('background-color',bg);await expect.poll(()=>page.evaluate(()=>localStorage.getItem('sba-theme'))).toBe(id);
+  await page.locator('.theme-option').filter({hasText:name}).click();await expect(page.locator('html')).toHaveAttribute('data-theme',id);await expect(page.locator('body')).toHaveCSS('background-color',bg);await expect(page.locator('body')).toHaveCSS('background-image','none');await expect.poll(()=>page.evaluate(()=>localStorage.getItem('sba-theme'))).toBe(id);
  }
  await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','graphite');await expect(page.locator('body')).toHaveCSS('background-color','rgb(24, 25, 28)');
 });
