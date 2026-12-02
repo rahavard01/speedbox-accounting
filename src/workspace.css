@@ -679,7 +679,7 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 @media(max-width:720px){
  .app .responsive-records table,.app .responsive-records tbody{display:block;width:100%;white-space:normal}
  .app .responsive-records thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .app .responsive-records tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);padding:12px;margin-block:10px}
+ .app .responsive-records tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:1px solid var(--line);border-radius:10px;background:transparent;padding:12px;margin-block:10px}
  .app .responsive-records td{display:grid;gap:4px;min-width:0;border:0;padding:0;overflow-wrap:anywhere}
  .app .responsive-records td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:11px}
  .app .responsive-records td:last-child,.app .responsive-records td[colspan]{grid-column:1/-1}
@@ -702,4 +702,31 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 @supports ((-webkit-background-clip:text) or (background-clip:text)){
  .app .header-brand .moneybox-wordmark,.startup-wordmark{background-image:linear-gradient(135deg,#b8b5ff,#58e3c8);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
  :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=ocean],[data-theme=sage]) .app .header-brand .moneybox-wordmark,:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=ocean],[data-theme=sage]) .startup-wordmark{background-image:linear-gradient(135deg,#6454ef 0%,#2664e8 45%,#00866c 100%)}
+}
+
+/* Record actions: no redundant captions; an unpaired action fills the row. */
+.app .responsive-records .record-actions{min-width:0}
+.app .responsive-records .record-actions .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin:0}
+.app .responsive-records .record-actions .actions>button{width:100%;min-width:0;white-space:normal}
+.app .responsive-records .record-actions .actions>:last-child:nth-child(odd),.app .responsive-records .record-actions .actions>.editor-delete{grid-column:1/-1}
+.app .invoice-add-row>button{width:100%;min-height:44px}
+.app .obligation-settlement{grid-template-columns:minmax(0,1fr)}
+.app .obligation-settlement>label,.app .obligation-settlement>.datetime-field{grid-column:1/-1}
+.app .obligation-actions>.obligation-return,.app .obligation-actions>.editor-delete,.app .obligation-actions>button:only-child{grid-column:1/-1}
+.app .obligation-actions:has(>button:nth-child(2):last-child)>button{grid-column:1/-1}
+.app .record-date{display:block;white-space:normal;overflow-wrap:anywhere;text-align:right}
+.app .header-brand .header-brand-mark{padding:0;border:1px solid color-mix(in srgb,#58e3c8 32%,var(--line));background:transparent;box-shadow:none}
+.app .header-brand .header-brand-mark img{border-radius:inherit}
+@media(max-width:720px){
+ .app .responsive-records tr{align-items:start}
+ .app .responsive-records td{align-content:start}
+ .app .responsive-records .record-actions{grid-column:1/-1}
+ .app .transaction-card-bottom{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+ .app .transaction-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:none;width:100%}
+ .app .transaction-card-actions:empty{display:none}
+ .app .transaction-card-actions>button{min-width:0;width:100%;min-height:40px;white-space:normal}
+ .app .transaction-card-actions>:last-child:nth-child(odd){grid-column:1/-1}
+ .app .transaction-card-actions>div{grid-column:1/-1}
+ .app .budget-card>.actions,.app .report-row>.actions.compact:not(:has(.icon)){display:flex;flex-wrap:wrap;gap:8px}
+ .app .budget-card>.actions>button,.app .report-row>.actions.compact:not(:has(.icon))>button{flex:1 1 calc(50% - 8px);min-width:0;white-space:normal}
 }
