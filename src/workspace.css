@@ -658,3 +658,48 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
  .app .header-brand .header-brand-mark{width:36px;height:36px;flex-basis:36px;border-radius:9px}
  .app .header-brand .moneybox-wordmark{min-height:36px;font-size:19px;letter-spacing:0}
 }
+
+/* Consistent editor controls, mobile lists and startup session gate. */
+.app .editor-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-block:12px 2px;min-width:0}
+.app .editor-actions.is-editing{grid-template-columns:repeat(2,minmax(0,1fr))}
+.app .editor-actions>button,.app .obligation-actions>button{width:100%;min-width:0;min-height:44px;white-space:normal;margin:0}
+.app .editor-delete{grid-column:1/-1}
+.app .entry-modal .modal-actions:has(>button:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.app .entry-modal .modal-actions:has(>button:nth-child(3))>.full{grid-column:auto;width:100%}
+.app .obligation-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 18px}
+.app .obligation-financial{display:contents;border:0;padding:0;margin:0;min-width:0}
+.app .obligation-warning{grid-column:1/-1}
+.app .invoice-fields,.app .invoice-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.app .invoice-fields>.datetime-field{grid-column:1/-1}
+.app .invoice-line{border-top:1px solid var(--line);padding-top:14px}
+.app .invoice-line:not(.first-invoice-line)>label:first-child,.app .invoice-line>button{grid-column:1/-1}
+.app .invoice-line label,.app .invoice-fields label{min-width:0}
+.app .invoice-line select,.app .invoice-fields select{min-width:0}
+.app .responsive-records td .actions{flex-wrap:wrap}
+@media(max-width:720px){
+ .app .responsive-records table,.app .responsive-records tbody{display:block;width:100%;white-space:normal}
+ .app .responsive-records thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .app .responsive-records tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);padding:12px;margin-block:10px}
+ .app .responsive-records td{display:grid;gap:4px;min-width:0;border:0;padding:0;overflow-wrap:anywhere}
+ .app .responsive-records td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:11px}
+ .app .responsive-records td:last-child,.app .responsive-records td[colspan]{grid-column:1/-1}
+ .app .responsive-records td .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+ .app .responsive-records td .actions button{min-width:0;white-space:normal}
+}
+.startup-screen{display:grid;place-items:center;min-height:100dvh}
+.startup-brand{display:grid;justify-items:center;gap:14px;text-align:center}
+.startup-brand img{display:block;border-radius:18px}
+.startup-wordmark{font-size:27px;font-weight:800;color:var(--accent)}
+.startup-status{display:flex;direction:rtl;align-items:center;gap:7px;color:var(--text);font-size:15px}
+.startup-dots{display:flex;direction:ltr;gap:4px;align-items:center}
+.startup-dots i{display:block;width:5px;height:5px;border-radius:50%;background:var(--accent);animation:startup-pulse 1.2s ease-in-out infinite}
+.startup-dots i:nth-child(2){animation-delay:.15s}.startup-dots i:nth-child(3){animation-delay:.3s}
+@keyframes startup-pulse{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.startup-dots i{animation:none;opacity:1}}
+/* Align the black original mark and the wordmark using the icon's mint/teal hues. */
+.app .header-brand .header-brand-mark{padding:2px;background:linear-gradient(135deg,#8f9cf3,#32cdb8);border:0;box-shadow:none}
+.app .header-brand .header-brand-mark img{border-radius:9px}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+ .app .header-brand .moneybox-wordmark,.startup-wordmark{background-image:linear-gradient(135deg,#b8b5ff,#58e3c8);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+ :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=ocean],[data-theme=sage]) .app .header-brand .moneybox-wordmark,:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=ocean],[data-theme=sage]) .startup-wordmark{background-image:linear-gradient(135deg,#6454ef 0%,#2664e8 45%,#00866c 100%)}
+}
