@@ -29,3 +29,11 @@ test('debtor and creditor reports include signed personal balances and hide corr
  assert.equal(debtor.groups.find(g=>g.id==='debtor').closing,120n);assert.equal(creditor.groups.find(g=>g.id==='creditor').closing,40n);
  assert.equal(accountReport(b,'receivable').closing,120n);assert.deepEqual(debtor.statement.map(r=>r.id),['edit']);
 });
+
+test('person statements label sales and receipts without changing actual debit and credit',()=>{
+ let b={...emptyBook(),contacts:[{id:'p',name:'Person',kind:'سایر',phone:''}]};
+ b.accounts.push({id:'person:p',name:'Person',type:'asset',personId:'p'},{id:'vpn',name:'VPN',type:'revenue',parent:'sales'});
+ b=post(b,makeEntry({id:'sale',date:'2026-01-01',amount:100,debit:'person:p',credit:'vpn',description:'VPN'}));
+ b=post(b,makeEntry({id:'receipt',date:'2026-01-02',amount:60,debit:'bank',credit:'person:p',description:'Person'}));
+ const r=accountReport(b,'person:p');assert.deepEqual(r.statement.map(x=>[x.description,x.debit,x.credit,x.balance]),[['فروش VPN',100n,0n,100n],['دریافت',0n,60n,40n]]);
+});

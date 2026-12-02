@@ -629,3 +629,6 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .picker-dialog .icon-picker-grid button{min-height:54px;height:54px;padding:5px;justify-content:center;align-items:center;box-shadow:none}
 .picker-dialog .icon-picker-grid button .account-icon-art{flex:0 0 36px;width:36px;height:36px}
 @media(max-width:350px){.picker-dialog .icon-picker-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.app .panel>.statement-controls>.button{align-self:end;height:var(--control-height);min-height:var(--control-height);padding:6px 9px}
+@media screen{.signin-form>.primary.signin-submit{min-height:54px}.app .account-toolbar>.primary{height:var(--control-height);min-height:var(--control-height)}}
