@@ -10,13 +10,13 @@
   "theme_color": "#111318",
   "icons": [
     {
-      "src": "/moneybox-192-024.png",
+      "src": "/moneybox-192-025.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/moneybox-512-024.png",
+      "src": "/moneybox-512-025.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

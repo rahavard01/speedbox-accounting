@@ -5,7 +5,7 @@ test('mobile SMS stays local until a reviewed normal transaction is posted',asyn
  const context=await browser.newContext({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',viewport:{width:390,height:844},acceptDownloads:true});
  try{const page=await context.newPage();await page.goto('http://127.0.0.1:4173/');await page.getByRole('button',{name:'ساخت حساب جدید',exact:true}).click();
  await page.getByLabel('نام کاربری').fill('sms-local-test');await page.getByLabel('رمز عبور',{exact:true}).fill('test-password-1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('test-password-1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await expect(page.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible();
- const quick=page.locator('.quick-strip .quick-sms');await expect(quick).toBeVisible();await expect(quick.locator('.quick-sms-count')).toHaveText('۰');await quick.click();await expect(page.getByRole('link',{name:'نصب شورتکات'})).toHaveAttribute('href','https://www.icloud.com/shortcuts/d5ea6fb97d6b47ce9da615e32b357b37');await page.getByRole('button',{name:'راهنمای فعال‌سازی'}).click();await expect(page.getByText('پیامک‌های ۳۰ روز اخیر',{exact:false})).toBeVisible();await page.getByRole('button',{name:'بستن راهنما'}).click();await expect(page.locator('#sms-pending')).toBeVisible();await expect(page.getByText('دریافت خودکار پیامک',{exact:true})).toHaveCount(0);
+ const quick=page.locator('.quick-strip .quick-sms');await expect(quick).toBeVisible();await expect(quick.locator('.quick-sms-count')).toHaveText('۰');await quick.click();await expect(page.getByRole('link',{name:'نصب شورتکات'})).toHaveAttribute('href','https://www.icloud.com/shortcuts/fb5da3085bf44696a48a6f60c30b5d3d');await page.getByRole('button',{name:'راهنمای فعال‌سازی'}).click();await expect(page.getByText('پیامک‌های ۷ روز اخیر',{exact:false})).toBeVisible();await page.getByRole('button',{name:'بستن راهنما'}).click();await expect(page.locator('#sms-pending')).toBeVisible();await expect(page.getByText('دریافت خودکار پیامک',{exact:true})).toHaveCount(0);
  await expect(page.getByText('کد اتصال محلی',{exact:false})).toHaveCount(0);await expect(page.getByLabel('واحد پیامک بدون واحد')).toHaveCount(0);
  await expect(page.getByLabel('انتخاب فایل‌های پیامک',{exact:true})).toHaveCount(0);
  const panel=page.locator('.sms-panel').filter({has:page.getByRole('heading',{name:'ورود دستی پیامک'})});await panel.getByLabel('حساب بانکی').selectOption('bank');
@@ -24,14 +24,23 @@ test('mobile SMS stays local until a reviewed normal transaction is posted',asyn
 test('single iPhone import button reads clipboard only on the explicit return tap; desktop shows queue',async({browser})=>{
  const context=await browser.newContext({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',viewport:{width:390,height:844}});
  try{
-  const body=Buffer.from('واریز: 10000 ریال').toString('base64'),line='2026-01-01T10:00:00+03:30|'+body+'|'+'a'.repeat(64),value='MONEYBOX-SMS\n'+line+'\n'+line;
+  const body=Buffer.from('واریز: 10000 ریال').toString('base64'),line='2026-01-01T10:00:00+03:30|'+body+'|'+'a'.repeat(64),line2='2026-01-01T10:01:00+03:30|'+body+'|'+'b'.repeat(64),value='MONEYBOX-SMS\n'+line+'\n'+line+'\n'+line2;
   await context.addInitScript(v=>{(window as any).clipboardReadCount=0;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>{(window as any).clipboardReadCount++;return v}}});sessionStorage.setItem('moneybox-sms-launch:sms-clipboard-test',String(Date.now()))},value);
   const page=await context.newPage();await page.goto('http://127.0.0.1:4173/');
   await page.getByRole('button',{name:'ساخت حساب جدید',exact:true}).click();
   await page.getByLabel('نام کاربری').fill('sms-clipboard-test');await page.getByLabel('رمز عبور',{exact:true}).fill('test-password-1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('test-password-1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await expect(page.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible();
   await page.locator('.quick-strip .quick-sms').click();
   expect(await page.evaluate(()=>(window as any).clipboardReadCount)).toBe(0);
-  await page.getByRole('button',{name:'ورود تراکنش‌ها',exact:true}).click();await expect(page.locator('.sms-row')).toHaveCount(1);await expect(page.locator('#sms-pending').getByRole('status')).toContainText('۱ مورد قبلاً بررسی شده');
-  await page.getByRole('button',{name:'رد تراکنش پیامک'}).click();await expect(page.locator('.sms-row')).toHaveCount(0);
+  await page.getByRole('button',{name:'ورود تراکنش‌ها',exact:true}).click();await expect(page.locator('.sms-row')).toHaveCount(2);await expect(page.locator('#sms-pending').getByRole('status')).toContainText('۱ مورد قبلاً بررسی شده');
+  await expect(page.locator('.sms-row').first()).not.toContainText('انتخاب حساب لازم است');
+  await expect(page.locator('.sms-date-time').first()).toHaveAttribute('dir','ltr');
+  await expect(page.locator('.sms-date-time bdi').first()).toHaveText('۱۴۰۴/۱۰/۱۱');
+  await page.getByRole('button',{name:'حذف همه',exact:true}).click();
+  await page.getByRole('button',{name:'انصراف',exact:true}).click();await expect(page.locator('.sms-row')).toHaveCount(2);
+  await page.getByRole('button',{name:'حذف همه',exact:true}).click();
+  await page.getByRole('button',{name:'تأیید حذف همه',exact:true}).click();await expect(page.locator('.sms-row')).toHaveCount(0);
+  await page.evaluate(()=>sessionStorage.setItem('moneybox-sms-launch:sms-clipboard-test',String(Date.now())));
+  await page.getByRole('button',{name:'رفتن به داشبورد'}).click();await page.locator('.quick-strip .quick-sms').click();
+  await page.getByRole('button',{name:'ورود تراکنش‌ها',exact:true}).click();await expect(page.locator('#sms-pending').getByRole('status')).toContainText('۳ مورد قبلاً بررسی شده');await expect(page.locator('.sms-row')).toHaveCount(0);
  }finally{await context.close()}
 });

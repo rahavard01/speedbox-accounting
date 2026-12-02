@@ -5,5 +5,5 @@ export const smsMobile=androidSms||iosSms;
 export const smsNative=registerPlugin('MoneyboxSms');
 
 // Public MONEYBOX Shortcut, local clipboard workflow. No device pairing or data in URL.
-export const shortcutInstallUrl='https://www.icloud.com/shortcuts/d5ea6fb97d6b47ce9da615e32b357b37';
+export const shortcutInstallUrl='https://www.icloud.com/shortcuts/fb5da3085bf44696a48a6f60c30b5d3d';
 try{for(const key of Object.keys(localStorage))if(key.startsWith('moneybox-sms-token:'))localStorage.removeItem(key)}catch{}
