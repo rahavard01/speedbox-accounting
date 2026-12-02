@@ -1,4 +1,5 @@
 import {seedDefaultAccounts} from './account-presets.mjs';
+import {smsEntryId,mergeSmsQueue} from './sms-queue.mjs';
 import {cleanCandidate} from './bank-sms.mjs';
 import {backupPreferences,backupDue} from './backup-prefs.mjs';
 import {syncErrorText} from './sync-errors.mjs';
@@ -121,7 +122,10 @@ async function getAttachment(v,a){const key=attachmentKey(v,a.id);let row=await 
 export async function readAttachment(a){return serial(async()=>{if(!session)throw Error('دفتر قفل است');const row=await getAttachment(session,a);return unsealAttachment(session,a,row.payload)})}
 async function uploadAttachments(v,book){for(const a of attachmentRefs(book)){const key=attachmentKey(v,a.id),row=await read(key);if(!row||row.uploaded)continue;await unsealAttachment(v,a,row.payload);try{await attachmentRequest(v,'PUT',a.id,row.payload)}catch(e){if(e.status!==409)throw e;const remote=await attachmentRequest(v,'GET',a.id);await unsealAttachment(v,a,remote.payload)}await putFile(key,{payload:row.payload,uploaded:true})}}
 async function saveInside(book){if(!session)throw Error('دفتر قفل است');const next=mergeBooks(current,book);const known=new Set(attachmentRefs(current).map(a=>a.id));for(const a of attachmentRefs(next))if(!known.has(a.id)&&!await read(attachmentKey(session,a.id)))throw Error('فایل پیوست پیش از ثبت ذخیره نشده است');await persist(next);changed();if(session.url){emit('pending');schedule()}return current}
-export async function save(book){if(locking)throw Error('دفتر قفل است');return serial(()=>saveInside(book))}
+export async function save(book,smsId){if(locking)throw Error('دفتر قفل است');return serial(async()=>{
+ if(smsId){if(!session)throw Error('دفتر قفل است');if(session.url){await migrateCloudSms();const a=(current.smsQueue||[]).find(x=>x.id===smsId&&!x.done);if(!a||!book.entries.some(e=>e.id===a.entryId))throw Error('این پیامک قبلاً بررسی شده است');book={...book,smsQueue:mergeSmsQueue(book.smsQueue,[{id:smsId,done:true}],book.entries)}}else{const a=(await smsState(session)).pending.find(x=>x.id===smsId);if(!a||current.entries.some(e=>e.id===a.entryId)||!book.entries.some(e=>e.id===a.entryId))throw Error('این پیامک قبلاً بررسی شده است')}}
+ return saveInside(book)
+})}
 let syncing=false;
 export async function sync(){if(locking||!session?.url||syncing)return;syncing=true;clearTimeout(flushTimer);flushTimer=undefined;lastAttempt=Date.now();try{await serial(async()=>{if(!session?.url)return;emit('syncing');if(session.credentials){const d=await credentialRequest(session.name,session.url);if(d.credentials?.generation!==session.credentials.generation)throw Error('رمز دفتر تغییر کرده است؛ دوباره وارد شوید.')}await uploadAttachments(session,current);const next=await synchronize(session,current);await persist(next);changed();lastSuccess=Date.now();pendingSince=0;emit('synced')})}catch(e){emit('error',syncErrorText(e))}finally{syncing=false}}
 async function buildBackup(){if(!session||!current)throw Error('دفتر قفل است');const files={};for(const a of attachmentRefs(current)){const row=await getAttachment(session,a);const data=await unsealAttachment(session,a,row.payload);data.fill(0);files[a.id]=row.payload}const out=JSON.stringify({format:'sba-encrypted-v1',name:session.name,payload:await seal(session,current),files,...(session.credentials?{credentials:session.credentials}:{})});if(out.length>MAX_BACKUP)throw Error('حجم نسخه پشتیبان بیش از سقف مجاز است');return out}
@@ -151,18 +155,41 @@ const smsKey=v=>'sms-inbox:'+v.name;
 const smsAad=v=>smsEnc.encode('moneybox-local-sms-v1:'+v.id);
 async function smsState(v){const row=await read(smsKey(v));if(!row)return {pending:[],seen:[]};for(const key of [v.key,v.legacyKey].filter(Boolean)){try{const x=JSON.parse(smsDec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:smsUn64(row.iv),additionalData:smsAad(v)},key,smsUn64(row.ct))));if(Array.isArray(x.pending)&&Array.isArray(x.seen))return x}catch{}}throw Error('صف محلی پیامک قابل باز شدن نیست')}
 async function writeSmsState(v,x){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:smsAad(v)},v.key,smsEnc.encode(JSON.stringify(x)));let b='';const bytes=new Uint8Array(ct);for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));await putFile(smsKey(v),{iv:smsB64(iv),ct:btoa(b)});window.dispatchEvent(new Event('moneybox-sms'))}
-export async function smsInbox(owner){return serial(async()=>{if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');const x=await smsState(session);const pending=x.pending.filter(a=>!current.entries.some(e=>e.id===a.entryId));if(pending.length!==x.pending.length)await writeSmsState(session,{...x,pending});return pending})}
+async function migrateCloudSms(){
+ if(!session.url||!await read(smsKey(session)))return;
+ const x=await smsState(session),pending=new Map(x.pending.map(a=>[a.id,a])),entries=new Set(current.entries.map(e=>e.id)),rows=[];
+ for(const id of new Set([...x.seen,...pending.keys()])){
+  const a=pending.get(id);rows.push(a&&!entries.has(a.entryId)?{...cleanCandidate(a),entryId:smsEntryId(id)}:{id,done:true})
+ }
+ if(rows.length)await saveInside({...current,smsQueue:mergeSmsQueue(current.smsQueue,rows,current.entries)});
+ await deleteFile(smsKey(session))
+}
+async function cloudSmsAdd(candidates,details){
+ await migrateCloudSms();
+ const queue=current.smsQueue||[],seen=new Set(queue.map(a=>a.id)),accepted=[],add=[];let duplicates=0,deferred=0,pending=queue.filter(a=>!a.done).length;
+ // The encrypted cloud snapshot is bounded; never discard history silently.
+ let estimated=JSON.stringify(current).length;
+ for(const raw of candidates){const a=cleanCandidate(raw);if(seen.has(a.id)){accepted.push(a.id);duplicates++;continue}
+  const row={...a,entryId:smsEntryId(a.id)},cost=JSON.stringify(row).length+1;
+  if(pending>=3000||seen.size>=100000||estimated+cost>450000){deferred++;continue}
+  estimated+=cost;seen.add(a.id);accepted.push(a.id);add.push(row);pending++;
+ }
+ if(add.length)await saveInside({...current,smsQueue:mergeSmsQueue(queue,add,current.entries)});
+ return details?{accepted,added:add.length,duplicates,deferred,historyFull:seen.size>=100000||estimated>449500}:accepted
+}
+export async function smsInbox(owner){return serial(async()=>{if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');if(session.url){await migrateCloudSms();return (current.smsQueue||[]).filter(a=>!a.done).sort((a,b)=>b.receivedAt-a.receivedAt)}const x=await smsState(session);const pending=x.pending.filter(a=>!current.entries.some(e=>e.id===a.entryId));if(pending.length!==x.pending.length)await writeSmsState(session,{...x,pending});return pending})}
 export async function addSmsCandidates(owner,candidates,{details=false}={}){return serial(async()=>{
  if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');
+ if(session.url)return cloudSmsAdd(candidates,details);
  const v=session,x=await smsState(v),accepted=[],seen=new Set(x.seen),pendingIds=new Set(x.pending.map(p=>p.id));let added=0,duplicates=0,deferred=0;
  for(const raw of candidates){const a=cleanCandidate(raw);
   if(seen.has(a.id)||pendingIds.has(a.id)){accepted.push(a.id);duplicates++;continue}
   // Preserve fingerprints of previously imported or dismissed files; never evict silently.
   const limit=a.source==='ios'?3000:300;
   if(x.pending.length>=limit||seen.size>=100000){deferred++;continue}
-  x.pending.push({...a,entryId:crypto.randomUUID()});seen.add(a.id);pendingIds.add(a.id);accepted.push(a.id);added++;
+  x.pending.push({...a,entryId:smsEntryId(a.id)});seen.add(a.id);pendingIds.add(a.id);accepted.push(a.id);added++;
  }
  if(added){x.seen=Array.from(seen);await writeSmsState(v,x)}
  return details?{accepted,added,duplicates,deferred,historyFull:seen.size>=100000}:accepted
 })}
-export async function removeSmsCandidate(owner,id){return serial(async()=>{if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');const v=session,x=await smsState(v);x.pending=x.pending.filter(a=>a.id!==id);await writeSmsState(v,x)})}
+export async function removeSmsCandidate(owner,id){return serial(async()=>{if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');if(session.url){await migrateCloudSms();if((current.smsQueue||[]).some(a=>a.id===id&&!a.done))await saveInside({...current,smsQueue:mergeSmsQueue(current.smsQueue,[{id,done:true}],current.entries)});return}const v=session,x=await smsState(v);x.pending=x.pending.filter(a=>a.id!==id);await writeSmsState(v,x)})}

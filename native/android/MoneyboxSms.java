@@ -121,7 +121,7 @@ public class MoneyboxSms extends Plugin {
         static String hash(String s)throws Exception{byte[] bytes=MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));StringBuilder out=new StringBuilder();for(byte b:bytes)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}
         static boolean has(String pattern,String text){return Pattern.compile(pattern,Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(text).find();}
         static JSONObject parse(String raw,String defaultUnit)throws Exception{
-            String body=normalize(raw);if(body.length()>4000||has(SmsPatterns.SENSITIVE,body))return null;
+            String body=normalize(raw);if(body.length()>4000||has(SmsPatterns.SENSITIVE,body)||has(SmsPatterns.BANKEXCLUDED,body))return null;
             Matcher match=Pattern.compile(SmsPatterns.MONEY,Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(body);
             JSONObject result=null;boolean explicit=false;while(match.find()){
                 String prefix=body.substring(Math.max(0,match.start()-38),match.start()).replaceFirst("(?s)^.*[\\r\\n؛;]","");
@@ -140,8 +140,10 @@ public class MoneyboxSms extends Plugin {
             }
             Matcher plain=Pattern.compile(SmsPatterns.NOUNIT,Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(body);
             boolean found=plain.find();
-            if(explicit)return result!=null&&!found?result:null;
-            if(!found||!("IRR".equals(defaultUnit)||"IRT".equals(defaultUnit)))return null;
+            if(explicit&&result!=null&&!found)return result;
+            if(explicit&&found)return null;
+            if(!("IRR".equals(defaultUnit)||"IRT".equals(defaultUnit)))return null;
+            if(!found)return extended(body,defaultUnit);
             String label=plain.group(1),sign=plain.group(2)!=null?plain.group(2):plain.group(3),value=plain.group(4).trim();
             if(plain.find()||!value.matches("(?:\\d+|\\d{1,3}(?:[,٬،. ]\\d{3})+)"))return null;
             long number;try{number=Long.parseLong(value.replaceAll("[,٬،. ]",""));}catch(NumberFormatException e){return null;}
@@ -150,6 +152,26 @@ public class MoneyboxSms extends Plugin {
             String signed=sign==null?"":("+".equals(sign)?"income":"expense");
             if(!direction.isEmpty()&&!signed.isEmpty()&&!direction.equals(signed))return null;
             return new JSONObject().put("kind",direction.isEmpty()?signed:direction).put("amount",rial?number/10:number);
+        }
+        static JSONObject extended(String body,String defaultUnit)throws Exception{
+            String[] patterns={SmsPatterns.BANKINCOME,SmsPatterns.BANKEXPENSE,SmsPatterns.BANKSEPARATEINCOME,SmsPatterns.BANKSEPARATEEXPENSE,SmsPatterns.BANKBLUEINCOME,SmsPatterns.BANKTRANSFERINCOME,SmsPatterns.BANKSIGNEDPREFIX,SmsPatterns.BANKACCOUNTSIGNED,SmsPatterns.BANKSIGNEDSUFFIX};
+            String[] kinds={"income","expense","income","expense","income","income","","",""};
+            JSONObject result=null;
+            for(int i=0;i<patterns.length;i++){
+                Matcher m=Pattern.compile(patterns[i],Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(body);
+                while(m.find()){
+                    String kind=kinds[i],value=m.group(i==6||i==7?2:1),unit=m.group(i>=6?3:2);
+                    if(i>=6)kind="+".equals(m.group(i==8?2:1))?"income":"expense";
+                    if(!value.matches("(?:\\d+|\\d{1,3}(?:[,٬،.]\\d{3})+)"))return null;
+                    long n;try{n=Long.parseLong(value.replaceAll("[,٬،.]",""));}catch(NumberFormatException e){return null;}
+                    boolean rial=unit==null?"IRR".equals(defaultUnit):unit.matches("(?i)ریال|IRR|rial");
+                    if(n<=0||n>9007199254740991L||rial&&n%10!=0)return null;
+                    long a=rial?n/10:n;
+                    if(result!=null&&(!kind.equals(result.getString("kind"))||a!=result.getLong("amount")))return null;
+                    result=new JSONObject().put("kind",kind).put("amount",a);
+                }
+            }
+            return result;
         }
         static AtomicFile file(Context c,String name){return new AtomicFile(new File(c.getNoBackupFilesDir(),"moneybox-sms-"+name));}
         static SecretKey key()throws Exception{

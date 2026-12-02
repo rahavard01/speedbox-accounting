@@ -1,11 +1,46 @@
 // Conservative, local-only SMS extraction. Unknown/ambiguous formats fail closed.
-export const smsPatterns={"sensitive":"رمز|گذرواژه|گذر واژه|کد\\s*(?:تایید|تأیید|فعالسازی|فعال سازی|ورود|امنیتی|احراز|یکبار مصرف|یک بار مصرف)|OTP|CVV2?|PIN\\s*[:=]|one[ -]?time|verification code|password|activation|تبلیغ|جشنواره|قرعه\\s*کشی|تخفیف|درخواست\\s*پرداخت|ناموفق|لغو\\s*تراکنش|کد\\s*(?:ملی|شناسایی|ورود به سیستم)|کلمه\\s*عبور|کد\\s*یکبارمصرف|خرید\\s*ناموفق|تراکنش\\s*ناموفق|در انتظار پرداخت|قبض\\s*قابل پرداخت","income":"واریز|بستانکار|دریافت\\s*وجه|برگشت\\s*وجه|استرداد|سود\\s*(?:سپرده|حساب)|deposit|credit(?:ed)?|refund","expense":"برداشت|بدهکار|خرید|پرداخت|کارمزد|withdrawal|debit(?:ed)?|purchase","money":"(?:[+\\-−]\\s*)?([0-9][0-9,٬،. ]{0,22})\\s*(ریال|تومان|IRR|IRT|rial|toman)(?![A-Za-z])","balance":"مانده|موجودی|balance","nontransaction":"صورتحساب|اعلام\\s*موجودی|موجودی\\s*حساب","noUnit":"(?:^|[\\r\\n؛;])[ \\t]*(?:(واریز|برداشت|خرید|پرداخت|کارمزد|دریافت[ \\t]*وجه|برگشت[ \\t]*وجه|استرداد|سود[ \\t]*(?:سپرده|حساب)|deposit|withdrawal|purchase|refund)[ \\t]*(?:مبلغ)?[ \\t]*[:=：]?[ \\t]*([+\\-−])?[ \\t]*|([+\\-−])[ \\t]*)([0-9][0-9,٬،. \\t]{0,22})[ \\t]*(?=$|[\\r\\n؛;])"};
+export const smsPatterns={"sensitive":"رمز|گذرواژه|گذر واژه|کد\\s*(?:تایید|تأیید|فعالسازی|فعال سازی|ورود|امنیتی|احراز|یکبار مصرف|یک بار مصرف)|OTP|CVV2?|PIN\\s*[:=]|one[ -]?time|verification code|password|activation|تبلیغ|جشنواره|قرعه\\s*کشی|تخفیف|درخواست\\s*پرداخت|ناموفق|لغو\\s*تراکنش|کد\\s*(?:ملی|شناسایی|ورود به سیستم)|کلمه\\s*عبور|کد\\s*یکبارمصرف|خرید\\s*ناموفق|تراکنش\\s*ناموفق|در انتظار پرداخت|قبض\\s*قابل پرداخت","income":"واریز|بستانکار|دریافت\\s*وجه|برگشت\\s*وجه|استرداد|سود\\s*(?:سپرده|حساب|به\\s*مبلغ)|deposit|credit(?:ed)?|refund","expense":"برداشت|بدهکار|خرید|پرداخت|کارمزد|withdrawal|debit(?:ed)?|purchase","money":"(?:[+\\-−]\\s*)?([0-9][0-9,٬،. ]{0,22})\\s*(ریال|تومان|IRR|IRT|rial|toman)(?![A-Za-z])","balance":"مانده|موجودی|balance","nontransaction":"صورتحساب|اعلام\\s*موجودی|موجودی\\s*حساب","noUnit":"(?:^|[\\r\\n؛;])[ \\t]*(?:(واریز|برداشت|خرید|پرداخت|کارمزد|دریافت[ \\t]*وجه|برگشت[ \\t]*وجه|استرداد|سود[ \\t]*(?:سپرده|حساب)|deposit|withdrawal|purchase|refund)[ \\t]*(?:مبلغ)?[ \\t]*[:=：]?[ \\t]*([+\\-−])?[ \\t]*|([+\\-−])[ \\t]*)([0-9][0-9,٬،. \\t]{0,22})[ \\t]*(?=$|[\\r\\n؛;])"};
+Object.assign(smsPatterns,{"bankIncome":"(?:^|[\\r\\n؛;])[ \\t]*(?:واریز(?:[ \\t]+(?:پول|وجه|مبلغ))?|سود[ \\t]*(?:سپرده|حساب)(?:[ \\t]+به)?[ \\t]*(?:مبلغ)?|بستانکار|دریافت[ \\t]+وجه|استرداد|برگشت[ \\t]+وجه)[ \\t]*[:=：]?[ \\t]*\\+?[ \\t]*([0-9][0-9,٬،.]{0,22})(?:[ \\t]*(ریال|تومان|IRR|IRT|rial|toman))?(?=$|[\\r\\n \\t؛;.]|به|از)","bankExpense":"(?:^|[\\r\\n؛;])[ \\t]*(?:برداشت(?:[ \\t]+(?:پول|وجه|مبلغ))?|خرید(?:[ \\t]+مبلغ)?|پرداخت(?:[ \\t]+مبلغ)?|کارمزد|بدهکار)[ \\t]*[:=：]?[ \\t]*[-−]?[ \\t]*([0-9][0-9,٬،.]{0,22})(?:[ \\t]*(ریال|تومان|IRR|IRT|rial|toman))?(?=$|[\\r\\n \\t؛;.]|به|از)","bankSeparateIncome":"(?:^|[\\r\\n؛;])[ \\t]*(?:واریز[ \\t]+به|واریز[ \\t]+از|واریز|بستانکار|دریافت[ \\t]+وجه)[ \\t]*[:：]?(?:[ \\t]+[^\\r\\n]{1,60})?[\\r\\n]+[ \\t]*(?:مبلغ[ \\t]*[:：]?[ \\t]*)?\\+?[ \\t]*([0-9][0-9,٬،.]{0,22})(?:[ \\t]*(ریال|تومان|IRR|IRT|rial|toman))?(?=[ \\t]*(?:[\\r\\n؛;]|$))","bankSeparateExpense":"(?:^|[\\r\\n؛;])[ \\t]*(?:برداشت[ \\t]+از|برداشت|بدهکار|خرید|کارمزد)[ \\t]*[:：]?(?:[ \\t]+[^\\r\\n]{1,60})?[\\r\\n]+[ \\t]*(?:مبلغ[ \\t]*[:：]?[ \\t]*)?[-−]?[ \\t]*([0-9][0-9,٬،.]{0,22})(?:[ \\t]*(ریال|تومان|IRR|IRT|rial|toman))?(?=[ \\t]*(?:[\\r\\n؛;]|$))","bankSignedPrefix":"(?:^|[\\r\\n؛;])[ \\t]*(?:کارت[ \\t]*[:：]?[ \\t]*)?([+\\-−])[ \\t]*([0-9][0-9,٬،.]{0,22})(?:[ \\t]*(ریال|تومان|IRR|IRT|rial|toman))?(?=[ \\t]*(?:[\\r\\n؛;]|$))","bankSignedSuffix":"(?:^|[\\r\\n؛;])[ \\t]*(?:کارت[ \\t]*[:：]?[ \\t]*)?([0-9][0-9,٬،.]{0,22})[ \\t]*([+\\-−])(?:[ \\t]*(ریال|تومان|IRR|IRT|rial|toman))?(?=[ \\t]*(?:[\\r\\n؛;]|$))","bankAccountSigned":"(?:^|[\\r\\n؛;])[ \\t]*(?:حساب[ \\t]*[:：]?[ \\t]*)?[0-9][0-9.*-]{3,30}[ \\t]+([+\\-−])[ \\t]*([0-9][0-9,٬،.]{0,22})(?:[ \\t]*(ریال|تومان|IRR|IRT|rial|toman))?(?=[ \\t]*(?:[\\r\\n؛;]|$)|[ \\t]+[0-9]{1,4}[/.-])","bankBlueIncome":"(?:^|[\\r\\n])[ \\t]*(?:[^\\r\\n]{1,35}[ \\t]+عزیز[،,]?[ \\t]*|واریز پول[ \\t]*)?([0-9][0-9,٬،.]{0,22})[ \\t]*(ریال|تومان)[ \\t]+(?:به حساب[ \\t]+شما[ \\t]+نشست|بابت بازپرداخت[^\\r\\n]{0,90}به حساب[ \\t]+شما)","bankTransferIncome":"(?:^|[\\r\\n])[ \\t]*انتقال وجه موفق[\\s\\S]{0,220}?(?:^|[\\r\\n])[ \\t]*مبلغ[ \\t]*[:：][ \\t]*([0-9][0-9,٬،.]{0,22})(?:[ \\t]*(ریال|تومان|IRR|IRT|rial|toman))?","bankExcluded":"https?://|www\\.|صورت[ \\t‌]*حساب|قبض|قابل[ \\t‌]*پرداخت|مهلت[ \\t‌]*پرداخت|اعتبار[ \\t‌]*خرید|ایجاد[ \\t]*شد|درخواست[ \\t]*پرداخت|تبلیغ|جشنواره|تخفیف|لغو[ \\t]*11|لغو[ \\t]*۱۱|رمز|OTP|CVV|کد[ \\t‌]*(?:ورود|تایید|تأیید|احراز|امنیتی|یک[ \\t‌]*بار[ \\t‌]*مصرف|فعال[ \\t‌]*سازی)"});
 export const normalizeSms=s=>String(s??'').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,' ');
 export function normalizeSender(s){s=normalizeSms(s).trim().toLowerCase().replace(/[\s()-]/g,'');if(/^(?:\+98|0098|98)9\d{9}$/.test(s))s='0'+s.slice(-10);return /^[a-z0-9+._-]{2,40}$/.test(s)?s:''}
 export const sensitiveSms=s=>new RegExp(smsPatterns.sensitive,'i').test(normalizeSms(s));
+
+function extendedBankSms(body,defaultUnit){
+ const hits=[];let invalid=false;
+ const add=(kind,value,unit)=>{const n=Number(value.replace(/[,٬،.]/g,'')),rial=unit?/^(ریال|IRR|rial)$/i.test(unit):defaultUnit==='IRR';if(!/^(?:\d+|\d{1,3}(?:[,٬،.]\d{3})+)$/.test(value)||!Number.isSafeInteger(n)||n<=0||rial&&n%10!==0){invalid=true;return}hits.push({kind,amount:rial?n/10:n})};
+ const direction=s=>s==='+'?'income':'expense';
+ for(const [key,kind] of [['bankIncome','income'],['bankExpense','expense'],['bankSeparateIncome','income'],['bankSeparateExpense','expense'],['bankBlueIncome','income'],['bankTransferIncome','income']])for(const m of body.matchAll(new RegExp(smsPatterns[key],'gi')))add(kind,m[1],m[2]);
+ for(const key of ['bankSignedPrefix','bankAccountSigned'])for(const m of body.matchAll(new RegExp(smsPatterns[key],'gi')))add(direction(m[1]),m[2],m[3]);
+ for(const m of body.matchAll(new RegExp(smsPatterns.bankSignedSuffix,'gi')))add(direction(m[2]),m[1],m[3]);
+ // Multiple identical pattern hits can represent one line, but multiple amount-bearing lines must not be silently combined.
+ const distinct=new Map(hits.map(x=>[x.kind+':'+x.amount,x]));
+ if(invalid||distinct.size!==1)return null;
+ return [...distinct.values()][0]
+}
+export async function shortcutBatchCandidates(text){
+ if(typeof text!=='string'||text.length>12_000_000)throw Error('حجم اطلاعات شورتکات نامعتبر است.');
+ const lines=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/);
+ if(!['MONEYBOX-SMS','MONEYBOX-SMS-V3'].includes(lines.shift())||lines.length>20000)throw Error('خروجی شورتکات MONEYBOX معتبر نیست؛ ابتدا شورتکات را اجرا کنید.');
+ const candidates=[];let ignored=0,invalid=0;
+ for(const line of lines){
+  try{
+   const parts=line.split('|');if(parts.length!==3||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?(?:Z|[+-]\d\d:\d\d)$/.test(parts[0])||!/^[a-fA-F0-9]{64}$/.test(parts[2])||parts[1].length>24000||!/^[A-Za-z0-9+/]+={0,2}$/.test(parts[1]))throw Error();
+   const receivedAt=Date.parse(parts[0]);if(!Number.isSafeInteger(receivedAt)||receivedAt<0||receivedAt>Date.now()+300000)throw Error();
+   const body=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(parts[1]),x=>x.charCodeAt(0)));
+   // Only recognized transaction shapes. Do not retain body, balance, account number, sender or clipboard.
+   const parsed=parseBankSms(body,'IRR');if(!parsed){ignored++;continue}
+   const normalized=normalizeSms(body).replace(/\r\n/g,'\n').trim();
+   const id=await smsFingerprint('ios-v3:'+receivedAt+':'+normalized);
+   candidates.push(cleanCandidate({...parsed,id,receivedAt,account:'',source:'ios'}));
+  }catch{invalid++}
+ }
+ return {candidates,ignored,invalid}
+}
+
 export function parseBankSms(text,defaultUnit='IRR'){
  if(typeof text!=='string'||text.length>4000||sensitiveSms(text))return null;
  const body=normalizeSms(text);
+ if(new RegExp(smsPatterns.bankExcluded,'i').test(body))return null;
  const hits=[];let explicit=false;
  for(const hit of body.matchAll(new RegExp(smsPatterns.money,'gi'))){
   const prefix=body.slice(Math.max(0,hit.index-38),hit.index).split(/[\r\n؛;]/).at(-1)||'';
@@ -26,8 +61,10 @@ export function parseBankSms(text,defaultUnit='IRR'){
   if(kind)hits.push({kind,amount});
  }
  const plain=[...body.matchAll(new RegExp(smsPatterns.noUnit,'gi'))];
- if(explicit)return hits.length===1&&plain.length===0?hits[0]:null;
- if(plain.length!==1||!['IRR','IRT'].includes(defaultUnit))return null;
+ if(explicit&&hits.length===1&&plain.length===0)return hits[0];
+ if(hits.length>1||plain.length>1||explicit&&plain.length)return null;
+ if(!['IRR','IRT'].includes(defaultUnit))return null;
+ if(plain.length!==1)return extendedBankSms(body,defaultUnit);
  const hit=plain[0],value=hit[4].trim(),sign=hit[2]||hit[3],label=hit[1];
  if(!/^(?:\d+|\d{1,3}(?:[,٬،. ]\d{3})+)$/.test(value))return null;
  const n=Number(value.replace(/[,٬،. ]/g,''));
