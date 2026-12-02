@@ -575,3 +575,17 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .sms-import-fallback{width:100%;font-size:12px;min-height:44px;justify-content:center}
 
 .sms-pending-title{flex-wrap:wrap;gap:10px}.sms-pending-title h2{margin:0}.sms-delete-all{color:var(--danger,#ef657a);white-space:nowrap;min-width:0}.sms-delete-confirm{display:grid;gap:10px;padding:12px;background:var(--surface2);border:1px solid var(--line);border-radius:10px}.sms-delete-confirm p{margin:0}.sms-delete-confirm .actions{flex-wrap:wrap}.sms-delete-confirm .sms-delete-confirm-button{background:#b43e51;color:#fff;border-color:transparent}.sms-row-meta .sms-date-time{display:inline-flex;direction:ltr;gap:8px;white-space:nowrap;unicode-bidi:isolate;align-items:baseline;font-variant-numeric:tabular-nums}
+
+/* Shared form headers inherit the modal's actual surface, including satin gradients. */
+.app .modal>.panel-title,.app .entry-modal>.panel-title,.app .modal .modal-actions,.picker-dialog>.picker-title{background:transparent;box-shadow:none}
+.app .entry-modal>.panel-title{position:static;top:auto;z-index:auto}
+.app .entry-modal .modal-actions{position:static;border-top:0}
+.picker-dialog .icon-search{flex-direction:row;flex-wrap:nowrap;min-height:var(--control-height);height:var(--control-height);margin:0}
+.picker-dialog .icon-search>svg{flex:0 0 16px;width:16px;height:16px}
+.picker-dialog .icon-search input{flex:1 1 0;width:0;min-width:0;min-height:0;height:100%;padding:0 4px;text-align:right}
+.account-reports .report-selector,.account-reports .report-periods{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.account-reports .report-selector button,.account-reports .report-periods button{flex:1 1 auto;min-width:0}
+.account-reports button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--surface2)}
+.account-reports .report-chart{display:grid;gap:8px;margin-top:12px}
+.account-reports .report-chart .track{margin-top:4px}
+.account-reports .report-subheading{margin:16px 0 8px}
