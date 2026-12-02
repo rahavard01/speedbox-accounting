@@ -154,20 +154,21 @@ public class MoneyboxSms extends Plugin {
             return new JSONObject().put("kind",direction.isEmpty()?signed:direction).put("amount",rial?number/10:number);
         }
         static JSONObject extended(String body,String defaultUnit)throws Exception{
-            String[] patterns={SmsPatterns.BANKINCOME,SmsPatterns.BANKEXPENSE,SmsPatterns.BANKSEPARATEINCOME,SmsPatterns.BANKSEPARATEEXPENSE,SmsPatterns.BANKBLUEINCOME,SmsPatterns.BANKTRANSFERINCOME,SmsPatterns.BANKSIGNEDPREFIX,SmsPatterns.BANKACCOUNTSIGNED,SmsPatterns.BANKSIGNEDSUFFIX};
-            String[] kinds={"income","expense","income","expense","income","income","","",""};
-            JSONObject result=null;
+            String[] patterns={SmsPatterns.BANKINCOME,SmsPatterns.BANKEXPENSE,SmsPatterns.BANKSEPARATEINCOME,SmsPatterns.BANKSEPARATEEXPENSE,SmsPatterns.BANKBLUEINCOME,SmsPatterns.BANKTRANSFERINCOME,SmsPatterns.BANKREPAIDINCOME,SmsPatterns.BANKBLUEEXPENSE,SmsPatterns.BANKSIGNEDPREFIX,SmsPatterns.BANKACCOUNTSIGNED,SmsPatterns.BANKSIGNEDSUFFIX};
+            String[] kinds={"income","expense","income","expense","income","income","income","expense","","",""};
+            JSONObject result=null;int matchIndex=-1;
             for(int i=0;i<patterns.length;i++){
                 Matcher m=Pattern.compile(patterns[i],Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE).matcher(body);
                 while(m.find()){
-                    String kind=kinds[i],value=m.group(i==6||i==7?2:1),unit=m.group(i>=6?3:2);
-                    if(i>=6)kind="+".equals(m.group(i==8?2:1))?"income":"expense";
+                    String kind=kinds[i],value=m.group(i==8||i==9?2:1),unit=m.group(i>=8?3:2);
+                    if(i>=8)kind="+".equals(m.group(i==10?2:1))?"income":"expense";
                     if(!value.matches("(?:\\d+|\\d{1,3}(?:[,٬،.]\\d{3})+)"))return null;
                     long n;try{n=Long.parseLong(value.replaceAll("[,٬،.]",""));}catch(NumberFormatException e){return null;}
                     boolean rial=unit==null?"IRR".equals(defaultUnit):unit.matches("(?i)ریال|IRR|rial");
                     if(n<=0||n>9007199254740991L||rial&&n%10!=0)return null;
                     long a=rial?n/10:n;
-                    if(result!=null&&(!kind.equals(result.getString("kind"))||a!=result.getLong("amount")))return null;
+                    if(result!=null&&(matchIndex!=m.start()||!kind.equals(result.getString("kind"))||a!=result.getLong("amount")))return null;
+                    matchIndex=m.start();
                     result=new JSONObject().put("kind",kind).put("amount",a);
                 }
             }

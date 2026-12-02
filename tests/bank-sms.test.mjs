@@ -52,3 +52,10 @@ test('bank formats and rejection of nontransactions',()=>{
  ])assert.deepEqual(parseBankSms(body),{kind,amount},body);
  for(const body of ['قبض قابل پرداخت 100000 ریال','خرید ناموفق 100000 ریال','مانده 100000 ریال','پرداخت 100000 ریال https://example.com','رمز پویا 777777 مبلغ خرید 1000 تومان'])assert.equal(parseBankSms(body),null,body);
 });
+
+test('direction is not guessed for transfer receipts; explicit direction and exact currency are required',()=>{
+ assert.equal(parseBankSms('انتقال وجه موفق\nدریافت کننده: شخص نمونه\nمبلغ: 100000 ریال\nکارت مقصد: 000000'),null);
+ assert.deepEqual(parseBankSms('بلو\nدوست عزیز، 100,000 ریال از حساب شما پرید.\nموجودی: 1000000 ریال'),{kind:'expense',amount:10000});
+ assert.deepEqual(parseBankSms('بلو\nدوست عزیز، 100,000 ریال به حساب شما نشست.\nموجودی: 1000000 ریال'),{kind:'income',amount:10000});
+ assert.equal(parseBankSms('کارت100,000+\nکارت100,000+'),null);
+});

@@ -8,7 +8,7 @@ export function validateSmsQueue(book){
  for(const x of book.smsQueue){
   if(!x||!validId(x.id)||ids.has(x.id))throw Error('شناسه پیامک نامعتبر است');ids.add(x.id);
   if(x.done===true){if(Object.keys(x).some(k=>!['id','done'].includes(k)))throw Error('تاریخچه پیامک نامعتبر است');continue}
-  const a=cleanCandidate(x);
+  const a=cleanCandidate(x,Date.UTC(2100,0,1));
   if(Object.keys(x).some(k=>!['id','kind','amount','receivedAt','account','source','entryId'].includes(k))||x.entryId!==smsEntryId(x.id)||a.account!==x.account||a.source!==x.source)throw Error('صف پیامک نامعتبر است');
  }
  return book
