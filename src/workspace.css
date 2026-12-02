@@ -632,3 +632,6 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 
 .app .panel>.statement-controls>.button{align-self:end;height:var(--control-height);min-height:var(--control-height);padding:6px 9px}
 @media screen{.signin-form>.primary.signin-submit{min-height:54px}.app .account-toolbar>.primary{height:var(--control-height);min-height:var(--control-height)}}
+
+/* Statement layout: title/date, one route, signed amount and running balance. */
+.account-reports .statement-total{display:grid;gap:5px;text-align:right;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--surface2)}.account-reports .statement-total b{font-size:17px;overflow-wrap:anywhere}.statement-route{font-size:13px;overflow-wrap:anywhere}.statement-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 15px;direction:rtl}.statement-values span{min-width:0}.statement-values span:last-child{text-align:left}.transaction-route span{overflow-wrap:anywhere;white-space:normal}
