@@ -5,7 +5,7 @@ test('original flat surfaces in all palettes without changing dashboard geometry
  for(const theme of ['midnight','dark','light','emerald','gold','violet','graphite','paper','sand','ocean','sage','obsidian']){
   await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
   await expect(page.locator('body')).toHaveCSS('background-image','none');await expect(overview).toHaveCSS('background-image','none');expect(await overview.evaluate(e=>getComputedStyle(e).borderTopColor)).toBe(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--line').trim().replace(/^#([0-9a-f]{6})$/i,(_,hex)=>'rgb('+[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')')));
-  for(const card of await page.locator('.ledger-metric').all())await expect(card).toHaveCSS('background-image','none');await expect(card).toHaveCSS('box-shadow','none');
+  for(const card of await page.locator('.ledger-metric').all()){await expect(card).toHaveCSS('background-image','none');await expect(card).toHaveCSS('box-shadow','none');}
   expect(await overview.evaluate(e=>getComputedStyle(e).animationName)).toBe('none');
   const box=await overview.boundingBox();expect(Math.abs(box!.width-initial!.width)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

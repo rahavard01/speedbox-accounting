@@ -636,3 +636,19 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
  .app .report-row>.actions.compact:has(>button:only-child){width:100%}
  .app .report-row>.actions.compact>button:only-child{width:100%;flex:1}
 }
+
+/* Dashboard numbers fit their actual available width without wrapping or truncation. */
+.app .ledger-metric>.dashboard-fit-amount{display:block;width:100%;min-width:0;max-width:100%;font-size:clamp(18px,2.4vw,24px);line-height:1.35;letter-spacing:0;white-space:nowrap;overflow-wrap:normal;text-align:right}
+.app .ledger-value-row .ledger-balance{flex-wrap:nowrap;align-items:center;gap:7px;min-width:0}
+.app .ledger-value-row .ledger-balance>.dashboard-fit-amount{display:block;flex:1 1 0;min-width:0;max-width:100%;font-size:clamp(24px,3.8vw,36px);line-height:1.35;letter-spacing:0;white-space:nowrap;overflow-wrap:normal;text-align:right}
+.app .ledger-balance>span{flex:0 0 auto;white-space:nowrap}
+.app .dashboard-fit-amount>.dashboard-amount-text{display:inline-block;font:inherit;color:inherit;letter-spacing:inherit;white-space:nowrap;overflow-wrap:normal;unicode-bidi:isolate;vertical-align:baseline}
+@media(max-width:720px){
+ .app .ledger-metric>.dashboard-fit-amount{font-size:18px}
+ .app .ledger-value-row .ledger-balance>.dashboard-fit-amount{font-size:25px}
+}
+@media(max-width:350px){
+ .app .ledger-metric>.dashboard-fit-amount{font-size:16px}
+ .app .ledger-value-row .ledger-balance>.dashboard-fit-amount{font-size:22px}
+ .app .ledger-value-row .ledger-balance{gap:4px}
+}
