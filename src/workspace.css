@@ -638,7 +638,23 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 
 .activity-detail small{overflow-wrap:anywhere}.transaction-card-amount bdi{direction:ltr;unicode-bidi:isolate}
 
-/* Text-only workspace wordmark, inspired by the SPEEDBOX header. App/install icons are unchanged. */
-.app .header-brand{min-height:44px;padding:0 2px;background:none!important;border:0!important;box-shadow:none!important;flex-shrink:0;white-space:nowrap;line-height:1.1}.app .header-brand .moneybox-wordmark{display:inline-block;font-weight:800;font-size:26px;letter-spacing:1px;line-height:1.2;direction:ltr;color:var(--accent)}
-@supports ((-webkit-background-clip:text) or (background-clip:text)){.app .header-brand .moneybox-wordmark{background-image:linear-gradient(135deg,#b8b5ff,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}:root[data-theme=light] .app .header-brand .moneybox-wordmark,:root[data-theme=emerald] .app .header-brand .moneybox-wordmark,:root[data-theme=paper] .app .header-brand .moneybox-wordmark,:root[data-theme=sand] .app .header-brand .moneybox-wordmark,:root[data-theme=ocean] .app .header-brand .moneybox-wordmark,:root[data-theme=sage] .app .header-brand .moneybox-wordmark{background-image:linear-gradient(135deg,#5543b5,#007c9e)}}
-@media(max-width:720px){.app .header-brand .moneybox-wordmark{font-size:clamp(19px,5.7vw,24px);letter-spacing:.65px}}@media(max-width:350px){.app .header-brand .moneybox-wordmark{font-size:18px;letter-spacing:.3px}}
+/* MONEYBOX workspace branding; installed app icon and other screens are unchanged. */
+.app .header-brand{display:flex;align-items:center;gap:9px;direction:ltr;min-height:44px;padding:0 2px;background:none!important;border:0!important;box-shadow:none!important;flex-shrink:0;white-space:nowrap;line-height:1}
+.app .header-brand .header-brand-mark{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;flex:0 0 44px;overflow:hidden;border-radius:11px;background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));box-shadow:0 3px 9px color-mix(in srgb,var(--accent) 15%,transparent)}
+.app .header-brand .header-brand-mark img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;box-shadow:none}
+.app .header-brand .moneybox-wordmark{display:inline-flex;align-items:center;min-height:44px;font-weight:800;font-size:28px;line-height:1;letter-spacing:.4px;direction:ltr;color:var(--accent)}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+ .app .header-brand .moneybox-wordmark{background-image:linear-gradient(135deg,#b8b5ff,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+ :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=ocean],[data-theme=sage]) .app .header-brand .moneybox-wordmark{background-image:linear-gradient(135deg,#6841ec 0%,#285af2 52%,#007fcb 100%)}
+}
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=ocean],[data-theme=sage]) .app .header-brand .header-brand-mark{border-color:#c5d5fa;box-shadow:0 3px 10px #315ee924,0 1px 3px #23314716}
+@media(max-width:720px){
+ .app .header-brand{gap:7px;min-height:42px}
+ .app .header-brand .header-brand-mark{width:42px;height:42px;flex-basis:42px}
+ .app .header-brand .moneybox-wordmark{min-height:42px;font-size:clamp(19px,6.15vw,26px);letter-spacing:.2px}
+}
+@media(max-width:350px){
+ .app .header-brand{gap:5px;min-height:36px;padding:0}
+ .app .header-brand .header-brand-mark{width:36px;height:36px;flex-basis:36px;border-radius:9px}
+ .app .header-brand .moneybox-wordmark{min-height:36px;font-size:19px;letter-spacing:0}
+}
