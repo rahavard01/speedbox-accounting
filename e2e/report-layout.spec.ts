@@ -9,7 +9,7 @@ test('account reports and shared mobile dialog layout',async({page})=>{
  await reports.getByRole('button',{name:'این هفته',exact:true}).click();await expect(reports.getByRole('button',{name:'این هفته',exact:true})).toHaveAttribute('aria-pressed','true');
  await reports.getByRole('button',{name:'گزارش مانده حساب',exact:true}).click();await expect(reports.getByText('بانک‌ها',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'منو',exact:true}).click();await page.getByRole('button',{name:'اشخاص',exact:true}).click();await page.getByRole('button',{name:'افزودن شخص',exact:true}).click();await page.getByRole('button',{name:'انتخاب آیکون حساب',exact:true}).click();
- const icon=page.getByRole('dialog',{name:'انتخاب آیکون حساب',exact:true});await expect(icon.locator('.icon-search')).toHaveCSS('flex-direction','row');await expect(icon.locator('.icon-search input')).toBeVisible();
+ const icon=page.getByRole('dialog',{name:'انتخاب آیکون حساب',exact:true});await expect(icon.locator('.icon-search')).toHaveCount(0);await expect(icon.getByRole('button',{name:'انتخاب تصویر اختصاصی'})).toBeVisible();await expect(icon.locator('.icon-picker-grid button').first()).toHaveText('');
 });
 
 test('debtor report and downloadable PDF and Excel',async({page})=>{

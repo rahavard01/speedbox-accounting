@@ -3,7 +3,7 @@ export const personId=id=>'person:'+id;
 export const groupTypes={bank:'asset',cash:'asset',income:'revenue',expense:'expense',asset:'asset',debt:'liability',capital:'equity',debtor:'asset',creditor:'liability',other:'asset'};
 export const groupLabels={expense:'هزینه‌ها',income:'درآمدها',cash:'صندوق‌ها',bank:'بانک‌ها',person:'اشخاص',debtor:'بدهکاران',creditor:'بستانکاران',capital:'سرمایه',asset:'دارایی‌ها',debt:'بدهی‌ها',other:'سایر'};
 export function accountGroup(a){return a.personId?'person':a.group||({bank:'bank',cash:'cash',receivable:'debtor',inventory:'asset',payable:'creditor',sales:'income',expense:'expense',cogs:'expense',capital:'capital'}[a.id])||({asset:'bank',revenue:'income',expense:'expense',liability:'debt',equity:'capital'}[a.type])}
-export function dailyAccounts(book){return [...book.accounts.filter(a=>!a.personId&&!a.obligationId&&!a.archived),...book.contacts.filter(c=>!c.archived).map(c=>({id:personId(c.id),name:c.name,type:'asset',personId:c.id,...(c.icon?{icon:c.icon}:{})}))]}
+export function dailyAccounts(book){return [...book.accounts.filter(a=>!a.personId&&!a.obligationId&&!a.archived),...book.contacts.filter(c=>!c.archived).map(c=>({id:personId(c.id),name:c.name,type:'asset',personId:c.id,...(c.icon?{icon:c.icon}:{}),...(c.iconImage?{iconImage:c.iconImage}:{})}))]}
 export const liquid=a=>['bank','cash'].includes(accountGroup(a));
 export function relatedIds(book,e){return [...new Set([...(e.relatedContacts||[]),e.contact,...e.lines.map(l=>book.accounts.find(a=>a.id===l.account)?.personId)].filter(Boolean))]}
 export function personBalance(book,id){return book.entries.reduce((n,e)=>n+e.lines.filter(l=>l.account===personId(id)).reduce((a,l)=>a+BigInt(l.debit)-BigInt(l.credit),0n),0n)}
@@ -26,7 +26,7 @@ export function dailyPost(book,input){
  if(kind==='expense'&&(!liquid(c)&&!c.personId||settlement==='cash'&&!liquid(c)||settlement==='credit'&&d.personId))throw Error('حساب پرداخت نامعتبر است');
  if(kind==='income'&&(c.type==='expense'||liquid(c))||kind==='expense'&&(d.type==='revenue'||liquid(d)))throw Error('برای جابه‌جایی بین بانک‌ها و صندوق‌ها از انتقال استفاده کنید');
  if(kind==='transfer'&&(![d,c].every(a=>liquid(a)||a.personId)))throw Error('انتقال فقط بین بانک‌ها، صندوق‌ها و اشخاص امکان دارد');
- const accountList=[...book.accounts];for(const a of [d,c])if(a.personId&&!accountList.some(x=>x.id===a.id))accountList.push(Object.fromEntries(Object.entries(a).filter(([k])=>k!=='icon')));
+ const accountList=[...book.accounts];for(const a of [d,c])if(a.personId&&!accountList.some(x=>x.id===a.id))accountList.push(Object.fromEntries(Object.entries(a).filter(([k])=>k!=='icon'&&k!=='iconImage')));
  const contacts=[...new Set([d.personId,c.personId,contact].filter(Boolean))];
  const description=String(input.description||'').trim()|| (kind==='expense'?d.name:kind==='income'?c.name:kind==='transfer'?c.name+' ← '+d.name:'سند دستی');
  const rec={...makeEntry({id,date,description,amount,debit,credit,contact:contacts[0]||'',fx}),time,operation:kind,settlement:kind==='transfer'?'transfer':settlement==='credit'?(kind==='expense'?'creditor':'debtor'):'settled',relatedContacts:contacts};

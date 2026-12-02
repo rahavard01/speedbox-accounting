@@ -6,7 +6,7 @@ export function reportRange(period,today,start='',end=''){
  return dashboardRange(period,today,start,end)
 }
 export function reportAccounts(book){
- const ordinary=book.accounts.filter(a=>!a.personId),people=(book.contacts||[]).map(c=>({...book.accounts.find(a=>a.id===personId(c.id)),id:personId(c.id),name:c.name,type:'asset',personId:c.id,icon:c.icon||'',archived:!!c.archived}));
+ const ordinary=book.accounts.filter(a=>!a.personId),people=(book.contacts||[]).map(c=>({...book.accounts.find(a=>a.id===personId(c.id)),id:personId(c.id),name:c.name,type:'asset',personId:c.id,icon:c.icon||'',iconImage:c.iconImage||'',archived:!!c.archived}));
  return [...ordinary,...people,...book.accounts.filter(a=>a.personId&&!people.some(p=>p.id===a.id))];
 }
 export function reportGroupBalances(book,end=''){
@@ -20,7 +20,7 @@ export function accountReport(book,account='',start='',end=''){
  const group=account.startsWith('group:')?account.slice(6):account==='receivable'?'debtor':account==='payable'?'creditor':'';
  const ids=group?new Set(all.filter(a=>group==='person'?!!a.personId:reportGroup(a)===group).map(a=>a.id)):account?descendantIds(all,account):new Set(all.map(a=>a.id));
  const selected=all.filter(a=>ids.has(a.id)),person=!group&&selected.length===1?selected[0].personId:undefined;
- const accountNames=new Map(all.map(a=>[a.id,a.name]));
+ const accountNames=new Map(all.map(a=>[a.id,a.name])),accountById=new Map(all.map(a=>[a.id,a]));
  const entries=[...book.entries].filter(e=>!end||e.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')||a.id.localeCompare(b.id));
  const byId=new Map(entries.map(e=>[e.id,e])),cancelled=new Set();for(const e of entries){if(!e.reverses)continue;const original=byId.get(e.reverses);if(original&&(!start||original.date>=start)&&(!start||e.date>=start)){cancelled.add(original.id);cancelled.add(e.id)}}
  const rows=new Map(selected.map(a=>[a.id,{account:a,opening:0n,debit:0n,credit:0n,closing:0n}]));
@@ -35,7 +35,7 @@ export function accountReport(book,account='',start='',end=''){
   }
   const tagged=!!person&&(!start||e.date>=start)&&relatedIds(book,e).includes(person);
   if(tagged){relatedCount++;const total=e.lines.reduce((n,l)=>n+BigInt(l.debit),0n);if(e.operation==='income')relatedIncome+=e.reverses?-total:total;if(e.operation==='expense')relatedExpense+=e.reverses?-total:total}
-  if(d||c||tagged){debit+=d;credit+=c;statement.push({id:e.id,date:e.date,time:e.time||'',description:e.reverses?'اصلاح مانده':e.description,debit:d,credit:c,balance:opening+debit-credit,amount:e.lines.reduce((n,l)=>n+BigInt(l.debit),0n),relatedOnly:tagged&&!d&&!c,from:e.lines.filter(l=>l.credit).map(l=>accountNames.get(l.account)||l.account).join('، '),to:e.lines.filter(l=>l.debit).map(l=>accountNames.get(l.account)||l.account).join('، ')})}
+  if(d||c||tagged){debit+=d;credit+=c;const counterpart=e.lines.filter(l=>!ids.has(l.account)).map(l=>accountById.get(l.account)).filter(Boolean);let description=e.reverses?'اصلاح مانده':e.description;if(person&&!e.reverses){const liquid=counterpart.some(a=>['bank','cash'].includes(accountGroup(a))),revenue=counterpart.some(a=>a.type==='revenue'),expense=counterpart.some(a=>a.type==='expense');const simple=counterpart.some(a=>a.name===description)||!description;if(liquid&&c>0n&&!d&&simple)description='دریافت';else if(liquid&&d>0n&&!c&&simple)description='پرداخت';else if(revenue&&d>0n&&!c&&simple&&!/^(فروش|درآمد)/.test(description))description='درآمد '+description;else if(expense&&c>0n&&!d&&simple&&!/^(خرید|هزینه)/.test(description))description='هزینه '+description;}statement.push({id:e.id,date:e.date,time:e.time||'',description,debit:d,credit:c,balance:opening+debit-credit,amount:e.lines.reduce((n,l)=>n+BigInt(l.debit),0n),relatedOnly:tagged&&!d&&!c,from:e.lines.filter(l=>l.credit).map(l=>accountNames.get(l.account)||l.account).join('، '),to:e.lines.filter(l=>l.debit).map(l=>accountNames.get(l.account)||l.account).join('، ')})}
  }
  const groups=Object.entries(groupLabels).map(([id,label])=>{const list=[...rows.values()].filter(r=>reportGroup(r.account)===id).map(r=>({...r,displayClosing:r.account.personId&&id==='creditor'?-r.closing:['revenue','liability','equity'].includes(r.account.type)?-r.closing:r.closing}));return {id,label,rows:list,closing:list.reduce((sum,r)=>sum+r.displayClosing,0n)}}).filter(g=>g.rows.length);
  return {opening,debit,credit,closing:opening+debit-credit,income,expense,relatedIncome,relatedExpense,relatedCount,statement,groups}

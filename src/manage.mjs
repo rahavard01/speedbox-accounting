@@ -4,7 +4,7 @@ import {personId,personBalance,accountGroup} from './daily.mjs';
 import {obligationState} from './obligations.mjs';
 import {bankMetadata} from './bank-details.mjs';
 export const active=x=>!x.archived;
-const allowed={accounts:['name','description','bankId','card','accountNo','iban','group','icon'],contacts:['name','phone','kind','icon'],products:['name','code','price','kind'],reminders:['title','date','time','done','modifiedAt'],budgets:['name','account','amount','start','end'],obligations:['notes','number']};
+const allowed={accounts:['name','description','bankId','card','accountNo','iban','group','icon','iconImage'],contacts:['name','phone','kind','icon','iconImage'],products:['name','code','price','kind'],reminders:['title','date','time','done','modifiedAt'],budgets:['name','account','amount','start','end'],obligations:['notes','number']};
 const fail=m=>{throw Error(m)};
 export function revise(row,patch){return {...row,...patch,editRevision:(row.editRevision||0)+1}}
 export function manage(book,kind,id,patch={},remove=false){

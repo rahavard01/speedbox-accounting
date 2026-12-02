@@ -1108,3 +1108,8 @@ export function descendantIds(accounts,id){const result=new Set([id]);let change
 export function accountPath(accounts,a){let path=[a.name],p=a;for(let i=0;i<2&&p.parent;i++){p=accounts.find(x=>x.id===p.parent);if(!p)break;path.unshift(p.name)}return path.join(' / ')}
 export function accountDepth(accounts,a){let n=0,p=a;while(p?.parent&&n<3){n++;p=accounts.find(x=>x.id===p.parent)}return n}
 export function accountOrder(a,b){const x=a.id.startsWith('preset:'),y=b.id.startsWith('preset:');return x&&y?a.id.localeCompare(b.id):x?-1:y?1:a.name.localeCompare(b.name,'fa')}
+
+ // Custom pictures are separate from the built-in icon ID so older clients can still read the ledger.
+export const validIconImage=s=>typeof s==='string'&&s.length<=22000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(s);
+export const iconSelection=a=>validIconImage(a?.iconImage)?a.iconImage:a?.icon||'';
+export const iconPatch=value=>validIconImage(value)?{icon:'',iconImage:value}:{icon:value||'',iconImage:''};
