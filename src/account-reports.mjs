@@ -16,7 +16,7 @@ export function accountReport(book,account='',start='',end=''){
  const accountNames=new Map(all.map(a=>[a.id,a.name]));
  const entries=[...book.entries].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')||a.id.localeCompare(b.id));
  const rows=new Map(selected.map(a=>[a.id,{account:a,opening:0n,debit:0n,credit:0n,closing:0n}]));
- let opening=0n,debit=0n,credit=0n,income=0n,expense=0n;const statement=[];
+ let opening=0n,debit=0n,credit=0n,income=0n,expense=0n,relatedIncome=0n,relatedExpense=0n,relatedCount=0;const statement=[];
  for(const e of entries){if(end&&e.date>end)continue;
   let d=0n,c=0n;
   for(const l of e.lines){const row=rows.get(l.account);if(!row)continue;
@@ -26,8 +26,9 @@ export function accountReport(book,account='',start='',end=''){
    if(row.account.type==='revenue')income-=delta;if(row.account.type==='expense')expense+=delta;
   }
   const tagged=!!person&&(!start||e.date>=start)&&relatedIds(book,e).includes(person);
+  if(tagged){relatedCount++;const total=e.lines.reduce((n,l)=>n+BigInt(l.debit),0n);if(e.operation==='income')relatedIncome+=e.reverses?-total:total;if(e.operation==='expense')relatedExpense+=e.reverses?-total:total}
   if(d||c||tagged){debit+=d;credit+=c;statement.push({id:e.id,date:e.date,time:e.time||'',description:e.description,debit:d,credit:c,balance:opening+debit-credit,amount:e.lines.reduce((n,l)=>n+BigInt(l.debit),0n),relatedOnly:tagged&&!d&&!c,from:e.lines.filter(l=>l.credit).map(l=>accountNames.get(l.account)||l.account).join('، '),to:e.lines.filter(l=>l.debit).map(l=>accountNames.get(l.account)||l.account).join('، ')})}
  }
  const groups=Object.entries(groupLabels).map(([id,label])=>{const list=[...rows.values()].filter(r=>accountGroup(r.account)===id);return {id,label,rows:list,closing:list.reduce((sum,r)=>sum+(['revenue','liability','equity'].includes(r.account.type)?-r.closing:r.closing),0n)}}).filter(g=>g.rows.length);
- return {opening,debit,credit,closing:opening+debit-credit,income,expense,statement,groups}
+ return {opening,debit,credit,closing:opening+debit-credit,income,expense,relatedIncome,relatedExpense,relatedCount,statement,groups}
 }

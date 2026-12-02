@@ -52,7 +52,7 @@ export async function refreshDeviceSession(){return serial(async()=>{
  markDeviceActivity(v.name);
  }catch(e){await revokeDeviceSession(v.name).catch(()=>{});throw e}
 })}
-export async function unlock({name,password,url,verification,mode='login'}){const book=await openVault(()=>resolveLogin(name,password,url,mode),url,verification,mode);await refreshDeviceSession().catch(()=>{});return book}
+export async function unlock({name,password,url,verification,mode='login'}){const book=await openVault(()=>resolveLogin(name,password,url,mode),url,verification,mode);await refreshDeviceSession().catch(()=>{try{clearDeviceActivity(session?.name)}catch{}});return book}
 export async function resumeDeviceSession(name,url){
  name=canonicalName(name);url=endpoint(url);const row=await read(resumeKey(name));if(!row)return false;
  if(!resumeAllowed(name)){await revokeDeviceSession(name);return false}
@@ -63,7 +63,7 @@ export async function resumeDeviceSession(name,url){
   const v={name,id:row.id,url,key:row.key,legacyKey:row.legacyKey,token,credentials:local.credentials};
   if(url&&navigator.onLine!==false){try{const remote=await credentialRequest(name,url);if((remote.credentials?.generation||null)!==row.generation)throw Error('رمز دفتر تغییر کرده است');await request(v,'GET')}catch(e){if(e.status||!(e instanceof TypeError||e.name==='TimeoutError'||e.name==='AbortError'))throw e}}
   if(!resumeAllowed(name))throw Error('مهلت نشست پایان یافته است');return v;
- },url,'','login');markDeviceActivity(name);return true}catch(e){await revokeDeviceSession(name).catch(()=>{});return false}
+ },url,'','login');markDeviceActivity(name);return true}catch(e){if(e.message!=='دفتر در پنجره دیگری باز است')await revokeDeviceSession(name).catch(()=>{});return false}
 }
 export async function recoveryStatus(){if(!session||locking)throw Error('دفتر قفل است');return {enabled:!!session.credentials,cloud:!!session.url}}
 async function commitCredentialRotation(v,local,oldMaterial,newPassword,newCode){
