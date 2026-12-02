@@ -652,3 +652,7 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
  .app .ledger-value-row .ledger-balance>.dashboard-fit-amount{font-size:22px}
  .app .ledger-value-row .ledger-balance{gap:4px}
 }
+
+/* Dashboard amounts are softer than the titles, with theme-aware contrast. */
+.app .ledger-metric>.dashboard-fit-amount,.app .ledger-value-row .ledger-balance>.dashboard-fit-amount{color:color-mix(in srgb,var(--muted) 78%,var(--text))}
+.app .ledger-value-row .ledger-balance>.dashboard-fit-amount.negative{color:var(--negative)}
