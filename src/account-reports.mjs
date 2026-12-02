@@ -21,7 +21,7 @@ export function accountReport(book,account='',start='',end=''){
  const group=account.startsWith('group:')?account.slice(6):account==='receivable'?'debtor':account==='payable'?'creditor':'';
  const ids=group?new Set(all.filter(a=>group==='person'?!!a.personId:reportGroup(a)===group).map(a=>a.id)):account?descendantIds(all,account):new Set(all.map(a=>a.id));
  const selected=all.filter(a=>ids.has(a.id)),person=!group&&selected.length===1?selected[0].personId:undefined;
- const accountNames=new Map(all.map(a=>[a.id,a.name])),accountById=new Map(all.map(a=>[a.id,a]));
+ const accountById=new Map(all.map(a=>[a.id,a]));
  const entries=[...book.entries].filter(e=>!end||e.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')||a.id.localeCompare(b.id));
  const byId=new Map(entries.map(e=>[e.id,e])),cancelled=new Set();for(const e of entries){if(!e.reverses)continue;const original=byId.get(e.reverses);if(original&&(!start||original.date>=start)&&(!start||e.date>=start)){cancelled.add(original.id);cancelled.add(e.id)}}
  const rows=new Map(selected.map(a=>[a.id,{account:a,opening:0n,debit:0n,credit:0n,closing:0n}]));
