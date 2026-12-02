@@ -16,8 +16,10 @@ export function dailyPost(book,input){
  const choices=dailyAccounts(book),find=id=>choices.find(a=>a.id===id);
  let debit=input.debit,credit=input.credit;
  if(settlement==='credit'&&kind!=='manual'&&kind!=='transfer'){
-  if(!contact)throw Error('برای ثبت نسیه شخص مرتبط را انتخاب کنید');
-  if(kind==='expense')credit=personId(contact);else debit=personId(contact);
+  const chosen=kind==='expense'?credit:debit;
+  const id=choices.find(a=>a.id===chosen)?.personId||contact;
+  if(!id||!book.contacts.some(c=>c.id===id&&!c.archived))throw Error('حساب شخص را انتخاب کنید');
+  if(kind==='expense')credit=personId(id);else debit=personId(id);
  }else if(settlement!=='cash')throw Error('وضعیت تسویه نامعتبر است');
  const d=find(debit),c=find(credit);if(!d||!c||d.id===c.id)throw Error('حساب‌های مبدأ و مقصد باید متفاوت و معتبر باشند');
  if(kind==='income'&&(!liquid(d)&&!d.personId||settlement==='cash'&&!liquid(d)||settlement==='credit'&&c.personId))throw Error('حساب دریافت نامعتبر است');
@@ -32,4 +34,5 @@ export function dailyPost(book,input){
  if(Number.isInteger(input.offsetMinutes)&&Math.abs(input.offsetMinutes)<=840)rec.offsetMinutes=input.offsetMinutes;
  return post({...book,accounts:accountList},rec);
 }
+export function liveEntries(entries){const reversed=new Set(entries.filter(e=>e.reverses).map(e=>e.reverses));return entries.filter(e=>!e.reverses&&!reversed.has(e.id))}
 export function entryTimeLabel(e){return e.time||''}

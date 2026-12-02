@@ -12,3 +12,6 @@ export function parseImportedDate(s){const m=/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})
 export function addSolarMonths(s,n){const p=persianParts(s),i=p.year*12+p.month-1+n,y=Math.floor(i/12),m=i%12+1;return toIso(y,m,Math.min(p.day,monthLength(y,m)))}
 
 export function dashboardRange(period,today,start='',end=''){if(!validIso(today))throw Error('تاریخ نامعتبر');const p=persianParts(today);if(period==='today')return [today,today];if(period==='month')return [toIso(p.year,p.month,1),toIso(p.year,p.month,monthLength(p.year,p.month))];if(period==='year')return [toIso(p.year,1,1),toIso(p.year,12,monthLength(p.year,12))];if(period==='custom'){if(!validIso(start)||!validIso(end)||start>end)throw Error('بازه تاریخ نامعتبر است');return [start,end]}return ['','']}
+
+export function dateTimeText(date,time='',localized=true){const t=localized?String(time).replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[Number(c)]):String(time);return solarText(date,localized)+(t?' – '+t:'')}
+export function localTimestampText(n){const d=new Date(n),two=n=>String(n).padStart(2,'0');return dateTimeText([d.getFullYear(),two(d.getMonth()+1),two(d.getDate())].join('-'),two(d.getHours())+':'+two(d.getMinutes()))}

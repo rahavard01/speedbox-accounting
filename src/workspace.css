@@ -602,3 +602,8 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .entry-modal .modal-actions:has(>button:nth-child(2)){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.app .entry-modal .modal-actions>button{min-width:0}
 .app .ledger-balance .dashboard-privacy{width:30px;height:30px;flex:0 0 30px;align-self:center;background:transparent;border:0;box-shadow:none}
 @media(max-width:720px){.transaction-card-bottom{align-items:flex-end}.transaction-card-actions{max-width:40%}.transaction-card-top{gap:4px 8px}.app .transaction-card{padding:10px}}
+
+.app .actions>button.primary:not(.small),.app .actions>button.ghost:not(.small),.app .actions>label.button,.app .backup-file-button{box-sizing:border-box;min-height:var(--control-height,44px);height:auto;align-self:stretch;display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border-width:1px;border-style:solid;line-height:1.4;max-width:100%}
+.app .actions>button>svg,.app .actions>label.button>svg{flex-shrink:0}
+.app .actions>label.button{flex-direction:row;gap:8px}
+.app .auto-backup-panel .actions{align-items:stretch}
