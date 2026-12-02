@@ -730,3 +730,21 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
  .app .budget-card>.actions,.app .report-row>.actions.compact:not(:has(.icon)){display:flex;flex-wrap:wrap;gap:8px}
  .app .budget-card>.actions>button,.app .report-row>.actions.compact:not(:has(.icon))>button{flex:1 1 calc(50% - 8px);min-width:0;white-space:normal}
 }
+
+/* Keep the original application theme; only record actions and form placement are adjusted. */
+.app .form-wide{grid-column:1/-1}
+.app .account-browser .detail-actions:has(>button:only-child){grid-template-columns:minmax(0,1fr)}
+.app .budget-card>.actions>button:only-child{width:100%;flex:1}
+.app .obligation-actions>.check-clearance{grid-column:1/-1}
+.app .obligation-actions>.obligation-return{grid-column:auto}
+.app .obligation-actions:has(>button:nth-child(2):last-child)>button{grid-column:auto}
+.app .obligation-actions>button:only-child{grid-column:1/-1}
+.app .obligation-financial{min-width:0}
+.app .obligation-form .form-wide{grid-column:1/-1}
+.app .responsive-records .record-actions .actions>button:only-child{grid-column:1/-1}
+@media(max-width:720px){
+ .app .responsive-records tbody tr:nth-child(even){background:transparent}
+ .app .responsive-records tbody tr{background-image:none}
+ .app .report-row>.actions.compact:has(>button:only-child){width:100%}
+ .app .report-row>.actions.compact>button:only-child{width:100%;flex:1}
+}
