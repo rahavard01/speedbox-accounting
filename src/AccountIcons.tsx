@@ -15,13 +15,13 @@ export function IconPicker({account,group,value,onChange}:{account?:any,group:st
  const [open,setOpen]=useState(false),[query,setQuery]=useState('');
  return <div className="account-icon-field"><span>آیکون حساب</span><button type="button" className="icon-picker-trigger" aria-label="انتخاب آیکون حساب" onClick={()=>{setQuery('');setOpen(true)}}><AccountIcon account={account} group={group} icon={value}/><span>{validIcon(value)?iconCatalog[value].label:'خودکار'}</span><ChevronDown size={16}/></button>{open&&<PickerDialog label="انتخاب آیکون حساب" onClose={()=>setOpen(false)}><label className="icon-search"><Search size={16}/><input aria-label="جستجوی آیکون" placeholder="جستجوی آیکون" value={query} onChange={e=>setQuery(e.target.value)}/></label><div className="icon-picker-grid"><button type="button" aria-pressed={!value} onClick={()=>{onChange('');setOpen(false)}}><AccountIcon account={{...account,icon:''}} group={group}/><span>خودکار</span></button>{Object.entries(iconCatalog).filter(([,v])=>v.label.includes(query)).map(([id,v])=><button type="button" key={id} aria-label={v.label} aria-pressed={value===id} onClick={()=>{onChange(id);setOpen(false)}}><AccountIcon icon={id}/><span>{v.label}</span></button>)}</div></PickerDialog>}</div>
 }
-export function AccountVisualSelect({accounts,all,value,onChange,label,slot}:{accounts:any[],all:any[],value:string,onChange:(v:string)=>void,label:string,slot:string}){
+export function AccountVisualSelect({accounts,all,value,onChange,label,slot,reportGroups=false}:{accounts:any[],all:any[],value:string,onChange:(v:string)=>void,label:string,slot:string,reportGroups?:boolean}){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[expanded,setExpanded]=useState<string[]>([]),[searchClosed,setSearchClosed]=useState<string[]>([]);
  const selected=accounts.find(a=>a.id===value),q=query.trim();
  const groupKey=(g:string)=>'group:'+g,accountKey=(id:string)=>'account:'+id;
  const isExpanded=(id:string)=>q?!searchClosed.includes(id):expanded.includes(id);
  const toggle=(id:string)=>{const set=q?setSearchClosed:setExpanded;set(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])};
- const show=()=>{setQuery('');setSearchClosed([]);const initial:string[]=[];if(selected){initial.push(groupKey(accountGroup(selected)));let a=selected;const seen=new Set<string>();while(a?.parent&&!seen.has(a.parent)){seen.add(a.parent);initial.push(accountKey(a.parent));a=all.find(x=>x.id===a.parent)}}else{const first=Object.keys(groupLabels).find(g=>accounts.some(a=>accountGroup(a)===g));if(first)initial.push(groupKey(first))}setExpanded(initial);setOpen(true)};
+ const show=()=>{setQuery('');setSearchClosed([]);const initial:string[]=[];if(reportGroups&&value.startsWith('group:'))initial.push(groupKey(value.slice(6)));else if(selected){initial.push(groupKey(accountGroup(selected)));let a=selected;const seen=new Set<string>();while(a?.parent&&!seen.has(a.parent)){seen.add(a.parent);initial.push(accountKey(a.parent));a=all.find(x=>x.id===a.parent)}}else{const first=Object.keys(groupLabels).find(g=>accounts.some(a=>accountGroup(a)===g));if(first)initial.push(groupKey(first))}setExpanded(initial);setOpen(true)};
  const choose=(id:string)=>{onChange(id);setOpen(false)};
  const normalize=(s:string)=>s.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').trim();
  const matches=(a:any)=>!q||normalize(accountPath(all,a)).includes(normalize(q));
@@ -47,12 +47,12 @@ export function AccountVisualSelect({accounts,all,value,onChange,label,slot}:{ac
   };
   return <section key={g} className="account-picker-group">
    <button type="button" className="account-picker-group-toggle" aria-expanded={groupOpen} onClick={()=>toggle(groupKey(g))}><AccountIcon group={g}/><b>{title}</b><ChevronDown size={19} className={groupOpen?'account-picker-chevron expanded':'account-picker-chevron'} aria-hidden="true"/></button>
-   {groupOpen&&<div className="account-picker-group-content">{roots.map(a=>render(a,0))}</div>}
+   {groupOpen&&<div className="account-picker-group-content">{reportGroups&&<button type="button" className="account-picker-option" aria-pressed={value==='group:'+g} onClick={()=>choose('group:'+g)}>همه {title}</button>}{roots.map(a=>render(a,0))}</div>}
   </section>
  };
  const visible=groups.some(g=>g.rows.some(matches));
  return <>
-  <button type="button" id={'entry-'+slot} className="account-select-trigger" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={show}><span className="account-select-art"><AccountIcon account={selected}/></span><span className="account-select-value">{selected?accountPath(all,selected):'انتخاب حساب'}</span><ChevronDown size={18} aria-hidden="true"/></button>
-  {open&&<PickerDialog label={'انتخاب حساب — '+label} onClose={()=>setOpen(false)} pageMode><div className="icon-search account-picker-search"><Search size={19} aria-hidden="true"/><input aria-label="جستجوی حساب" placeholder="جستجوی حساب" value={query} onChange={e=>{setQuery(e.target.value);setSearchClosed([])}}/></div><div className="account-picker-list">{groups.map(renderGroup)}{!visible&&<p className="account-picker-empty">حسابی یافت نشد.</p>}</div></PickerDialog>}
+  <button type="button" id={'entry-'+slot} className="account-select-trigger" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={show}><span className="account-select-art"><AccountIcon account={selected}/></span><span className="account-select-value">{selected?accountPath(all,selected):reportGroups?(value.startsWith('group:')?groupLabels[value.slice(6)]||'همه حساب‌ها':'همه حساب‌ها'):'انتخاب حساب'}</span><ChevronDown size={18} aria-hidden="true"/></button>
+  {open&&<PickerDialog label={'انتخاب حساب — '+label} onClose={()=>setOpen(false)} pageMode><div className="icon-search account-picker-search"><Search size={19} aria-hidden="true"/><input aria-label="جستجوی حساب" placeholder="جستجوی حساب" value={query} onChange={e=>{setQuery(e.target.value);setSearchClosed([])}}/></div><div className="account-picker-list">{reportGroups&&!q&&<button type="button" className="account-picker-option" aria-pressed={!value} onClick={()=>choose('')}>همه حساب‌ها</button>}{groups.map(renderGroup)}{!visible&&<p className="account-picker-empty">حسابی یافت نشد.</p>}</div></PickerDialog>}
  </>;
 }

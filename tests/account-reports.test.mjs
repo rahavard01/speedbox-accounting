@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyBook,post,makeEntry} from '../src/core.mjs';
+import {emptyBook,post,makeEntry,reverse} from '../src/core.mjs';
 import {accountReport,reportRange} from '../src/account-reports.mjs';
 test('account report preserves opening, period movement and running balance',()=>{
  let b=emptyBook();for(const [id,date,amount,debit,credit] of [['a','2026-01-01',100,'bank','sales'],['b','2026-02-01',50,'bank','sales'],['c','2026-02-02',20,'expense','bank']])b=post(b,makeEntry({id,date,amount,debit,credit,description:id}));
@@ -16,4 +16,16 @@ test('person without posted person account appears and linked cash entry does no
  const report=accountReport(next,'person:p');
  assert.equal(report.statement.length,1);assert.equal(report.statement[0].amount,100n);assert.equal(report.statement[0].relatedOnly,true);assert.equal(report.closing,0n);
  assert.equal(report.groups[0].rows[0].account.name,'Person');
+});
+
+test('debtor and creditor reports include signed personal balances and hide corrected same-period pairs',()=>{
+ let b={...emptyBook(),contacts:[{id:'d',name:'Debtor',kind:'سایر',phone:''},{id:'c',name:'Creditor',kind:'سایر',phone:''}]};
+ b.accounts.push({id:'person:d',name:'Debtor',type:'asset',personId:'d'},{id:'person:c',name:'Creditor',type:'asset',personId:'c'});
+ b=post(b,makeEntry({id:'sale',date:'2026-01-01',amount:100,debit:'person:d',credit:'sales',description:'sale'}));
+ b=post(b,makeEntry({id:'buy',date:'2026-01-01',amount:40,debit:'expense',credit:'person:c',description:'buy'}));
+ b=reverse(b,'sale','reverse','2026-01-01','10:00');
+ b=post(b,makeEntry({id:'edit',date:'2026-01-01',amount:120,debit:'person:d',credit:'sales',description:'edited'}));
+ const debtor=accountReport(b,'group:debtor'),creditor=accountReport(b,'group:creditor');
+ assert.equal(debtor.groups.find(g=>g.id==='debtor').closing,120n);assert.equal(creditor.groups.find(g=>g.id==='creditor').closing,40n);
+ assert.equal(accountReport(b,'receivable').closing,120n);assert.deepEqual(debtor.statement.map(r=>r.id),['edit']);
 });
