@@ -14,7 +14,7 @@
     "cloud": "wrangler",
     "test:e2e": "playwright test",
     "ota:setup": "node scripts/ota-setup.mjs",
-    "deploy": "npm run build && node scripts/ota-release.mjs --required && wrangler deploy"
+    "deploy": "npm test && npm run build && node scripts/ota-release.mjs --required && wrangler deploy"
   },
   "dependencies": {
     "react": "19.1.1",
