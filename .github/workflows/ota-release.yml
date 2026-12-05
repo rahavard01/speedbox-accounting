@@ -1,0 +1,39 @@
+name: Sign MONEYBOX UI release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: moneybox-ota-sign
+  cancel-in-progress: false
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Browser regression tests
+        run: |
+          npx playwright install --with-deps chromium webkit
+          npm run test:e2e
+      - name: Sign release with repository secret
+        env:
+          MONEYBOX_OTA_PRIVATE_KEY_PEM: ${{ secrets.MONEYBOX_OTA_PRIVATE_KEY }}
+        run: |
+          test -n "$MONEYBOX_OTA_PRIVATE_KEY_PEM" || { echo "Configure MONEYBOX_OTA_PRIVATE_KEY first"; exit 1; }
+          node scripts/ota-release.mjs --required
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MONEYBOX-Signed-UI
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

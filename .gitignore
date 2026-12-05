@@ -18,3 +18,9 @@ public/apple-touch-icon.png
 public/ocr/
 test-results/
 playwright-report/
+
+# Never commit signing material.
+*.pem
+*.p12
+*.pfx
+.moneybox-ota/

@@ -75,3 +75,5 @@ On iOS Safari 18.4+ (including iOS 27), the pending SMS screen offers a read-onl
 
 ### Signed live UI releases
 See [docs/OTA.md](docs/OTA.md) before building the first OTA-capable installers. A public release key and dependency lockfile must be committed before those installers are built; the private key remains on the release owner's computer. Do not distribute unsigned test installers as production builds.
+
+To configure the signing key in GitHub Actions Secrets and commit the public key/lock in one operation, authenticate GitHub CLI and run `npm run ota:setup:github` from main. See [OTA documentation](docs/OTA.md).
