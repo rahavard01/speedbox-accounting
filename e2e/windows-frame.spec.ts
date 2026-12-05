@@ -28,6 +28,15 @@ test('Windows native frame uses host window controls',async({page})=>{
  await expect(titlebar).toBeVisible();
  await expect(page.locator('html')).toHaveClass(/moneybox-windows-frame/);
  await expect(titlebar.locator('[data-tauri-drag-region]')).toBeVisible();
+ await expect(titlebar.locator('img')).toHaveCount(0);
+ await expect(titlebar.locator('[data-tauri-drag-region]')).toBeEmpty();
+ await expect(titlebar).toHaveCSS('border-top-width','0px');
+ await expect(titlebar).toHaveCSS('border-bottom-width','0px');
+ await expect(titlebar).toHaveCSS('box-shadow','none');
+ // The titlebar on the sign-in screen uses the exact current body background.
+ await page.evaluate(()=>document.documentElement.dataset.theme='light');
+ await expect.poll(()=>titlebar.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor));
+ await expect(titlebar.locator('button').first()).toHaveCSS('color','rgb(35, 49, 71)');
  await page.getByRole('button',{name:'کوچک کردن پنجره'}).click();
  await page.getByRole('button',{name:'بزرگ کردن پنجره'}).click();
  await expect(page.getByRole('button',{name:'بازگرداندن اندازه پنجره'})).toBeVisible();

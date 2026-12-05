@@ -29,9 +29,7 @@ export function WindowsFrame({children}:{children:ReactNode}){
  return <>
   {active&&<>
    <div className="mbx-titlebar" dir="ltr" data-focused={focused} role="group" aria-label="کنترل پنجره">
-    <div className="mbx-titlebar-drag" data-tauri-drag-region>
-     <img src="/moneybox-windows.svg" alt="" draggable={false}/><span>MONEYBOX</span>
-    </div>
+    <div className="mbx-titlebar-drag" data-tauri-drag-region/>
     <div className="mbx-window-controls">
      <button type="button" aria-label="کوچک کردن پنجره" title="کوچک کردن" onClick={()=>act(()=>getCurrentWindow().minimize())}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
      <button type="button" aria-label={maximized?'بازگرداندن اندازه پنجره':'بزرگ کردن پنجره'} title={maximized?'بازگرداندن اندازه':'بزرگ کردن'} onClick={toggle}><svg viewBox="0 0 16 16" aria-hidden="true">{maximized?<><path d="M6 3h7v7M3 6h7v7H3z"/></>:<rect x="3.5" y="3.5" width="9" height="9" rx=".7"/>}</svg></button>
