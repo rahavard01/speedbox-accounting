@@ -24,3 +24,7 @@ playwright-report/
 *.p12
 *.pfx
 .moneybox-ota/
+
+*.jks
+*.keystore
+_moneybox-signing/
