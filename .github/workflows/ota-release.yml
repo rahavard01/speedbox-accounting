@@ -4,6 +4,7 @@ on:
 permissions:
   contents: read
 env:
+  MONEYBOX_USE_EDGE: '1'
   MONEYBOX_TOOLS: 'H:\actions-runner\_work\_moneybox-tools'
   CARGO_HOME: 'H:\actions-runner\_work\_moneybox-tools\cargo'
   RUSTUP_HOME: 'H:\actions-runner\_work\_moneybox-tools\rustup'
@@ -32,7 +33,7 @@ jobs:
         run: npm.cmd install --no-audit --no-fund
       - run: npm.cmd test
       - run: npm.cmd run build
-      - run: npx.cmd playwright install chromium webkit
+      - run: npx.cmd playwright install webkit
       - run: npm.cmd run test:e2e
       - run: |
           if (-not (Test-Path 'dist/ota/release.json')) { throw 'Missing OTA package' }
