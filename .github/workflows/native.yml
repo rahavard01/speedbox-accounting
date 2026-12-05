@@ -33,7 +33,7 @@ env:
   npm_config_cache: 'H:\actions-runner\_work\_moneybox-tools\npm-cache'
 defaults:
   run:
-    shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; . '{0}'; if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }"
+    shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; . '{0}'; exit $LASTEXITCODE"
 jobs:
   windows:
     runs-on: [self-hosted, Windows, X64, moneybox]
