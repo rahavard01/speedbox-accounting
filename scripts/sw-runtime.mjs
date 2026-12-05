@@ -3,7 +3,7 @@ export function serviceWorkerMain(CACHE,ASSETS){
  const PREFIX='sba-shell-v2-', SHELL='/';
  const appPath=p=>p==='/'||p==='/index.html';
  const owned=k=>k.startsWith('sba-');
- const fresh=async r=>new Response(await r.arrayBuffer(),{status:r.status,statusText:r.statusText,headers:r.headers});
+ const fresh=async r=>{const headers=new Headers(r.headers);for(const h of ['content-encoding','content-length','transfer-encoding'])headers.delete(h);return new Response(await r.arrayBuffer(),{status:r.status,statusText:r.statusText,headers})};
  self.addEventListener('install',e=>e.waitUntil((async()=>{
   const keys=await caches.keys();
   const c=await caches.open(CACHE);
@@ -20,7 +20,7 @@ export function serviceWorkerMain(CACHE,ASSETS){
  self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const keys=(await caches.keys()).filter(k=>owned(k)&&k!==CACHE);
   // Retain one prior cache for old hashed assets during the migration.
-  const keep=keys.pop();
+  keys.pop();
   await Promise.all(keys.map(k=>caches.delete(k)));
   await self.clients.claim();
  })()));

@@ -10,7 +10,7 @@ function harness({legacy=false,fail=false,redirected=false}={}){
  }};
  const self={location:{origin},addEventListener:(n,fn)=>handlers[n]=fn,skipWaiting:async()=>{flags.skip=true},clients:{claim:async()=>{flags.claim=true}}};
  const fetch=async(req,opts)=>{requests.push([String(req.url||req),opts]);const r=new Response('<html>root</html>',{headers:{'content-type':'text/html'}});if(redirected)Object.defineProperty(r,'redirected',{value:true});return r};
- runInNewContext(renderServiceWorker(name,['/assets/new.js']),{self,caches,fetch,URL,Response});
+ runInNewContext(renderServiceWorker(name,['/assets/new.js']),{self,caches,fetch,URL,Response,Headers});
  const life=async n=>{let work;handlers[n]({waitUntil:p=>{work=p}});await work};
  const request=(p,mode='navigate')=>{let result;handlers.fetch({request:{url:origin+p,method:'GET',mode},respondWith:p=>{result=p}});return result};
  return {maps,requests,added,flags,life,request};
@@ -18,8 +18,8 @@ function harness({legacy=false,fail=false,redirected=false}={}){
 test('legacy migration caches root only and removes navigation redirect history',async()=>{
  const h=harness({legacy:true});await h.life('install');assert.equal(h.requests[0][0],origin+'/');assert.equal(h.requests[0][1].redirect,'error');assert.deepEqual(h.added,['/assets/new.js']);assert.equal(h.flags.skip,true);
  await h.life('activate');assert.equal(h.flags.claim,true);
- const shell=new Response('<html>cached redirected response</html>',{headers:{'content-type':'text/html'}});Object.defineProperty(shell,'redirected',{value:true});h.maps.get(name).set('/',shell);
- const r=await h.request('/index.html');assert.equal(r.redirected,false);assert.equal(r.url,'');assert.equal(await r.text(),'<html>cached redirected response</html>');
+ const shell=new Response('<html>cached redirected response</html>',{headers:{'content-type':'text/html','content-encoding':'gzip','content-length':'12'}});Object.defineProperty(shell,'redirected',{value:true});Object.defineProperty(shell,'clone',{value:()=>shell});h.maps.get(name).set('/',shell);
+ const r=await h.request('/index.html');assert.equal(r.redirected,false);assert.equal(r.url,'');assert.equal(r.headers.has('content-encoding'),false);assert.equal(r.headers.has('content-length'),false);assert.equal(await r.text(),'<html>cached redirected response</html>');
  assert.equal(h.request('/api/v1/registration/check'),undefined);assert.equal(h.request('/other.html'),undefined);
  assert.equal(await (await h.request('/assets/old.js','cors')).text(),'old');
 });
