@@ -18,6 +18,9 @@ on:
       - 'native/android/**'
       - 'src/bank-sms.mjs'
       - 'public/icon.svg'
+      - 'public/moneybox-windows.svg'
+      - 'src/WindowsFrame.tsx'
+      - 'src/windows-frame.css'
       - 'public/moneybox-mark-024.svg'
       - 'public/moneybox-signin.svg'
       - 'package.json'
@@ -56,7 +59,8 @@ jobs:
         run: ./scripts/setup-moneybox-runner.ps1 -Target Windows
       - run: npm.cmd test
       - run: npm.cmd run icons
-      - run: npx.cmd tauri icon public/icon-512.png
+      - run: node scripts/icons.mjs --windows
+      - run: npx.cmd tauri icon src-tauri/windows-icon.png
       - run: npm.cmd run build
       - run: npx.cmd playwright install webkit
       - run: npm.cmd run test:e2e

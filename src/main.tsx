@@ -26,6 +26,7 @@ import {bankMetadata} from './bank-details.mjs';
 import {manage,active} from './manage.mjs';
 import React, {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {WindowsFrame} from './WindowsFrame';
 import {LayoutDashboard,ArrowLeftRight,Wallet,Users,CalendarClock,BookOpen,Settings,Plus,Download,Upload,Menu,X,TrendingUp,TrendingDown,Landmark,Search,ShieldCheck,CheckCircle2,AlertCircle,BarChart3,Receipt,CloudOff,Cloud,RefreshCw,ChevronLeft,Package,ScanLine,Target,FileText,Ellipsis,ArrowDownLeft,ArrowUpRight,Eye,EyeOff,ChevronDown,LockKeyhole,MessageSquare} from 'lucide-react';
 import '@fontsource-variable/vazirmatn';
 import './style.css';
@@ -250,5 +251,5 @@ function Gate(){
  <div className="signin-links signin-links-secondary"><button type="button" className="signin-mode" onClick={()=>switchMode(mode==='login'?'register':'login')} disabled={busy}>{mode==='login'?'ساخت حساب جدید':'حساب دارید؟ ورود'}</button>{mode==='login'&&<button type="button" className="signin-mode" disabled={busy||!ready} onClick={()=>{setBackupView(true);setPassword('');setError('')}}>بازیابی از فایل پشتیبان</button>}</div>
  </form></section></div><div className="signin-footer" dir="ltr">MONEYBOX <span>·</span> 0.4.0</div></div>
 }
-createRoot(document.getElementById('root')!).render(<Gate/>);
+createRoot(document.getElementById('root')!).render(<WindowsFrame><Gate/></WindowsFrame>);
 if(import.meta.env.PROD&&'serviceWorker' in navigator&&!('__TAURI_INTERNALS__' in window)&&!(window as any).Capacitor?.isNativePlatform?.())navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{void reg.update().catch(()=>{});let last=Date.now();const check=()=>{if(document.visibilityState==='visible'&&Date.now()-last>=30*60*1000){last=Date.now();void reg.update().catch(()=>{})}};window.addEventListener('online',check);window.addEventListener('focus',check);setInterval(check,60*1000)}).catch(console.error);

@@ -28,3 +28,6 @@ playwright-report/
 *.jks
 *.keystore
 _moneybox-signing/
+
+# Generated Windows-only icon source
+src-tauri/windows-icon.png

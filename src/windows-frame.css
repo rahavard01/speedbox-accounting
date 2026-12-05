@@ -1,0 +1,40 @@
+/* Concept 1: a narrow charcoal title bar with restrained teal/blue light.
+   All layout offsets are gated by the Windows-native frame class. */
+html.moneybox-windows-frame{--mbx-title-height:38px;scroll-padding-top:var(--mbx-title-height)}
+html.moneybox-windows-frame #root{padding-top:var(--mbx-title-height)}
+html.moneybox-windows-frame .app,
+html.moneybox-windows-frame .loading,
+html.moneybox-windows-frame .auth-shell,
+html.moneybox-windows-frame .signin-screen,
+html.moneybox-windows-frame .startup-screen{min-height:calc(100dvh - var(--mbx-title-height))}
+html.moneybox-windows-frame .app .sidebar{top:var(--mbx-title-height);height:calc(100dvh - var(--mbx-title-height))}
+html.moneybox-windows-frame .modal-backdrop,
+html.moneybox-windows-frame .scrim,
+html.moneybox-windows-frame .picker-overlay{top:var(--mbx-title-height)}
+html.moneybox-windows-frame .modal,
+html.moneybox-windows-frame .app .entry-modal{max-height:calc(100dvh - var(--mbx-title-height) - 32px)}
+.mbx-titlebar{position:fixed;inset:0 0 auto;height:var(--mbx-title-height,38px);z-index:2100;display:flex;align-items:stretch;isolation:isolate;color:#e8f4fa;user-select:none;background:linear-gradient(112deg,#183d43 0%,#15333d 26%,#14222f 55%,#1a2a43 80%,#171d2b 100%);border-top:1px solid #448a9e;border-bottom:1px solid #3b6574;box-shadow:0 2px 6px #0002}
+.mbx-titlebar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(161deg,transparent 0 48%,#19b7ba22 48.2%,#2472bd24 62%,transparent 62.3%);opacity:.85}
+.mbx-titlebar[data-focused="false"]{filter:saturate(.6)}
+.mbx-titlebar-drag{display:flex;flex:1;min-width:0;align-items:center;gap:8px;padding:0 14px;cursor:default}
+.mbx-titlebar-drag>*{pointer-events:none}
+.mbx-titlebar-drag img{width:24px;height:24px;flex-shrink:0}
+.mbx-titlebar-drag span{font:650 12px/1.2 'Segoe UI',sans-serif;letter-spacing:.35px}
+.mbx-window-controls{display:flex;align-items:stretch;flex-shrink:0;padding:3px 4px 3px 0;gap:2px}
+.mbx-titlebar .mbx-window-controls button{display:grid;place-items:center;min-height:0;width:44px;height:100%;margin:0;padding:0;border:0;border-radius:5px;background:transparent;color:#e2eef7;box-shadow:none;filter:none}
+.mbx-titlebar .mbx-window-controls button:hover{background:#ffffff17;filter:none}
+.mbx-titlebar .mbx-window-controls button:active{background:#ffffff28}
+.mbx-titlebar .mbx-window-controls button:focus-visible{outline:2px solid #64e3d3;outline-offset:-2px}
+.mbx-titlebar .mbx-window-controls .mbx-window-close:hover{background:#c7374b;color:#fff}
+.mbx-window-controls svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.mbx-resize{position:fixed;z-index:2101}
+.mbx-resize-North{top:0;left:8px;right:8px;height:4px;cursor:n-resize}
+.mbx-resize-South{bottom:0;left:8px;right:8px;height:5px;cursor:s-resize}
+.mbx-resize-West{left:0;top:8px;bottom:8px;width:4px;cursor:w-resize}
+.mbx-resize-East{right:0;top:8px;bottom:8px;width:4px;cursor:e-resize}
+.mbx-resize-NorthWest,.mbx-resize-NorthEast,.mbx-resize-SouthWest,.mbx-resize-SouthEast{width:8px;height:8px;z-index:2102}
+.mbx-resize-NorthWest{top:0;left:0;cursor:nw-resize}
+.mbx-resize-NorthEast{top:0;right:0;cursor:ne-resize}
+.mbx-resize-SouthWest{bottom:0;left:0;cursor:sw-resize}
+.mbx-resize-SouthEast{bottom:0;right:0;cursor:se-resize}
+@media print{html.moneybox-windows-frame #root{padding-top:0}.mbx-titlebar,.mbx-resize{display:none!important}}
