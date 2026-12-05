@@ -1,6 +1,11 @@
 name: Sign MONEYBOX UI release
 on:
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Deploy signed release to the existing Cloudflare Worker'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -37,3 +42,12 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+      - name: Deploy signed release to Cloudflare
+        if: inputs.deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Configure Cloudflare deployment secrets"; exit 1; }
+          test -s dist/ota/release.json
+          npx wrangler deploy
