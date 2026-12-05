@@ -1,6 +1,6 @@
 import {securityPreferences,resumeAllowed,markDeviceActivity,clearDeviceActivity} from './security.mjs';
 import {seedDefaultAccounts} from './account-presets.mjs';
-import {smsEntryId,mergeSmsQueue} from './sms-queue.mjs';
+import {smsEntryId,mergeSmsQueue,dismissSmsQueue} from './sms-queue.mjs';
 import {cleanCandidate} from './bank-sms.mjs';
 import {backupPreferences,backupDue} from './backup-prefs.mjs';
 import {syncErrorText} from './sync-errors.mjs';
@@ -249,28 +249,17 @@ export async function addSmsCandidates(owner,candidates,{details=false}={}){retu
  if(added||seen.size!==x.seen.length){x.seen=Array.from(seen);await writeSmsState(v,x)}
  return details?{accepted,added,duplicates,deferred,historyFull:seen.size>=100000}:accepted
 })}
-export async function removeSmsCandidate(owner,id){return serial(async()=>{if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');if(session.url){await migrateCloudSms();if((current.smsQueue||[]).some(a=>a.id===id&&!a.done))await cloudSmsReview(id);return}const v=session,x=await smsState(v);x.pending=x.pending.filter(a=>a.id!==id);await writeSmsState(v,x)})}
+export async function removeSmsCandidate(owner,id){return removeSmsCandidates(owner,[id])}
 
- // Dismiss only the rows visible at confirmation. Preserve fingerprints and never remove posted entries.
+// Dismiss only the selected pending rows. Persist encrypted tombstones locally first;
+// merging them later prevents an old cloud/device copy from reintroducing them.
+// Posting an actual accounting entry still requires cloudSmsReview's online check.
 export async function removeSmsCandidates(owner,ids){return serial(async()=>{
  if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');
  const selected=new Set(ids);
  if(!selected.size)return;
- const v=session;
- if(!v.url){const x=await smsState(v);const pending=x.pending.filter(a=>!selected.has(a.id));if(pending.length!==x.pending.length)await writeSmsState(v,{...x,pending});return}
- if(navigator.onLine===false)throw Error('برای حذف تراکنش‌ها در حساب ابری، اتصال اینترنت لازم است.');
+ if(!session.url){const x=await smsState(session);const pending=x.pending.filter(a=>!selected.has(a.id));if(pending.length!==x.pending.length)await writeSmsState(session,{...x,pending});return}
  await migrateCloudSms();
- for(let i=0;i<4;i++){
-  const remote=await request(v,'GET');
-  if(!Number.isSafeInteger(remote.revision)||remote.revision<1)throw Error('پاسخ فضای ابری نامعتبر است');
-  const latest=mergeBooks(current,await unseal(v,remote.payload));
-  const done=(latest.smsQueue||[]).filter(a=>!a.done&&selected.has(a.id)).map(a=>({id:a.id,done:true}));
-  if(!done.length){await persist(latest);changed();return}
-  const next=validateBook({...latest,smsQueue:mergeSmsQueue(latest.smsQueue,done,latest.entries)});
-  await uploadAttachments(v,next);
-  try{await request(v,'PUT',{revision:remote.revision,payload:await seal(v,next)})}
-  catch(e){if(e.status===409)continue;throw e}
-  await persist(next);changed();lastSuccess=Date.now();pendingSince=0;emit('synced');return
- }
- throw Error('صف پیامک همزمان تغییر کرده است؛ دوباره تلاش کنید.');
+ const next=dismissSmsQueue(current,selected);
+ if(next!==current)await saveInside(next);
 })}

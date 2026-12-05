@@ -23,3 +23,11 @@ export function mergeSmsQueue(a=[],b=[],entries=[]){
  }
  return [...out.values()].sort((a,b)=>a.id.localeCompare(b.id))
 }
+
+// Dismiss pending candidates without modifying posted entries or forgetting fingerprints.
+export function dismissSmsQueue(book,ids){
+ const selected=new Set(ids),queue=book.smsQueue||[];
+ const done=queue.filter(row=>!row.done&&selected.has(row.id)).map(row=>({id:row.id,done:true}));
+ if(!done.length)return book;
+ return {...book,smsQueue:mergeSmsQueue(queue,done,book.entries)}
+}
