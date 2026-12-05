@@ -656,3 +656,5 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 /* Dashboard amounts are softer than the titles, with theme-aware contrast. */
 .app .ledger-metric>.dashboard-fit-amount,.app .ledger-value-row .ledger-balance>.dashboard-fit-amount{color:color-mix(in srgb,var(--muted) 78%,var(--text))}
 .app .ledger-value-row .ledger-balance>.dashboard-fit-amount.negative{color:var(--negative)}
+
+.app .ota-panel>button{width:100%;margin-top:8px}.app .ota-panel .report-row b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

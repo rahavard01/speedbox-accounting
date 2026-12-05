@@ -14,3 +14,8 @@
   Cache-Control: no-cache
 /moneybox-024.webmanifest
   Cache-Control: no-cache
+
+/ota/release.json
+  Cache-Control: no-store
+/ui-build.json
+  Cache-Control: no-store

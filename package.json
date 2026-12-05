@@ -5,14 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "npm run icons && node scripts/ocr-assets.mjs && vite --host 127.0.0.1",
-    "build": "npm run icons && node scripts/ocr-assets.mjs && vite build && node scripts/sw.mjs",
+    "build": "npm run icons && node scripts/ocr-assets.mjs && node scripts/build-ui.mjs && node scripts/sw.mjs && node scripts/ota-release.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test",
     "icons": "node scripts/icons.mjs",
     "tauri": "tauri",
     "android": "node scripts/remove-legacy-android-security.mjs && node scripts/install-android-sms.mjs && cap sync android",
     "cloud": "wrangler",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "ota:setup": "node scripts/ota-setup.mjs",
+    "deploy": "npm run build && node scripts/ota-release.mjs --required && wrangler deploy"
   },
   "dependencies": {
     "react": "19.1.1",

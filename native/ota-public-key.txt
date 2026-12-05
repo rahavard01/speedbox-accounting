@@ -1,0 +1,1 @@
+# Unconfigured. Run npm run ota:setup on the release owner's machine, commit only the public key.
