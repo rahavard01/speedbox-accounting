@@ -1,7 +1,7 @@
 import {readdir,writeFile,readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';
+import {renderServiceWorker} from './sw-runtime.mjs';
 async function walk(dir){const out=[];for(const e of await readdir(dir,{withFileTypes:true})){const p=dir+'/'+e.name;if(e.isDirectory())out.push(...await walk(p));else out.push(p)}return out}
-const files=(await walk('dist')).sort();const hash=createHash('sha256');for(const f of files)hash.update(f).update(await readFile(f));const cache='sba-'+hash.digest('hex').slice(0,16);const urls=files.filter(f=>!f.startsWith('dist/ocr/')&&!f.startsWith('dist/ota/')&&f!=='dist/_headers').map(f=>'/'+f.slice(5));urls.push('/');
-await writeFile('dist/sw.js',`const CACHE=${JSON.stringify(cache)},ASSETS=${JSON.stringify(urls)};
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('sba-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;if(e.request.mode==='navigate'){e.respondWith(caches.open(CACHE).then(async c=>{const shell=await c.match('/index.html');if(shell)return shell;try{return await fetch(e.request,{cache:'no-store'})}catch{return Response.error()}}));return}if(new URL(e.request.url).pathname.startsWith('/ocr/')){e.respondWith(caches.open(CACHE).then(async c=>{const hit=await c.match(e.request);if(hit)return hit;const r=await fetch(e.request);if(r.ok)await c.put(e.request,r.clone());return r}));return}if(ASSETS.includes(new URL(e.request.url).pathname))e.respondWith(caches.open(CACHE).then(c=>c.match(new URL(e.request.url).pathname).then(r=>r||fetch(e.request))))});`);
+const files=(await walk('dist')).sort(),hash=createHash('sha256');for(const f of files)if(f!=='dist/sw.js'&&!f.startsWith('dist/ota/'))hash.update(f).update(await readFile(f));
+const cache='sba-shell-v2-'+hash.digest('hex').slice(0,16);
+const urls=files.filter(f=>!f.startsWith('dist/ocr/')&&!f.startsWith('dist/ota/')&&!['dist/_headers','dist/index.html','dist/sw.js'].includes(f)).map(f=>'/'+f.slice(5));
+await writeFile('dist/sw.js',renderServiceWorker(cache,urls));

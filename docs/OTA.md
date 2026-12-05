@@ -8,3 +8,6 @@ No local checkout or signing-secret setup is required. Existing Cloudflare Git b
 
 ## Test before using real data
 Test web build, browser regression, Windows and Android installers, online/offline startup, encrypted vault persistence, SMS, exports, interrupted downloads, bad checksum and startup rollback on disposable data. Keep encrypted backups. Debug APK signing and installer signing are separate platform concerns. No native iOS downloaded-code loader is added.
+
+## PWA navigation recovery
+The service worker caches the canonical `/` shell, not the redirected `/index.html` response. Every controlled app navigation returns a fresh Response without redirect history. API and non-app navigations bypass the shell handler. The one-time migration activates immediately after successful precache to rescue the previous broken worker; later updates retain normal waiting behavior. Close all MONEYBOX windows and reopen after deploying the fix. Do not clear site data or uninstall the PWA: local encrypted data may be unsynced.
