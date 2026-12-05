@@ -37,10 +37,9 @@ jobs:
       - run: npm.cmd run test:e2e
       - run: |
           if (-not (Test-Path 'dist/ota/release.json')) { throw 'Missing OTA package' }
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: MONEYBOX-UI
-          path: dist/
-          if-no-files-found: error
-          retention-days: 7
+      - name: Save UI build to H
+        run: |
+          $dest = "H:\actions-runner\_work\moneybox-builds\$env:GITHUB_RUN_ID\UI"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -Path 'dist\*' -Destination $dest -Recurse -Force
+          Write-Host "Saved: $dest"

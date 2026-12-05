@@ -37,18 +37,18 @@ jobs:
       - run: npm.cmd run build
       - run: npx.cmd playwright install webkit
       - run: npm.cmd run test:e2e
-      - name: Upload browser test report on failure
+      - name: Save browser test report on failure to H
         if: failure()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: browser-test-results
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: moneybox-web-preview
-          path: dist/
-          retention-days: 7
+        run: |
+          if (Test-Path 'test-results') {
+            $dest = "H:\actions-runner\_work\moneybox-builds\$env:GITHUB_RUN_ID\browser-test-results"
+            New-Item -ItemType Directory -Force -Path $dest | Out-Null
+            Copy-Item -Path 'test-results\*' -Destination $dest -Recurse -Force
+            Write-Host "Saved: $dest"
+          }
+      - name: Save web preview to H
+        run: |
+          $dest = "H:\actions-runner\_work\moneybox-builds\$env:GITHUB_RUN_ID\web-preview"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -Path 'dist\*' -Destination $dest -Recurse -Force
+          Write-Host "Saved: $dest"
