@@ -27,15 +27,36 @@ foreach ($release in $official) {
 }
 $knownPins = @($knownPins | Select-Object -Unique)
 if ($knownPins.Count -gt 1) { throw 'Existing releases have inconsistent signing certificates' }
-New-Item -ItemType Directory -Path $root -Force | Out-Null
-$acl = [System.Security.AccessControl.DirectorySecurity]::new()
-$acl.SetAccessRuleProtection($true,$false)
+# Existing protected directory: validate rather than rewriting its security descriptor.
+# Set-Acl can require SeSecurityPrivilege when the runner reapplies an ACL.
 $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
-foreach ($sid in @($identity,[System.Security.Principal.SecurityIdentifier]::new('S-1-5-18'),[System.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544'))) {
-    $rule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,'FullControl','ContainerInherit,ObjectInherit','None','Allow')
-    $acl.AddAccessRule($rule)
+$allowed = @($identity.Value,'S-1-5-18','S-1-5-32-544') | Select-Object -Unique
+function Assert-SigningAcl([string]$path,[bool]$directory) {
+    $acl = Get-Acl -LiteralPath $path
+    if ($directory -and -not $acl.AreAccessRulesProtected) { throw 'Signing directory must have inheritance disabled' }
+    $rules = @($acl.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier]))
+    foreach ($rule in $rules) {
+        if ($rule.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $rule.IdentityReference.Value -notin $allowed) {
+            throw 'Unexpected account has access to signing material; review permissions manually'
+        }
+    }
+    $owner = $acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value
+    if ($owner -notin $allowed) { throw 'Unexpected owner of signing material' }
 }
-Set-Acl -LiteralPath $root -AclObject $acl
+if (-not (Test-Path -LiteralPath $root)) {
+    if ($knownPins.Count) { throw 'Signing directory missing; restore original key from backup' }
+    New-Item -ItemType Directory -Path $root -Force | Out-Null
+    # Modify only the DACL using icacls; never request audit/security privilege.
+    $grants = @($allowed | ForEach-Object { '*'+$_+':(OI)(CI)F' })
+    & icacls.exe $root /grant:r @grants
+    Check-Native 'Grant signing directory access'
+    & icacls.exe $root /inheritance:r
+    Check-Native 'Protect signing directory'
+}
+Assert-SigningAcl $root $true
+foreach ($file in @($key,$passwordFile,$pinFile)) {
+    if (Test-Path -LiteralPath $file) { Assert-SigningAcl $file $false }
+}
 try {
     $keyExists = Test-Path -LiteralPath $key
     $passExists = Test-Path -LiteralPath $passwordFile
