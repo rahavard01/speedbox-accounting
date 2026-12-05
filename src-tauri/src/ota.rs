@@ -52,8 +52,8 @@ impl Assets<Wry> for LiveAssets{
  fn iter(&self)->Box<AssetsIter<'_>>{self.embedded.iter()}
  fn csp_hashes(&self,_:&AssetKey)->Box<dyn Iterator<Item=CspHash<'_>>+'_>{Box::new(std::iter::empty())}
 }
-struct Inner{dir:Option<PathBuf>,base:Meta,active:Meta,trial:bool,pending:Option<Meta>,status:String,_lock:Option<File>}
-type OtaState=Arc<Mutex<Inner>>;
+pub(crate) struct Inner{dir:Option<PathBuf>,base:Meta,active:Meta,trial:bool,pending:Option<Meta>,status:String,_lock:Option<File>}
+pub(crate) type OtaState=Arc<Mutex<Inner>>;
 fn info(i:&Inner)->Value{json!({"state":i.status,"version":i.active.version,"build":i.active.build,"pending":i.pending.as_ref().map(|m|&m.build),"nativeVersion":env!("CARGO_PKG_VERSION")})}
 pub fn prepare(context:&mut Context<Wry>)->OtaState{
  let baseline=context.assets().get(&AssetKey::from("ui-build.json")).and_then(|b|serde_json::from_slice::<Meta>(&b).ok()).unwrap_or(Meta{abi:0,sequence:0,source_epoch:0,version:env!("CARGO_PKG_VERSION").into(),build:"dev".into(),ocr:String::new()});

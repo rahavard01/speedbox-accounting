@@ -18,3 +18,13 @@ if(!xml.includes('android.permission.RECEIVE_SMS'))xml=xml.replace('</manifest>'
 if(!xml.includes('MoneyboxSms$Receiver'))xml=xml.replace('</application>','    <receiver android:name=".MoneyboxSms$Receiver" android:exported="true" android:permission="android.permission.BROADCAST_SMS">\n        <intent-filter><action android:name="android.provider.Telephony.SMS_RECEIVED" /></intent-filter>\n    </receiver>\n</application>');
 if(!xml.includes('MoneyboxSms$Receiver')||!xml.includes('android.permission.RECEIVE_SMS'))throw Error('SMS manifest patch failed');
 await writeFile(manifest,xml);
+
+// Native OTA loader must be installed before Capacitor creates the WebView.
+await copyFile('native/android/MoneyboxOta.java',dir+'/MoneyboxOta.java');
+const otaTrust=(await readFile('native/ota-public-key.txt','utf8')).trim();
+await writeFile(dir+'/OtaTrust.java','package ir.speedbox.accounting;\nfinal class OtaTrust { static final String KEY = '+JSON.stringify(otaTrust)+'; }\n');
+source=await readFile(activity,'utf8');
+if(!source.includes('registerPlugin(MoneyboxOta.class)')){
+ const marker='super.onCreate(savedInstanceState);';if(!source.includes(marker))throw Error('Unsupported MainActivity OTA template');
+ source=source.replace(marker,'registerPlugin(MoneyboxOta.class);\n        String otaPath = MoneyboxOta.prepare(this);\n        if (otaPath != null) bridgeBuilder.setServerPath(new com.getcapacitor.ServerPath(com.getcapacitor.ServerPath.PathType.BASE_PATH, otaPath));\n        super.onCreate(savedInstanceState);');await writeFile(activity,source);
+}

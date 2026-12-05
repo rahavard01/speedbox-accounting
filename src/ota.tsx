@@ -7,7 +7,7 @@ const plugin=registerPlugin<{healthy(a:{build:string}):Promise<void>;check():Pro
 const native=()=>('__TAURI_INTERNALS__' in window?'windows':Capacitor.isNativePlatform()?'android':'web');
 async function call(method:'healthy'|'check'|'status'):Promise<any>{if(native()==='windows')return invoke('ota_'+method,method==='healthy'?{build}:{});if(native()==='android')return method==='healthy'?plugin.healthy({build}):plugin[method]();return {state:'web'}}
 let booted=false;
-export function startOta(){if(booted||native()==='web')return;booted=true;void call('healthy').then(()=>call('check')).catch(()=>{});}
+export function startOta(){if(booted||native()==='web')return;booted=true;void call('healthy').then(()=>{let last=Date.now();const check=()=>{if(Date.now()-last<30*60*1000)return;last=Date.now();void call('check').catch(()=>{})};window.addEventListener('focus',check);window.addEventListener('online',check);setInterval(()=>{if(document.visibilityState==='visible')check()},60*1000);return call('check')}).catch(()=>{});}
 export function UpdatePanel(){
  const [s,setS]=useState<Status>({state:native()==='web'?'web':'checking'}),[busy,setBusy]=useState(false);
  const status=()=>call('status').then(setS).catch(()=>setS({state:'unavailable'}));
