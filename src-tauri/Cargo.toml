@@ -11,11 +11,11 @@ tauri = { version = "2", features = [] }
 tauri-plugin-fs = "2"
 tauri-plugin-dialog = "2"
 
-# Signed offline UI updates. Native APIs and webview origin stay unchanged.
+# HTTPS offline UI updates. Native APIs and webview origin stay unchanged.
 base64 = "0.22"
 flate2 = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rsa = { version = "0.9", features = ["sha2"] }
+sha2 = "0.10"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 fs2 = "0.4"

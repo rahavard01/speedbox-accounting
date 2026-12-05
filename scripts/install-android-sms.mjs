@@ -21,11 +21,10 @@ await writeFile(manifest,xml);
 
 // Native OTA loader must be installed before Capacitor creates the WebView.
 await copyFile('native/android/MoneyboxOta.java',dir+'/MoneyboxOta.java');
-const otaTrust=(await readFile('native/ota-public-key.txt','utf8')).trim();
 const nativeVersion=JSON.parse(await readFile('src-tauri/tauri.conf.json','utf8')).version;
 const [major,minor,patch]=nativeVersion.split('.').map(Number);const versionCode=major*1000000+minor*1000+patch;
 const gradle='android/app/build.gradle';let gradleText=await readFile(gradle,'utf8');gradleText=gradleText.replace(/\bversionCode\s+\d+/, 'versionCode '+versionCode).replace(/\bversionName\s+["'][^"']+["']/, 'versionName "'+nativeVersion+'"');if(!gradleText.includes('versionCode '+versionCode)||!gradleText.includes('versionName "'+nativeVersion+'"'))throw Error('Android version patch failed');await writeFile(gradle,gradleText);
-await writeFile(dir+'/OtaTrust.java','package ir.speedbox.accounting;\nfinal class OtaTrust { static final String KEY = '+JSON.stringify(otaTrust)+'; static final String NATIVE_VERSION = '+JSON.stringify(nativeVersion)+'; }\n');
+await writeFile(dir+'/OtaBuild.java','package ir.speedbox.accounting;\nfinal class OtaBuild { static final String NATIVE_VERSION = '+JSON.stringify(nativeVersion)+'; }\n');
 source=await readFile(activity,'utf8');
 if(!source.includes('registerPlugin(MoneyboxOta.class)')){
  const marker='super.onCreate(savedInstanceState);';if(!source.includes(marker))throw Error('Unsupported MainActivity OTA template');

@@ -13,9 +13,7 @@
     "android": "node scripts/remove-legacy-android-security.mjs && node scripts/install-android-sms.mjs && cap sync android",
     "cloud": "wrangler",
     "test:e2e": "playwright test",
-    "ota:setup": "node scripts/ota-setup.mjs",
-    "deploy": "npm test && npm run build && node scripts/ota-release.mjs --required && wrangler deploy",
-    "ota:setup:github": "node scripts/ota-setup-github.mjs"
+    "deploy": "npm test && npm run build && wrangler deploy"
   },
   "dependencies": {
     "react": "19.1.1",

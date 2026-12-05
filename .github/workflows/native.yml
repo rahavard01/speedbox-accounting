@@ -13,7 +13,6 @@ on:
       - 'scripts/install-android-sms.mjs'
       - 'scripts/build-ui.mjs'
       - 'scripts/ota-*.mjs'
-      - 'native/ota-public-key.txt'
       - 'native/android/**'
       - 'src/bank-sms.mjs'
       - 'public/icon.svg'

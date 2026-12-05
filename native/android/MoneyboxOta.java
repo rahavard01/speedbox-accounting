@@ -12,10 +12,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.*;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
-import java.security.PublicKey;
-import java.security.Signature;
-import java.security.spec.X509EncodedKeySpec;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -27,13 +24,12 @@ import org.json.JSONObject;
 @CapacitorPlugin(name="MoneyboxOta")
 public final class MoneyboxOta extends Plugin {
  private static final String URL_STRING="https://speedbox-accounting.fc25.workers.dev/ota/release.json";
- private static final int ABI=1,MAX_WIRE=24*1024*1024,MAX_PLAIN=48*1024*1024;
+ private static final int ABI=2,MAX_WIRE=24*1024*1024,MAX_PLAIN=48*1024*1024;
  private static final AtomicBoolean checking=new AtomicBoolean(false);
  private static volatile JSONObject base,active,pending;
  private static volatile String status="unconfigured",webPath=null;
  private static File root;
  private static boolean prepared=false;private static volatile boolean trial=false;
- private static PublicKey key;
  private static byte[] read(InputStream input,int limit)throws IOException{
   try(InputStream in=input;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1){if(out.size()+n>limit)throw new IOException("size");out.write(b,0,n);}return out.toByteArray();}
  }
@@ -42,7 +38,10 @@ public final class MoneyboxOta extends Plugin {
  private static JSONObject decode(byte[] wire)throws Exception{
   if(wire.length>MAX_WIRE)throw new IOException("size");
   JSONObject e=json(wire);byte[] payload=Base64.decode(e.getString("payload"),Base64.DEFAULT);
-  Signature sig=Signature.getInstance("SHA256withRSA");sig.initVerify(key);sig.update(payload);if(!sig.verify(Base64.decode(e.getString("signature"),Base64.DEFAULT)))throw new SecurityException("signature");
+  // Integrity only: the fixed HTTPS endpoint is the trust boundary.
+  byte[] digest=MessageDigest.getInstance("SHA-256").digest(payload);
+  StringBuilder hex=new StringBuilder(64);for(byte b:digest)hex.append(Character.forDigit((b>>>4)&15,16)).append(Character.forDigit(b&15,16));
+  if(!hex.toString().equals(e.getString("sha256")))throw new IOException("checksum");
   JSONObject p=json(read(new GZIPInputStream(new ByteArrayInputStream(payload)),MAX_PLAIN));JSONObject files=p.getJSONObject("files");if(p.getLong("sequence")<=0||p.getLong("sourceEpoch")<=0||files.length()<2||files.length()>4000||!files.has("index.html")||!files.has("ui-build.json"))throw new IOException("metadata");
   long size=0;for(Iterator<String> it=files.keys();it.hasNext();){String name=it.next();if(!validPath(name))throw new SecurityException("path");size+=Base64.decode(files.getString(name),Base64.DEFAULT).length;if(size>MAX_PLAIN)throw new IOException("size");}
   JSONObject m=json(Base64.decode(files.getString("ui-build.json"),Base64.DEFAULT));
@@ -80,9 +79,8 @@ public final class MoneyboxOta extends Plugin {
   c.getSharedPreferences("CapWebViewSettings",Context.MODE_PRIVATE).edit().remove("serverBasePath").commit();
   try{
    base=json(read(c.getAssets().open("public/ui-build.json"),65536));active=base;
-   key=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(Base64.decode(OtaTrust.KEY,Base64.DEFAULT)));
    if(base.optInt("abi")!=ABI)return null;
-   root=new File(c.getNoBackupFilesDir(),"moneybox-ota-v1");mkdir(root);status="current";
+   root=new File(c.getNoBackupFilesDir(),"moneybox-ota-v2");mkdir(root);status="current";
    if(file("trial").exists()){delete(file("pending.json"));delete(file("trial"));}
    JSONObject good=load("good.json"),candidate=load("pending.json");
    if(candidate!=null&&(good==null||candidate.optLong("sequence")>good.optLong("sequence"))){
@@ -90,9 +88,9 @@ public final class MoneyboxOta extends Plugin {
    }
    if(good!=null){webPath=extract(c,good);active=meta(good);}
    cleanup(webPath);return webPath;
-  }catch(Exception e){status=key==null?"unconfigured":"rejected";webPath=null;active=base;trial=false;return null;}
+  }catch(Exception e){status="rejected";webPath=null;active=base;trial=false;return null;}
  }
- private static JSObject info(){JSObject r=new JSObject();r.put("state",checking.get()?"checking":status);r.put("nativeVersion",OtaTrust.NATIVE_VERSION);if(active!=null){r.put("version",active.optString("version"));r.put("build",active.optString("build"));}if(pending!=null)r.put("pending",pending.optString("build"));return r;}
+ private static JSObject info(){JSObject r=new JSObject();r.put("state",checking.get()?"checking":status);r.put("nativeVersion",OtaBuild.NATIVE_VERSION);if(active!=null){r.put("version",active.optString("version"));r.put("build",active.optString("build"));}if(pending!=null)r.put("pending",pending.optString("build"));return r;}
  @PluginMethod public void healthy(PluginCall call){
   synchronized(MoneyboxOta.class){try{
    if(active==null||!active.getString("build").equals(call.getString("build"))){call.reject("OTA build mismatch");return;}
@@ -106,7 +104,7 @@ public final class MoneyboxOta extends Plugin {
   try{if(c.getResponseCode()!=200)throw new IOException("download");return read(c.getInputStream(),MAX_WIRE);}finally{c.disconnect();}
  }
  @PluginMethod public void check(PluginCall call){
-  if(key==null||root==null||trial||!checking.compareAndSet(false,true)){call.resolve(info());return;}
+  if(root==null||trial||!checking.compareAndSet(false,true)){call.resolve(info());return;}
   new Thread(()->{
    try{
     byte[] wire;try{wire=download();}catch(Exception e){status=pending==null?"offline":"ready";return;}

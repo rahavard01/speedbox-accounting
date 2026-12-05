@@ -1,32 +1,30 @@
 use std::{borrow::Cow,collections::HashMap,fs::{self,File,OpenOptions},io::{Read,Write},path::{Path,PathBuf},sync::{Arc,Mutex},time::Duration};
 use base64::{engine::general_purpose::STANDARD as B64,Engine};
 use flate2::read::GzDecoder;
-use rsa::{RsaPublicKey,pkcs8::DecodePublicKey,pkcs1v15::{VerifyingKey,Signature},signature::Verifier,sha2::Sha256};
+use sha2::{Digest,Sha256};
 use serde::Deserialize;
 use serde_json::{json,Value};
 use tauri::{Assets,Context,State,Wry,utils::assets::{AssetKey,AssetsIter,CspHash}};
 
-const TRUST:&str=include_str!("../../native/ota-public-key.txt");
 const URL:&str="https://speedbox-accounting.fc25.workers.dev/ota/release.json";
 const MAX_WIRE:usize=24*1024*1024;
 const MAX_PLAIN:usize=48*1024*1024;
-const ABI:u32=1;
+const ABI:u32=2;
 #[derive(Clone,Deserialize,PartialEq,Eq)]
 struct Meta{abi:u32,sequence:u64,#[serde(rename="sourceEpoch")] source_epoch:u64,version:String,build:String,ocr:String,#[serde(rename="nativeFingerprint")] native_fingerprint:String}
 #[derive(Deserialize)]
-struct Wire{payload:String,signature:String}
+struct Wire{payload:String,sha256:String}
 #[derive(Deserialize)]
 struct Package{#[serde(flatten)] meta:Meta,files:HashMap<String,String>}
 struct Bundle{meta:Meta,files:HashMap<String,Vec<u8>>}
 type Result<T>=std::result::Result<T,Box<dyn std::error::Error+Send+Sync>>;
-fn key()->Result<RsaPublicKey>{Ok(RsaPublicKey::from_public_key_der(&B64.decode(TRUST.trim())?)?)}
 fn bounded(mut r:impl Read,limit:usize)->Result<Vec<u8>>{let mut b=Vec::new();r.by_ref().take(limit as u64+1).read_to_end(&mut b)?;if b.len()>limit{return Err("oversize".into())}Ok(b)}
 fn valid_path(p:&str)->bool{!p.is_empty()&&p.len()<=240&&p.bytes().all(|c|c.is_ascii_alphanumeric()||b"._/-".contains(&c))&&p.split('/').all(|c|!c.is_empty()&&c!="."&&c!="..")&&!p.starts_with("ocr/")&&!p.starts_with("ota/")&&p!="sw.js"&&p!="_headers"}
 fn decode(wire:&[u8])->Result<Bundle>{
  if wire.len()>MAX_WIRE{return Err("oversize".into())}
  let e:Wire=serde_json::from_slice(wire)?;let payload=B64.decode(e.payload)?;
- let sig=Signature::try_from(B64.decode(e.signature)?.as_slice())?;
- VerifyingKey::<Sha256>::new(key()?).verify(&payload,&sig)?;
+ // Integrity only: authenticity is provided by the fixed HTTPS origin, not by this digest.
+ if format!("{:x}",Sha256::digest(&payload))!=e.sha256{return Err("checksum".into())}
  let plain=bounded(GzDecoder::new(payload.as_slice()),MAX_PLAIN)?;
  let p:Package=serde_json::from_slice(&plain)?;
  if p.meta.sequence==0||p.meta.source_epoch==0||p.files.len()<2||p.files.len()>4000{return Err("metadata".into())}
@@ -58,8 +56,8 @@ fn info(i:&Inner)->Value{json!({"state":i.status,"version":i.active.version,"bui
 pub fn prepare(context:&mut Context<Wry>)->OtaState{
  let baseline=context.assets().get(&AssetKey::from("ui-build.json")).and_then(|b|serde_json::from_slice::<Meta>(&b).ok()).unwrap_or(Meta{abi:0,sequence:0,source_epoch:0,version:env!("CARGO_PKG_VERSION").into(),build:"dev".into(),ocr:String::new(),native_fingerprint:String::new()});
  let mut i=Inner{dir:None,base:baseline.clone(),active:baseline,trial:false,pending:None,status:"unconfigured".into(),_lock:None};
- if key().is_err()||i.base.abi!=ABI{return Arc::new(Mutex::new(i))}
- let dir=match std::env::var_os("LOCALAPPDATA"){Some(p)=>PathBuf::from(p).join("ir.speedbox.accounting").join("ota-v1"),None=>return Arc::new(Mutex::new(i))};
+ if i.base.abi!=ABI{return Arc::new(Mutex::new(i))}
+ let dir=match std::env::var_os("LOCALAPPDATA"){Some(p)=>PathBuf::from(p).join("ir.speedbox.accounting").join("ota-v2"),None=>return Arc::new(Mutex::new(i))};
  if fs::create_dir_all(&dir).is_err(){return Arc::new(Mutex::new(i))}
  let lock=match OpenOptions::new().create(true).read(true).write(true).open(dir.join("lock")){Ok(f)=>f,Err(_)=>return Arc::new(Mutex::new(i))};
  if fs2::FileExt::try_lock_exclusive(&lock).is_err(){return Arc::new(Mutex::new(i))}

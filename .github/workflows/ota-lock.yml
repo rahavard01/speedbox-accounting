@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'native/ota-public-key.txt'
+      - '.github/workflows/ota-lock.yml'
 permissions:
   contents: write
 concurrency:

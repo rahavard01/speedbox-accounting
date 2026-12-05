@@ -73,7 +73,5 @@ The iOS setup guide distinguishes iOS 27's automation trigger inside the shortcu
 
 On iOS Safari 18.4+ (including iOS 27), the pending SMS screen offers a read-only directory picker (`webkitdirectory`) and retains a multi-file fallback. Imports are local, ignore non-SMS filenames in selected folders, validate the three-line file format, skip invalid files rather than failing the entire batch, and report new, duplicate and skipped counts. Limit 20,000 selected files, 3,000 pending iOS candidates, 100,000 retained local fingerprints per profile; no silent fingerprint eviction. Previously evicted fingerprints from earlier versions cannot be recovered. The picker does not grant persistent access or deletion rights. Real iPhone directory picker still requires device testing. No financial payload in URL and no server transfer.
 
-### Signed live UI releases
-See [docs/OTA.md](docs/OTA.md) before building the first OTA-capable installers. A public release key and dependency lockfile must be committed before those installers are built; the private key remains on the release owner's computer. Do not distribute unsigned test installers as production builds.
-
-To configure the signing key in GitHub Actions Secrets and commit the public key/lock in one operation, authenticate GitHub CLI and run `npm run ota:setup:github` from main. See [OTA documentation](docs/OTA.md).
+### Live UI updates
+Every normal build produces the OTA package automatically. The Windows and Android clients keep the local origin and receive compatible updates from the fixed Cloudflare HTTPS URL; iOS retains its PWA update path. No OTA signing keys or setup scripts are needed. See [docs/OTA.md](docs/OTA.md). Protect the Cloudflare deployment account and GitHub main branch: the release digest detects corruption, not malicious replacements.
