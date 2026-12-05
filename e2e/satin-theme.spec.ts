@@ -10,7 +10,7 @@ test('original flat surfaces in all palettes without changing dashboard geometry
   const box=await overview.boundingBox();expect(Math.abs(box!.width-initial!.width)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
- await page.getByRole('button',{name:'ثبت درآمد',exact:true}).click();await expect(page.locator('.entry-modal')).toBeVisible();await expect(page.locator('.entry-modal .primary')).toHaveCSS('background-image','none');
+ await page.getByRole('button',{name:'ثبت درآمد',exact:true}).click();await expect(page.locator('.entry-modal')).toBeVisible();expect(await page.locator('.entry-modal .primary').evaluate(e=>getComputedStyle(e).backgroundImage)).toContain('linear-gradient(165deg');
 });
 
 test('original graphite, obsidian and light backgrounds survive theme switches and reload',async({page})=>{

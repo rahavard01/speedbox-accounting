@@ -15,9 +15,10 @@ on:
       - 'scripts/ota-*.mjs'
       - 'native/ota-public-key.txt'
       - 'native/android/**'
-      - 'src/**'
-      - 'public/**'
-      - 'index.html'
+      - 'src/bank-sms.mjs'
+      - 'public/icon.svg'
+      - 'public/moneybox-mark-024.svg'
+      - 'public/moneybox-signin.svg'
       - 'package.json'
 permissions:
   contents: read
@@ -35,6 +36,8 @@ jobs:
       - run: npm test
       - run: npm run icons
       - run: npx tauri icon public/icon-512.png
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: npm run tauri -- build --bundles nsis
       - uses: actions/upload-artifact@v4
         with:

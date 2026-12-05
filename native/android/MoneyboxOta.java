@@ -32,7 +32,7 @@ public final class MoneyboxOta extends Plugin {
  private static volatile JSONObject base,active,pending;
  private static volatile String status="unconfigured",webPath=null;
  private static File root;
- private static boolean prepared=false,trial=false;
+ private static boolean prepared=false;private static volatile boolean trial=false;
  private static PublicKey key;
  private static byte[] read(InputStream input,int limit)throws IOException{
   try(InputStream in=input;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1){if(out.size()+n>limit)throw new IOException("size");out.write(b,0,n);}return out.toByteArray();}
@@ -46,10 +46,10 @@ public final class MoneyboxOta extends Plugin {
   JSONObject p=json(read(new GZIPInputStream(new ByteArrayInputStream(payload)),MAX_PLAIN));JSONObject files=p.getJSONObject("files");if(p.getLong("sequence")<=0||p.getLong("sourceEpoch")<=0||files.length()<2||files.length()>4000||!files.has("index.html")||!files.has("ui-build.json"))throw new IOException("metadata");
   long size=0;for(Iterator<String> it=files.keys();it.hasNext();){String name=it.next();if(!validPath(name))throw new SecurityException("path");size+=Base64.decode(files.getString(name),Base64.DEFAULT).length;if(size>MAX_PLAIN)throw new IOException("size");}
   JSONObject m=json(Base64.decode(files.getString("ui-build.json"),Base64.DEFAULT));
-  for(String name:new String[]{"abi","sequence","sourceEpoch","version","build","ocr"})if(!p.get(name).toString().equals(m.get(name).toString()))throw new IOException("metadata mismatch");
+  for(String name:new String[]{"abi","sequence","sourceEpoch","version","build","ocr","nativeFingerprint"})if(!p.get(name).toString().equals(m.get(name).toString()))throw new IOException("metadata mismatch");
   return p;
  }
- private static boolean compatible(JSONObject m){return base!=null&&base.optInt("abi")==ABI&&m.optInt("abi")==ABI&&m.optString("ocr").equals(base.optString("ocr"))&&m.optLong("sourceEpoch")>=base.optLong("sourceEpoch")&&m.optLong("sequence")>base.optLong("sequence");}
+ private static boolean compatible(JSONObject m){return base!=null&&base.optInt("abi")==ABI&&m.optInt("abi")==ABI&&m.optString("ocr").equals(base.optString("ocr"))&&m.optString("nativeFingerprint").equals(base.optString("nativeFingerprint"))&&m.optLong("sourceEpoch")>=base.optLong("sourceEpoch")&&m.optLong("sequence")>base.optLong("sequence");}
  private static File file(String name){return new File(root,name);}
  private static JSONObject load(String name){try{JSONObject p=decode(read(new FileInputStream(file(name)),MAX_WIRE));return compatible(p)?p:null;}catch(Exception e){return null;}}
  private static void write(File dest,byte[] bytes)throws IOException{
@@ -71,7 +71,7 @@ public final class MoneyboxOta extends Plugin {
   for(Iterator<String> it=files.keys();it.hasNext();){String name=it.next();File dst=new File(target,name);mkdir(dst.getParentFile());try(FileOutputStream out=new FileOutputStream(dst)){out.write(Base64.decode(files.getString(name),Base64.DEFAULT));}}
   copyAssets(context.getAssets(),"public/ocr",new File(target,"ocr"));write(complete,new byte[]{1});return target.getAbsolutePath();
  }
- private static JSONObject meta(JSONObject p)throws Exception{JSONObject m=new JSONObject();for(String n:new String[]{"abi","sequence","sourceEpoch","version","build","ocr"})m.put(n,p.get(n));return m;}
+ private static JSONObject meta(JSONObject p)throws Exception{JSONObject m=new JSONObject();for(String n:new String[]{"abi","sequence","sourceEpoch","version","build","ocr","nativeFingerprint"})m.put(n,p.get(n));return m;}
  private static void cleanup(String keep){File[] files=root.listFiles();if(files!=null)for(File f:files)if(f.isDirectory()&&f.getName().startsWith("web-")&&!f.getAbsolutePath().equals(keep))delete(f);}
  /** Called before BridgeActivity.onCreate; uses a verified local directory only. */
  public static synchronized String prepare(Context c){
@@ -92,7 +92,7 @@ public final class MoneyboxOta extends Plugin {
    cleanup(webPath);return webPath;
   }catch(Exception e){status=key==null?"unconfigured":"rejected";webPath=null;active=base;trial=false;return null;}
  }
- private static JSObject info(){JSObject r=new JSObject();r.put("state",checking.get()?"checking":status);r.put("nativeVersion","0.4.0");if(active!=null){r.put("version",active.optString("version"));r.put("build",active.optString("build"));}if(pending!=null)r.put("pending",pending.optString("build"));return r;}
+ private static JSObject info(){JSObject r=new JSObject();r.put("state",checking.get()?"checking":status);r.put("nativeVersion",OtaTrust.NATIVE_VERSION);if(active!=null){r.put("version",active.optString("version"));r.put("build",active.optString("build"));}if(pending!=null)r.put("pending",pending.optString("build"));return r;}
  @PluginMethod public void healthy(PluginCall call){
   synchronized(MoneyboxOta.class){try{
    if(active==null||!active.getString("build").equals(call.getString("build"))){call.reject("OTA build mismatch");return;}
@@ -111,7 +111,7 @@ public final class MoneyboxOta extends Plugin {
    try{
     byte[] wire;try{wire=download();}catch(Exception e){status=pending==null?"offline":"ready";return;}
     JSONObject p;try{p=decode(wire);}catch(Exception e){status=pending==null?"rejected":"ready";return;}
-    if(p.optInt("abi")!=ABI||!p.optString("ocr").equals(base.optString("ocr"))||p.optLong("sourceEpoch")<active.optLong("sourceEpoch")){status=pending==null?"incompatible":"ready";return;}
+    if(p.optInt("abi")!=ABI||!p.optString("ocr").equals(base.optString("ocr"))||!p.optString("nativeFingerprint").equals(base.optString("nativeFingerprint"))||p.optLong("sourceEpoch")<active.optLong("sourceEpoch")){status=pending==null?"incompatible":"ready";return;}
     long seen=0;try{seen=Long.parseLong(new String(read(new FileInputStream(file("seen")),100),StandardCharsets.UTF_8));}catch(Exception ignored){}
     if(p.optLong("sequence")<=Math.max(seen,Math.max(base.optLong("sequence"),active.optLong("sequence")))){status=pending==null?"current":"ready";return;}
     write(file("seen"),Long.toString(p.getLong("sequence")).getBytes(StandardCharsets.UTF_8));write(file("pending.json"),wire);pending=meta(p);status="ready";

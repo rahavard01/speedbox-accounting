@@ -10,16 +10,16 @@ export function DashboardAmount({value,hero=false,className=''}:{value:string;he
   let active=true;
   const fit=()=>{
    if(!active)return;
-   const width=slot.clientWidth;
+   const width=Math.floor(slot.getBoundingClientRect().width)-2;
    if(width<=0)return;
    content.style.fontSize='';
-   const natural=content.getBoundingClientRect().width;
+   const natural=Math.max(content.scrollWidth,content.getBoundingClientRect().width);
    if(natural>width){
     const base=parseFloat(getComputedStyle(slot).fontSize);
     content.style.fontSize=Math.max(1,Math.floor(base*(width-1)/natural*10)/10)+'px';
     // Guard against rounding and font-specific shaping at fractional sizes.
-    if(content.getBoundingClientRect().width>width){
-     content.style.fontSize=Math.max(1,Math.floor(parseFloat(content.style.fontSize)*(width-1)/content.getBoundingClientRect().width*10)/10)+'px';
+    if(Math.max(content.scrollWidth,content.getBoundingClientRect().width)>width){
+     content.style.fontSize=Math.max(1,Math.floor(parseFloat(content.style.fontSize)*(width-1)/Math.max(content.scrollWidth,content.getBoundingClientRect().width)*10)/10)+'px';
     }
    }
   };

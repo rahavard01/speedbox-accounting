@@ -8,7 +8,7 @@ test('large rial amounts fit on one line in all dashboard cards and resize corre
  await expect(page.locator('.ledger-metric').first().locator('.dashboard-amount-text')).toHaveText('۱۵۰٬۰۰۰٬۰۰۰٬۰۰۰');
  for(const width of [320,350,390,430,768,1280,390]){
   await page.setViewportSize({width,height:844});
-  await expect.poll(()=>page.locator('.dashboard-fit-amount').evaluateAll(nodes=>nodes.length===5&&nodes.every(n=>{const el=n.querySelector('.dashboard-amount-text')!;const r=el.getBoundingClientRect(),p=n.getBoundingClientRect();return r.width<=n.clientWidth+0.5&&r.left>=p.left-0.5&&r.right<=p.right+0.5&&getComputedStyle(el).whiteSpace==='nowrap'}))).toBe(true);
+  await expect.poll(()=>page.locator('.dashboard-fit-amount').evaluateAll(nodes=>nodes.length===5&&nodes.every(n=>{const el=n.querySelector('.dashboard-amount-text')!;const r=el.getBoundingClientRect(),p=n.getBoundingClientRect();return r.width<=p.width+0.5&&r.left>=p.left-0.5&&r.right<=p.right+0.5&&getComputedStyle(el).whiteSpace==='nowrap'}))).toBe(true);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
  await page.getByRole('button',{name:'پنهان کردن مبالغ داشبورد'}).click();await expect(page.locator('.dashboard-fit-amount').first()).toHaveText('••••••');

@@ -12,7 +12,7 @@ const MAX_WIRE:usize=24*1024*1024;
 const MAX_PLAIN:usize=48*1024*1024;
 const ABI:u32=1;
 #[derive(Clone,Deserialize,PartialEq,Eq)]
-struct Meta{abi:u32,sequence:u64,#[serde(rename="sourceEpoch")] source_epoch:u64,version:String,build:String,ocr:String}
+struct Meta{abi:u32,sequence:u64,#[serde(rename="sourceEpoch")] source_epoch:u64,version:String,build:String,ocr:String,#[serde(rename="nativeFingerprint")] native_fingerprint:String}
 #[derive(Deserialize)]
 struct Wire{payload:String,signature:String}
 #[derive(Deserialize)]
@@ -37,7 +37,7 @@ fn decode(wire:&[u8])->Result<Bundle>{
  if m!=p.meta{return Err("metadata mismatch".into())}
  Ok(Bundle{meta:p.meta,files})
 }
-fn compatible(m:&Meta,base:&Meta)->bool{m.abi==ABI&&base.abi==ABI&&m.ocr==base.ocr&&m.source_epoch>=base.source_epoch&&m.sequence>base.sequence}
+fn compatible(m:&Meta,base:&Meta)->bool{m.abi==ABI&&base.abi==ABI&&m.ocr==base.ocr&&m.native_fingerprint==base.native_fingerprint&&m.source_epoch>=base.source_epoch&&m.sequence>base.sequence}
 fn write_atomic(path:&Path,data:&[u8])->Result<()>{let tmp=path.with_extension("tmp");let mut f=File::create(&tmp)?;f.write_all(data)?;f.sync_all()?;drop(f);fs::rename(tmp,path)?;Ok(())}
 fn read_bundle(path:&Path,base:&Meta)->Option<Bundle>{let data=bounded(File::open(path).ok()?,MAX_WIRE).ok()?;let b=decode(&data).ok()?;compatible(&b.meta,base).then_some(b)}
 struct Empty;
@@ -56,7 +56,7 @@ pub(crate) struct Inner{dir:Option<PathBuf>,base:Meta,active:Meta,trial:bool,pen
 pub(crate) type OtaState=Arc<Mutex<Inner>>;
 fn info(i:&Inner)->Value{json!({"state":i.status,"version":i.active.version,"build":i.active.build,"pending":i.pending.as_ref().map(|m|&m.build),"nativeVersion":env!("CARGO_PKG_VERSION")})}
 pub fn prepare(context:&mut Context<Wry>)->OtaState{
- let baseline=context.assets().get(&AssetKey::from("ui-build.json")).and_then(|b|serde_json::from_slice::<Meta>(&b).ok()).unwrap_or(Meta{abi:0,sequence:0,source_epoch:0,version:env!("CARGO_PKG_VERSION").into(),build:"dev".into(),ocr:String::new()});
+ let baseline=context.assets().get(&AssetKey::from("ui-build.json")).and_then(|b|serde_json::from_slice::<Meta>(&b).ok()).unwrap_or(Meta{abi:0,sequence:0,source_epoch:0,version:env!("CARGO_PKG_VERSION").into(),build:"dev".into(),ocr:String::new(),native_fingerprint:String::new()});
  let mut i=Inner{dir:None,base:baseline.clone(),active:baseline,trial:false,pending:None,status:"unconfigured".into(),_lock:None};
  if key().is_err()||i.base.abi!=ABI{return Arc::new(Mutex::new(i))}
  let dir=match std::env::var_os("LOCALAPPDATA"){Some(p)=>PathBuf::from(p).join("ir.speedbox.accounting").join("ota-v1"),None=>return Arc::new(Mutex::new(i))};
@@ -78,7 +78,7 @@ pub fn prepare(context:&mut Context<Wry>)->OtaState{
 #[tauri::command]
 pub fn ota_healthy(build:String,state:State<'_,OtaState>)->std::result::Result<(),String>{
  let mut i=state.lock().map_err(|_|"OTA lock".to_string())?;
- if i.active.build!=build{return Err("OTA build mismatch".into())}
+ if i.base.abi==0{return Ok(())}if i.active.build!=build{return Err("OTA build mismatch".into())}
  if i.trial{
   let dir=i.dir.clone().ok_or("OTA path")?;
   fs::rename(dir.join("pending.json"),dir.join("good.json")).map_err(|e|e.to_string())?;
@@ -95,7 +95,7 @@ fn check(i:&mut Inner)->Value{
  let result=(||->Result<()>{
   let wire=match download(){Ok(w)=>w,Err(_)=>{i.status=if i.pending.is_some(){"ready"}else{"offline"}.into();return Ok(())}};
   let b=match decode(&wire){Ok(b)=>b,Err(_)=>{i.status=if i.pending.is_some(){"ready"}else{"rejected"}.into();return Ok(())}};
-  if b.meta.abi!=ABI||b.meta.ocr!=i.base.ocr||b.meta.source_epoch<i.active.source_epoch{i.status=if i.pending.is_some(){"ready"}else{"incompatible"}.into();return Ok(())}
+  if b.meta.abi!=ABI||b.meta.ocr!=i.base.ocr||b.meta.native_fingerprint!=i.base.native_fingerprint||b.meta.source_epoch<i.active.source_epoch{i.status=if i.pending.is_some(){"ready"}else{"incompatible"}.into();return Ok(())}
   let seen=fs::read_to_string(dir.join("seen")).ok().and_then(|s|s.parse::<u64>().ok()).unwrap_or(0);
   if b.meta.sequence<=i.active.sequence.max(i.base.sequence).max(seen){i.status=if i.pending.is_some(){"ready"}else{"current"}.into();return Ok(())}
   write_atomic(&dir.join("seen"),b.meta.sequence.to_string().as_bytes())?;

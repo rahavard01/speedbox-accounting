@@ -229,7 +229,7 @@ function Gate(){
  if(document.visibilityState==='hidden')hide();
  return()=>{clear();window.clearInterval(heartbeat);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pagehide);window.removeEventListener('pageshow',visibility)}
  },[opened,name]);
- useEffect(()=>{if(ready)startOta()},[ready]);
+ useEffect(()=>{if(ready&&!error)startOta()},[ready,error]);
  if(!ready)return <div className="signin-screen startup-screen"><div className="startup-brand" role="status" aria-live="polite"><img src="/moneybox-mark-024.svg" width="76" height="76" alt="MONEYBOX"/><b className="startup-wordmark">MONEYBOX</b><div className="startup-status"><span>در حال ورود</span><span aria-hidden="true" className="startup-dots"><i/><i/><i/></span></div></div></div>;
  if(opened)return <App key={unit} unit={unit} initialPage={unitChanged?'settings':'dashboard'} onUnit={next=>{writeCurrencyUnit(next);setUnitChanged(true);setUnit(next)}} onLock={()=>void lockApp()}/>;
  if(backupView||forgotHelp)return <div className="signin-screen signin-task-screen"><section className="signin-task" aria-label={backupView?'بازیابی از فایل پشتیبان':'بازیابی رمز عبور'}><h2>{backupView?'بازیابی از فایل پشتیبان':'بازیابی رمز عبور'}</h2>
@@ -251,4 +251,4 @@ function Gate(){
  </form></section></div><div className="signin-footer" dir="ltr">MONEYBOX <span>·</span> 0.4.0</div></div>
 }
 createRoot(document.getElementById('root')!).render(<Gate/>);
-if(import.meta.env.PROD&&'serviceWorker' in navigator&&!('__TAURI_INTERNALS__' in window)&&!(window as any).Capacitor?.isNativePlatform?.())navigator.serviceWorker.register('/sw.js').catch(console.error);
+if(import.meta.env.PROD&&'serviceWorker' in navigator&&!('__TAURI_INTERNALS__' in window)&&!(window as any).Capacitor?.isNativePlatform?.())navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{void reg.update().catch(()=>{});let last=Date.now();const check=()=>{if(document.visibilityState==='visible'&&Date.now()-last>=30*60*1000){last=Date.now();void reg.update().catch(()=>{})}};window.addEventListener('online',check);window.addEventListener('focus',check);setInterval(check,60*1000)}).catch(console.error);
