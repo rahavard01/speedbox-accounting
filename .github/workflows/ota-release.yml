@@ -1,21 +1,24 @@
 name: Build MONEYBOX UI release
 on:
   workflow_dispatch:
-    inputs:
-      deploy:
-        description: 'Deploy UI release to the existing Cloudflare Worker'
-        type: boolean
-        default: false
 permissions:
   contents: read
-concurrency:
-  group: moneybox-ota-release
-  cancel-in-progress: false
+env:
+  MONEYBOX_TOOLS: 'H:\actions-runner\_work\_moneybox-tools'
+  CARGO_HOME: 'H:\actions-runner\_work\_moneybox-tools\cargo'
+  RUSTUP_HOME: 'H:\actions-runner\_work\_moneybox-tools\rustup'
+  GRADLE_USER_HOME: 'H:\actions-runner\_work\_moneybox-tools\gradle'
+  ANDROID_USER_HOME: 'H:\actions-runner\_work\_moneybox-tools\android-user'
+  PLAYWRIGHT_BROWSERS_PATH: 'H:\actions-runner\_work\_moneybox-tools\playwright'
+  npm_config_cache: 'H:\actions-runner\_work\_moneybox-tools\npm-cache'
+defaults:
+  run:
+    shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; . '{0}'; if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }"
 jobs:
   build:
+    runs-on: [self-hosted, Windows, X64, moneybox]
+    timeout-minutes: 90
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,28 +27,19 @@ jobs:
         with:
           node-version: '22'
       - if: hashFiles('package-lock.json') != ''
-        run: npm ci --no-audit --no-fund
+        run: npm.cmd ci --no-audit --no-fund
       - if: hashFiles('package-lock.json') == ''
-        run: npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
-      - name: Browser regression tests
-        run: |
-          npx playwright install --with-deps chromium webkit
-          npm run test:e2e
-      - run: test -s dist/ota/release.json
+        run: npm.cmd install --no-audit --no-fund
+      - run: npm.cmd test
+      - run: npm.cmd run build
+      - run: npx.cmd playwright install chromium webkit
+      - run: npm.cmd run test:e2e
+      - run: |
+          if (-not (Test-Path 'dist/ota/release.json')) { throw 'Missing OTA package' }
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: MONEYBOX-UI
           path: dist/
           if-no-files-found: error
           retention-days: 7
-      - name: Deploy UI release to Cloudflare
-        if: inputs.deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Configure Cloudflare deployment secrets"; exit 1; }
-          test -s dist/ota/release.json
-          npx wrangler deploy

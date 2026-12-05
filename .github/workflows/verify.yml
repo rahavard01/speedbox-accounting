@@ -1,29 +1,44 @@
 name: Test and build
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  pull_request:
 permissions:
   contents: read
+env:
+  MONEYBOX_TOOLS: 'H:\actions-runner\_work\_moneybox-tools'
+  CARGO_HOME: 'H:\actions-runner\_work\_moneybox-tools\cargo'
+  RUSTUP_HOME: 'H:\actions-runner\_work\_moneybox-tools\rustup'
+  GRADLE_USER_HOME: 'H:\actions-runner\_work\_moneybox-tools\gradle'
+  ANDROID_USER_HOME: 'H:\actions-runner\_work\_moneybox-tools\android-user'
+  PLAYWRIGHT_BROWSERS_PATH: 'H:\actions-runner\_work\_moneybox-tools\playwright'
+  npm_config_cache: 'H:\actions-runner\_work\_moneybox-tools\npm-cache'
+defaults:
+  run:
+    shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; . '{0}'; if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }"
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: [self-hosted, Windows, X64, moneybox]
+    timeout-minutes: 90
+    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - if: hashFiles('package-lock.json') != ''
-        run: npm ci --no-audit --no-fund
+        run: npm.cmd ci --no-audit --no-fund
       - if: hashFiles('package-lock.json') == ''
-        run: npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e
+        run: npm.cmd install --no-audit --no-fund
+      - run: npm.cmd test
+      - run: npm.cmd run build
+      - run: npx.cmd playwright install chromium webkit
+      - run: npm.cmd run test:e2e
       - name: Upload browser test report on failure
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: browser-test-results
@@ -31,6 +46,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: moneybox-web-preview
           path: dist/
