@@ -681,12 +681,11 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .ota-panel .update-copy p{margin:0;line-height:1.6}
 .app .ota-panel .update-refresh{flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0;display:grid;place-items:center}
 @media(min-width:721px){
- .app.native-windows .workspace-header{flex-wrap:wrap;gap:12px}
- .app.native-windows .workspace-header .heading{gap:16px;min-width:0;flex-wrap:wrap}
- .app.native-windows .windows-post{min-height:38px;padding:7px 14px;font-size:13px;border-radius:8px;flex-shrink:0}
- .app.native-windows .header-actions{gap:16px}
- .app.native-windows .header-date{display:inline-block;font-size:15px;font-weight:650;color:var(--text);margin:0;font-variant-numeric:tabular-nums}
- .app.native-windows .header-brand{border-inline-start:1px solid var(--line);padding-inline-start:14px}
+ .app .workspace-header{flex-wrap:wrap;gap:12px}
+ .app .workspace-header .heading{gap:16px;min-width:0;flex-wrap:wrap}
+ .app .windows-post{min-height:38px;padding:7px 14px;font-size:13px;border-radius:8px;flex-shrink:0}
+ .app .header-actions{gap:16px}
+ .app .header-brand{border-inline-start:1px solid var(--line);padding-inline-start:14px}
 }
 @media(prefers-reduced-motion:reduce){.app .dashboard-section-switch>span{transition:none}}
 
@@ -699,3 +698,10 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .backup-toggle input[type=checkbox]:checked{background:#34c759}
 .app .backup-toggle input[type=checkbox]:checked:before{transform:translateX(20px)}
 @media(prefers-reduced-motion:reduce){.app .backup-toggle input[type=checkbox]:before{transition:none}}
+
+/* Keep the specialized account tree and bank search; match their trigger styling. */
+.app .account-select-trigger,.app .bank-picker,.app .icon-picker-trigger{border-radius:12px;border-color:color-mix(in srgb,var(--line) 80%,var(--muted));background-color:var(--surface)}
+.app .account-select-trigger[aria-expanded=true],.app .bank-picker[aria-expanded=true]{border-color:var(--accent)}
+.app .account-select-trigger[aria-expanded=true]>svg:last-child,.app .bank-picker[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+.app .bank-picker-list{border-radius:12px;margin-top:4px;box-shadow:0 8px 24px #0003}
+.app .bank-picker-list button{min-height:48px;font-size:13px}

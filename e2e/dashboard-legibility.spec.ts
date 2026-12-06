@@ -33,7 +33,7 @@ test('dashboard remembers the selected period and only stores an applied custom 
  await page.setViewportSize({width:390,height:844});await page.goto('/');
  await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('dashboard-period');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  const period=page.getByLabel('بازه وضعیت مالی');
- await period.selectOption('today');await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-period-v1')||'{}').period)).toBe('today');
+ await period.click();await expect(page.getByRole('listbox',{name:'بازه وضعیت مالی'})).toBeVisible();await page.getByRole('option',{name:'امروز',exact:true}).click();await expect(period).toHaveValue('today');await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-period-v1')||'{}').period)).toBe('today');
  await page.getByRole('button',{name:'منو',exact:true}).click();await page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();await page.getByRole('button',{name:'رفتن به داشبورد',exact:true}).click();await expect(period).toHaveValue('today');
  await period.selectOption('custom');await page.locator('.dashboard-range').getByRole('button',{name:'انصراف'}).click();await expect(period).toHaveValue('today');
  await period.selectOption('month');await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-period-v1')||'{}').period)).toBe('month');

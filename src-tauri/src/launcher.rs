@@ -213,10 +213,12 @@ pub(crate) fn maybe_launch()->bool {
     }else if !trial&&result.is_err()&&exe!=stable{
         s.reject(&v);s.good=None;let _=save(&root,&s);let _=run(&root,&stable,&stable,&baseline,&mut s,false);
     }else if result.is_err(){return false;}
-    true
+    // Keep the single-instance lock until process termination; the detached network
+    // worker must not overlap a new launcher instance during shutdown.
+    std::process::exit(0);
 }
 pub(crate) fn app_status()->Value{
-    let mut value=std::env::var_os(ROOT_ENV).and_then(|p|read_bounded(&PathBuf::from(p).join("status.json"),MAX_JSON).ok()).and_then(|b|serde_json::from_slice::<Value>(&b).ok()).unwrap_or_else(||json!({"state":if PUBLIC_KEY.is_empty(){"unconfigured"}else{"idle"}}));
+    let mut value=std::env::var_os(ROOT_ENV).and_then(|p|read_bounded(&PathBuf::from(p).join("status.json"),MAX_JSON).ok()).and_then(|b|serde_json::from_slice::<Value>(&b).ok()).filter(Value::is_object).unwrap_or_else(||json!({"state":if PUBLIC_KEY.is_empty(){"unconfigured"}else{"idle"}}));
     value["nativeVersion"]=json!(env!("CARGO_PKG_VERSION"));value["nativeBuild"]=json!(BUILD);value
 }
 pub(crate) fn request_check()->Value{
