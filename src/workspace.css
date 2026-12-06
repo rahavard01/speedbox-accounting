@@ -117,7 +117,7 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .ledger-metric{background:color-mix(in srgb,var(--section-blue) 4%,var(--surface));border-radius:8px;padding:12px 10px}
 .app .ledger-metric:nth-child(1){background:color-mix(in srgb,var(--positive) 7%,var(--surface))}.app .ledger-metric:nth-child(2){background:color-mix(in srgb,var(--negative) 6%,var(--surface))}.app .ledger-metric:nth-child(3){background:color-mix(in srgb,var(--section-blue) 7%,var(--surface))}.app .ledger-metric:nth-child(4){background:color-mix(in srgb,var(--section-violet) 7%,var(--surface))}
 .app .quick-strip button:nth-child(1){background:color-mix(in srgb,var(--positive) 5%,var(--surface))}.app .quick-strip button:nth-child(2){background:color-mix(in srgb,var(--negative) 5%,var(--surface))}.app .quick-strip button:nth-child(3)>svg:first-child{color:var(--section-blue)}.app .quick-strip button:nth-child(4)>svg:first-child{color:var(--section-violet)}
-.app .dashboard-accounts .panel:first-child h2{color:var(--section-blue)}.app .dashboard-accounts .panel:nth-child(2) h2{color:var(--section-teal)}.app .person-row>svg:first-child{color:var(--section-violet)}
+.app .dashboard-accounts [data-dashboard-account=bank] h2{color:var(--section-blue)}.app .dashboard-accounts [data-dashboard-account=cash] h2{color:var(--section-teal)}.app .person-row>svg:first-child{color:var(--section-violet)}
 .app .search-field,.app .nav-search,.app .bank-search{display:flex;flex-direction:row;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);padding:0 10px;min-width:0;color:var(--muted);min-height:42px}
 .app .search-field input,.app .nav-search input:not([type=checkbox]),.app .bank-search input{flex:1;min-width:0!important;min-height:40px;height:40px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;font-size:14px}
 .app .search-field>svg,.app .bank-search>svg{flex-shrink:0}.app .search-field button{border:0;background:transparent;padding:3px;color:var(--muted)}.app .search-field:focus-within,.app .nav-search:focus-within,.app .bank-search:focus-within{background:color-mix(in srgb,var(--accent) 5%,var(--surface2));outline:0;box-shadow:none}
@@ -657,8 +657,35 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .ledger-metric>.dashboard-fit-amount,.app .ledger-value-row .ledger-balance>.dashboard-fit-amount{color:color-mix(in srgb,var(--muted) 78%,var(--text))}
 .app .ledger-value-row .ledger-balance>.dashboard-fit-amount.negative{color:var(--negative)}
 
-.app .ota-panel>button{width:100%;margin-top:8px}.app .ota-panel .report-row b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.app .ota-panel .report-row b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 
 /* Keep fitted numerals intrinsically sized; prevent bidi/flex alignment from moving the text outside its slot. */
 .app .dashboard-fit-amount{direction:ltr;text-align:right}
 .app .dashboard-fit-amount>.dashboard-amount-text{width:max-content;max-width:none;min-width:0;margin:0;padding:0;white-space:nowrap}
+
+/* Local dashboard preferences and compact native UI. */
+.app .dashboard-accounts.single-account-group{grid-template-columns:minmax(0,1fr)}
+.dashboard-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:1px solid var(--line);font-size:14px}
+.dashboard-setting-row:last-child{border-bottom:0}
+.app .dashboard-section-switch{width:44px;height:26px;min-height:26px;flex:0 0 44px;padding:3px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);display:flex;align-items:center;justify-content:flex-start;direction:ltr}
+.app .dashboard-section-switch>span{width:18px;height:18px;flex:0 0 18px;border-radius:50%;background:var(--muted);transition:transform .15s}
+.app .dashboard-section-switch[aria-checked=true]{background:var(--accent);border-color:var(--accent)}
+.app .dashboard-section-switch[aria-checked=true]>span{background:#fff;transform:translateX(16px)}
+.app .dashboard-section-switch:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.app.native-windows .sidebar-bottom .sync-copy small{margin:0}
+.app.native-windows .ledger-sync .sync-dot{width:8px;height:8px}
+.app.native-windows .ledger-metric>.dashboard-fit-amount,.app.native-windows .dashboard-accounts .account-nav-row>strong,.app.native-windows .dashboard-accounts .report-row>strong,.app.native-windows .agenda-row>span:last-child:not(:first-child),.app.native-windows .activity-amount>b{font-size:13px}
+.app .ota-panel .update-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;min-width:0}
+.app .ota-panel .update-copy{flex:1;min-width:0;display:grid;gap:5px}
+.app .ota-panel .update-copy b{font-size:14px;overflow-wrap:anywhere}
+.app .ota-panel .update-copy p{margin:0;line-height:1.6}
+.app .ota-panel .update-refresh{flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0;display:grid;place-items:center}
+@media(min-width:721px){
+ .app.native-windows .workspace-header{flex-wrap:wrap;gap:12px}
+ .app.native-windows .workspace-header .heading{gap:16px;min-width:0;flex-wrap:wrap}
+ .app.native-windows .windows-post{min-height:38px;padding:7px 14px;font-size:13px;border-radius:8px;flex-shrink:0}
+ .app.native-windows .header-actions{gap:16px}
+ .app.native-windows .header-date{display:inline-block;font-size:15px;font-weight:650;color:var(--text);margin:0;font-variant-numeric:tabular-nums}
+ .app.native-windows .header-brand{border-inline-start:1px solid var(--line);padding-inline-start:14px}
+}
+@media(prefers-reduced-motion:reduce){.app .dashboard-section-switch>span{transition:none}}

@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {Capacitor,registerPlugin} from '@capacitor/core';
+import {RefreshCw} from 'lucide-react';
 const build=(import.meta as any).env.VITE_MONEYBOX_UI_BUILD||'dev';
 const uiVersion=(import.meta as any).env.VITE_MONEYBOX_UI_VERSION||'0.4.0';
 type Status={state:string,version?:string,build?:string,pending?:string,nativeVersion?:string,nativeBuild?:string};
@@ -17,16 +18,18 @@ export function startOta(){
  void call('healthy').then(()=>{
   let last=Date.now();const check=()=>{if(Date.now()-last<30*60*1000)return;last=Date.now();void call('check').catch(()=>{})};
   window.addEventListener('focus',check);window.addEventListener('online',check);
-  setInterval(()=>{if(document.visibilityState==='visible')check()},60*1000);
+  setInterval(()=>{if(native()==='windows'||document.visibilityState==='visible')check()},60*1000);
   return call('check');
  }).catch(()=>{});
 }
 export function UpdatePanel(){
  const platform=native();
- const [s,setS]=useState<Status>({state:platform==='web'?'web':'checking'}),[busy,setBusy]=useState(false);
+ const [s,setS]=useState<Status>({state:platform==='web'?'web':'idle'}),[busy,setBusy]=useState(false);
  const status=async()=>{if(platform==='web'){const registration=await navigator.serviceWorker?.getRegistration();setS({state:registration?.waiting?'web-pending':'web'});return}await call('status').then(setS).catch(()=>setS({state:'unavailable'}))};
  useEffect(()=>{void status();const id=setInterval(status,15000);return()=>clearInterval(id)},[]);
  const check=async()=>{setBusy(true);try{if(platform==='web'){const registration=await navigator.serviceWorker?.getRegistration();await registration?.update();setS({state:registration?.waiting?'web-pending':'web'})}else setS(await call('check'))}catch{setS({state:'offline'})}finally{setBusy(false)}};
- const label:Record<string,string>={web:'','web-pending':'',checking:'',downloading:'در حال دریافت نسخه جدید…',ready:platform==='windows'?'نسخه جدید پس از بستن برنامه نصب می‌شود.':'نسخه جدید در اجرای بعدی',current:'',offline:'خطا در اتصال یا دریافت به‌روزرسانی',unconfigured:'به‌روزرسانی در دسترس نیست',incompatible:'نصب نسخه جدید لازم است',unavailable:'به‌روزرسانی در دسترس نیست',rejected:'خطا در به‌روزرسانی'};
- return <section className="panel ota-panel"><h2>به‌روزرسانی برنامه</h2><div className="report-row"><span>نسخه برنامه</span><b dir="ltr">{s.nativeVersion|| (platform==='web'?'Web':'نامشخص')}</b></div>{platform!=='windows'&&<div className="report-row"><span>نسخه رابط کاربری</span><b dir="ltr">{s.version||uiVersion}</b></div>}{label[s.state]&&<p className="subtle" role="status">{label[s.state]}</p>}<button className="ghost" data-tone="utility" disabled={busy||s.state==='downloading'} onClick={()=>void check()}>{busy?'در حال بررسی…':'بررسی به‌روزرسانی'}</button></section>
+ const pendingVersion=platform==='windows'?s.pending?.split('+')[0]:undefined;
+ const label:Record<string,string>={idle:'به‌روزرسانی در شروع برنامه و هر ۳۰ دقیقه خودکار بررسی می‌شود.',web:'به‌روزرسانی خودکار در مرورگر','web-pending':'نسخه جدید در اجرای بعدی',checking:'در حال بررسی به‌روزرسانی…',downloading:'در حال دریافت نسخه جدید…',ready:platform==='windows'?(pendingVersion?'نسخه '+pendingVersion+' برای اجرای بعدی آماده است.':'نسخه جدید برای اجرای بعدی آماده است.'):'نسخه جدید در اجرای بعدی',current:'شما از آخرین نسخه استفاده می‌کنید.',offline:'خطا در اتصال یا دریافت به‌روزرسانی',unconfigured:'به‌روزرسانی در دسترس نیست',incompatible:'نصب نسخه جدید لازم است',unavailable:'وضعیت به‌روزرسانی در دسترس نیست',rejected:'خطا در به‌روزرسانی'};
+ const checking=busy||s.state==='checking'||s.state==='downloading';
+ return <section className="panel ota-panel"><h2>به‌روزرسانی برنامه</h2><div className="update-summary"><div className="update-copy"><b>نسخه نصب‌شده <bdi dir="ltr">{s.nativeVersion||(platform==='web'?'Web':'—')}</bdi></b><p className="subtle" role="status">{busy&&s.state!=='downloading'?'در حال بررسی به‌روزرسانی…':label[s.state]||label.unavailable}</p></div><button type="button" className="icon update-refresh" data-tone="utility" aria-label="بررسی به‌روزرسانی" title="بررسی به‌روزرسانی" disabled={checking} onClick={()=>void check()}><RefreshCw size={19} className={checking?'sync-spinning':''}/></button></div>{platform!=='windows'&&<div className="report-row"><span>نسخه رابط کاربری</span><b dir="ltr">{s.version||uiVersion}</b></div>}</section>
 }

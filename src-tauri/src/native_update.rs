@@ -94,7 +94,7 @@ fn cached(d: &Path, u: &Updater) -> Option<(Update,Vec<u8>)> {
 }
 #[tauri::command]
 pub(crate) fn native_update_status(state: State<'_,UpdateState>) -> Value {
-    state.status.lock().ok().and_then(|s|s.clone()).unwrap_or_else(||info(if PUBLIC_KEY.is_empty(){"unconfigured"}else{"current"},None))
+    state.status.lock().ok().and_then(|s|s.clone()).unwrap_or_else(||info(if PUBLIC_KEY.is_empty(){"unconfigured"}else{"idle"},None))
 }
 struct CheckGuard<'a>(&'a AtomicBool);
 impl Drop for CheckGuard<'_>{fn drop(&mut self){self.0.store(false,Ordering::Release);}}

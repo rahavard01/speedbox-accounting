@@ -15,3 +15,16 @@ test('large rial amounts fit on one line in all dashboard cards and resize corre
  const sizes=await page.locator('.dashboard-fit-amount .dashboard-amount-text').evaluateAll(nodes=>nodes.map(n=>parseFloat(getComputedStyle(n).fontSize)));expect(sizes[0]).toBeGreaterThan(sizes[1]);
  await page.getByRole('button',{name:'نمایش مبالغ داشبورد'}).click();await expect(page.locator('.ledger-metric').first().locator('.dashboard-amount-text')).toHaveText('۱۵۰٬۰۰۰٬۰۰۰٬۰۰۰');
 });
+
+test('dashboard sections toggle independently and save preferences',async({page})=>{
+ await page.setViewportSize({width:1280,height:844});await page.goto('/');
+ await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('dashboard-prefs');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
+ await page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();
+ const bank=page.getByRole('switch',{name:'بانک‌ها',exact:true});const agenda=page.getByRole('switch',{name:'سررسیدها',exact:true});
+ await expect(bank).toHaveAttribute('aria-checked','true');await bank.click();await agenda.click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-sections-v1')||'{}'))).toMatchObject({bank:false,cash:true,agenda:false});
+ await page.locator('.nav-groups').getByRole('button',{name:'داشبورد',exact:true}).click();
+ await expect(page.locator('[data-dashboard-account=bank]')).toHaveCount(0);await expect(page.locator('[data-dashboard-account=cash]')).toBeVisible();await expect(page.locator('.agenda-panel')).toHaveCount(0);await expect(page.locator('.activity-panel')).toBeVisible();
+ await page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();await expect(bank).toHaveAttribute('aria-checked','false');await bank.click();await agenda.click();
+ await page.locator('.nav-groups').getByRole('button',{name:'داشبورد',exact:true}).click();await expect(page.locator('[data-dashboard-account=bank]')).toBeVisible();await expect(page.locator('.agenda-panel')).toBeVisible();
+});
