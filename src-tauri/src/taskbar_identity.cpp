@@ -22,6 +22,13 @@ constexpr PROPERTYKEY kWindowId = {kAppModel, 5};
 
 std::wstring ExecutablePath() {
     std::vector<wchar_t> path(32768);
+    const DWORD launcher_size = GetEnvironmentVariableW(L"MONEYBOX_LAUNCHER_EXE", path.data(), static_cast<DWORD>(path.size()));
+    if (launcher_size > 0 && launcher_size < path.size()) {
+        const DWORD attributes = GetFileAttributesW(path.data());
+        if (attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
+            return std::wstring(path.data(), launcher_size);
+        }
+    }
     const DWORD size = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
     if (size == 0 || size >= path.size()) return {};
     return std::wstring(path.data(), size);

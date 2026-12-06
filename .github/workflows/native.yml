@@ -95,6 +95,9 @@ jobs:
           if($version -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid native version'}
           Copy-Item -LiteralPath $files[0].FullName -Destination (Join-Path $dest "MONEYBOX-Windows-$version.exe")
           Copy-Item -LiteralPath ($files[0].FullName+'.sig') -Destination (Join-Path $dest "MONEYBOX-Windows-$version.exe.sig")
+          $application=(Resolve-Path 'src-tauri/target/release/speedbox-accounting.exe').Path
+          Copy-Item -LiteralPath $application -Destination (Join-Path $dest "MONEYBOX-Application-$version.exe")
+          Copy-Item -LiteralPath ($application+'.sig') -Destination (Join-Path $dest "MONEYBOX-Application-$version.exe.sig")
           Set-Content -LiteralPath (Join-Path $dest 'NATIVE-KEY-SHA256.txt') -Value $env:MONEYBOX_NATIVE_KEY_PIN -Encoding ascii
           # Only the ephemeral hosted runner's compilation directory.
           Remove-Item -LiteralPath 'src-tauri/target' -Recurse -Force
@@ -154,7 +157,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $root=Join-Path $env:RUNNER_TEMP 'moneybox-release'
-          $windows = @(Get-ChildItem -LiteralPath (Join-Path $root 'Windows') -Filter '*.exe' -File)
+          $windows = @(Get-ChildItem -LiteralPath (Join-Path $root 'Windows') -Filter 'MONEYBOX-Windows-*.exe' -File)
           $android = @(Get-ChildItem -LiteralPath (Join-Path $root 'Android') -Filter '*.apk' -File)
           if ($windows.Count -ne 1 -or $android.Count -ne 1) { throw 'Expected exactly one EXE and one APK from this run.' }
           if ($windows[0].Name -notmatch '^MONEYBOX-Windows-(\d+\.\d+\.\d+)\.exe$') { throw 'Invalid Windows filename' }
@@ -163,12 +166,16 @@ jobs:
           $cert = (Get-Content -Raw -LiteralPath (Join-Path $root 'Android\ANDROID-CERT-SHA256.txt')).Trim()
           if ($cert -notmatch '^[0-9a-f]{64}$') { throw 'Invalid Android certificate fingerprint' }
           $sig = Get-Item -LiteralPath ($windows[0].FullName+'.sig')
+          $application = Get-Item -LiteralPath (Join-Path (Join-Path $root 'Windows') "MONEYBOX-Application-$version.exe")
+          $applicationSig = Get-Item -LiteralPath ($application.FullName+'.sig')
           $nativePin = (Get-Content -Raw -LiteralPath (Join-Path $root 'Windows\NATIVE-KEY-SHA256.txt')).Trim()
           if ($nativePin -notmatch '^[0-9a-f]{64}$') { throw 'Invalid Windows updater fingerprint' }
           $assets = @(
             @{ file=$windows[0]; name=$windows[0].Name },
             @{ file=$sig; name=$sig.Name },
-            @{ file=$android[0]; name=$android[0].Name }
+            @{ file=$android[0]; name=$android[0].Name },
+            @{ file=$application; name=$application.Name },
+            @{ file=$applicationSig; name=$applicationSig.Name }
           )
           $tag = "v$version-build.$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT"
           $manifest = Join-Path $root 'latest.json'
@@ -177,6 +184,10 @@ jobs:
           $data = @{version="$version+build.$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT";platforms=@{'windows-x86_64'=@{signature=$signature;url=$url}}}
           [IO.File]::WriteAllText($manifest,($data|ConvertTo-Json -Depth 6 -Compress),[Text.UTF8Encoding]::new($false))
           $assets += @{file=(Get-Item -LiteralPath $manifest);name='latest.json'}
+          $launcherManifest = Join-Path $root 'launcher.json'
+          $launcherData = @{version=$data.version;signature=(Get-Content -Raw -LiteralPath $applicationSig.FullName).Trim();url="https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($application.Name)"}
+          [IO.File]::WriteAllText($launcherManifest,($launcherData|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
+          $assets += @{file=(Get-Item -LiteralPath $launcherManifest);name='launcher.json'}
           $checksums = Join-Path $root 'SHA256SUMS.txt'
           $assets | ForEach-Object { (Get-FileHash -LiteralPath $_.file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.name } | Set-Content -LiteralPath $checksums -Encoding Ascii
           $assets += @{ file=(Get-Item -LiteralPath $checksums); name='SHA256SUMS.txt' }
@@ -188,7 +199,7 @@ jobs:
             tag_name=$tag
             target_commitish=$env:GITHUB_SHA
             name="MONEYBOX v$version"
-            body="Commit: $env:GITHUB_SHA. Build $env:GITHUB_RUN_NUMBER. Windows installer is not Authenticode-signed; Native updater signature attached. Native updater key SHA256: $nativePin. Android release APK is signed with the persistent MONEYBOX release key. Back up existing data before migrating from debug builds. Android certificate SHA256: $cert. SHA-256 file checksums are attached."
+            body="Commit: $env:GITHUB_SHA. Build $env:GITHUB_RUN_NUMBER. Windows installer is not Authenticode-signed; Native updater and launcher application signatures attached. Native updater key SHA256: $nativePin. Android release APK is signed with the persistent MONEYBOX release key. Back up existing data before migrating from debug builds. Android certificate SHA256: $cert. SHA-256 file checksums are attached."
             draft=$true
             prerelease=$false
             make_latest='false'

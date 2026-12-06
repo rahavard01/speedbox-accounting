@@ -18,20 +18,24 @@ if($Mode -eq 'Prepare'){
  $version=(Get-Content -Raw 'src-tauri/tauri.conf.json'|ConvertFrom-Json).version
  $files=@(Get-ChildItem 'src-tauri/target/release/bundle/nsis/*.exe' -File)
  if($files.Count -ne 1){throw 'Expected one Windows installer'}
+ $exe=(Resolve-Path 'src-tauri/target/release/speedbox-accounting.exe').Path
  $env:TAURI_SIGNING_PRIVATE_KEY=$env:MONEYBOX_WINDOWS_PRIVATE_KEY.Trim()
  $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$env:MONEYBOX_WINDOWS_KEY_PASSWORD.Trim()
  Remove-Item Env:MONEYBOX_WINDOWS_PRIVATE_KEY,Env:MONEYBOX_WINDOWS_KEY_PASSWORD
  try{
   & npx.cmd tauri signer sign --app-version "$version+build.$env:MONEYBOX_NATIVE_BUILD" $files[0].FullName
   if($LASTEXITCODE -ne 0){throw 'Windows installer signing failed'}
+  & npx.cmd tauri signer sign --app-version "$version+build.$env:MONEYBOX_NATIVE_BUILD" $exe
+  if($LASTEXITCODE -ne 0){throw 'Windows launcher application signing failed'}
  }finally{
   Remove-Item Env:TAURI_SIGNING_PRIVATE_KEY,Env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD -ErrorAction SilentlyContinue
  }
- $exe=(Resolve-Path 'src-tauri/target/release/speedbox-accounting.exe').Path
- $arguments='--moneybox-update-verify "{0}" "{1}"' -f $files[0].FullName,($files[0].FullName+'.sig')
- $p=Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
- if(-not $p.WaitForExit(30000)){Stop-Process -Id $p.Id -Force;throw 'Signature verification timed out'}
- if($p.ExitCode -ne 0){throw "Embedded public key or version mismatch: $($p.ExitCode)"}
- Write-Host 'Native installer signature and embedded version verified.'
+ foreach($artifact in @($files[0].FullName,$exe)){
+  $arguments='--moneybox-update-verify "{0}" "{1}"' -f $artifact,($artifact+'.sig')
+  $p=Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
+  if(-not $p.WaitForExit(30000)){Stop-Process -Id $p.Id -Force;throw 'Signature verification timed out'}
+  if($p.ExitCode -ne 0){throw "Embedded public key or version mismatch: $($p.ExitCode)"}
+ }
+ Write-Host 'Native installer and launcher application signatures and embedded versions verified.'
 }
 exit 0

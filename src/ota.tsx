@@ -9,13 +9,14 @@ type Status={state:string,version?:string,build?:string,pending?:string,nativeVe
 const plugin=registerPlugin<{healthy(a:{build:string}):Promise<void>;check():Promise<Status>;status():Promise<Status>}>('MoneyboxOta');
 const native=()=>('__TAURI_INTERNALS__' in window?'windows':Capacitor.isNativePlatform()?'android':'web');
 async function call(method:'healthy'|'check'|'status'):Promise<any>{
- if(native()==='windows')return method==='healthy'?undefined:invoke('native_update_'+method);
+ if(native()==='windows')return invoke('native_update_'+method);
  if(native()==='android')return method==='healthy'?plugin.healthy({build}):plugin[method]();
  return {state:'web'};
 }
 let booted=false;
 export function startOta(){
  if(booted||native()==='web')return;booted=true;
+ if(native()==='windows'){void call('healthy').catch(()=>{});return;}
  void call('healthy').then(()=>{
   let last=Date.now();const check=()=>{if(Date.now()-last<30*60*1000)return;last=Date.now();void call('check').catch(()=>{})};
   window.addEventListener('focus',check);window.addEventListener('online',check);

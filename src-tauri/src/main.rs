@@ -5,6 +5,8 @@ mod window_geometry;
 mod taskbar_identity;
 #[cfg(target_os = "windows")]
 mod native_update;
+#[cfg(target_os = "windows")]
+mod launcher;
 fn main() {
     #[cfg(target_os = "windows")]
     {
@@ -16,6 +18,7 @@ fn main() {
             let ok = args.len()==4 && native_update::verify_own_installer(std::path::Path::new(&args[2]),std::path::Path::new(&args[3])).is_ok();
             std::process::exit(if ok {0} else {26});
         }
+        if launcher::maybe_launch() { return; }
         taskbar_identity::set_process();
     }
     let context=tauri::generate_context!();
@@ -24,12 +27,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init());
     #[cfg(target_os = "windows")]
     let builder = builder
-        .plugin(tauri_plugin_updater::Builder::new()
-            .pubkey(native_update::PUBLIC_KEY)
-            .target("windows-x86_64")
-            .build())
-        .manage(native_update::UpdateState::default())
-        .invoke_handler(tauri::generate_handler![native_update::native_update_status,native_update::native_update_check])
+        .invoke_handler(tauri::generate_handler![native_update::native_update_status,native_update::native_update_check,native_update::native_update_healthy])
         .setup(|app| {
             use tauri::Manager;
             if let Some(window) = app.get_webview_window("main") {
@@ -40,11 +38,5 @@ fn main() {
             Ok(())
         });
     builder.build(context).expect("error while building MONEYBOX")
-        .run(|app,event| {
-            #[cfg(target_os = "windows")]
-            if let tauri::RunEvent::ExitRequested { code: None, .. } = event {
-                // Normal window close only; never force an app restart during work.
-                native_update::apply_on_exit(app);
-            }
-        });
+        .run(|_,_| {});
 }
