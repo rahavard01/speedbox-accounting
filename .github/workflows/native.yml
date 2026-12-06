@@ -51,10 +51,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - if: hashFiles('package-lock.json') != ''
+      - name: Install locked dependencies
         run: npm.cmd ci --no-audit --no-fund
-      - if: hashFiles('package-lock.json') == ''
-        run: npm.cmd install --no-audit --no-fund
       - name: Prepare Rust
         run: |
           rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
