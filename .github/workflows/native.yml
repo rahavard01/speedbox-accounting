@@ -151,6 +151,7 @@ jobs:
           $dest=Join-Path $env:RUNNER_TEMP 'moneybox-release/Android'
           New-Item -ItemType Directory -Force $dest|Out-Null
           Copy-Item -LiteralPath $apk -Destination $dest
+          Copy-Item -LiteralPath 'dist/ui-build.json' -Destination (Join-Path $dest 'ui-build.json')
           Copy-Item -LiteralPath 'android/app/build/outputs/apk/release/ANDROID-CERT-SHA256.txt' -Destination $dest
       - name: Publish verified installers directly to GitHub Releases
         env:
@@ -188,6 +189,76 @@ jobs:
           $launcherData = @{version=$data.version;signature=(Get-Content -Raw -LiteralPath $applicationSig.FullName).Trim();url="https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($application.Name)"}
           [IO.File]::WriteAllText($launcherManifest,($launcherData|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
           $assets += @{file=(Get-Item -LiteralPath $launcherManifest);name='launcher.json'}
+          $androidMeta = Get-Content -Raw -LiteralPath (Join-Path (Join-Path $root 'Android') 'ui-build.json') | ConvertFrom-Json
+          if($androidMeta.version -ne $version -or $androidMeta.nativeFingerprint -notmatch '^[a-f0-9]{64}
+          $checksums = Join-Path $root 'SHA256SUMS.txt'
+          $assets | ForEach-Object { (Get-FileHash -LiteralPath $_.file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.name } | Set-Content -LiteralPath $checksums -Encoding Ascii
+          $assets += @{ file=(Get-Item -LiteralPath $checksums); name='SHA256SUMS.txt' }
+          $headers = @{ Authorization="Bearer $env:GH_TOKEN"; Accept='application/vnd.github+json'; 'X-GitHub-Api-Version'='2022-11-28' }
+          $api = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/releases"
+          $tag = "v$version-build.$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT"
+          $short = $env:GITHUB_SHA.Substring(0,7)
+          $body = @{
+            tag_name=$tag
+            target_commitish=$env:GITHUB_SHA
+            name="MONEYBOX v$version"
+            body="Commit: $env:GITHUB_SHA. Build $env:GITHUB_RUN_NUMBER. Windows installer is not Authenticode-signed; Native updater and launcher application signatures attached. Native updater key SHA256: $nativePin. Android release APK is signed with the persistent MONEYBOX release key. Back up existing data before migrating from debug builds. Android certificate SHA256: $cert. SHA-256 file checksums are attached."
+            draft=$true
+            prerelease=$false
+            make_latest='false'
+          } | ConvertTo-Json -Compress
+          $release = Invoke-RestMethod -Uri $api -Method Post -Headers $headers -ContentType 'application/json' -Body $body
+          if (-not $release.id -or -not $release.upload_url) { throw 'Release creation did not return an upload URL' }
+          $upload = $release.upload_url.Split('{')[0]
+          if (([uri]$upload).Scheme -ne 'https' -or ([uri]$upload).Host -ne 'uploads.github.com') { throw 'Unexpected release upload host' }
+          foreach ($asset in $assets) {
+            $uri = $upload + '?name=' + [uri]::EscapeDataString($asset.name)
+            $uploaded = Invoke-RestMethod -Uri $uri -Method Post -Headers $headers -ContentType 'application/octet-stream' -InFile $asset.file.FullName -TimeoutSec 300
+            if ($uploaded.state -ne 'uploaded' -or $uploaded.size -ne $asset.file.Length) { throw "Asset upload was incomplete: $($asset.name)" }
+            Write-Host "Uploaded: $($asset.name)"
+          }
+          $published = Invoke-RestMethod -Uri "$api/$($release.id)" -Method Patch -Headers $headers -ContentType 'application/json' -Body '{"draft":false,"prerelease":false,"make_latest":"true"}'
+          if ($published.draft -or $published.prerelease -or -not $published.html_url) { throw 'Release was not published' }
+          Write-Host "Published: $($published.html_url)"
+          "Published official installers: $($published.html_url)" | Out-File -Encoding utf8 -Append -FilePath $env:GITHUB_STEP_SUMMARY
+ -or $androidMeta.ocr -notmatch '^[a-f0-9]{64}
+          $checksums = Join-Path $root 'SHA256SUMS.txt'
+          $assets | ForEach-Object { (Get-FileHash -LiteralPath $_.file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.name } | Set-Content -LiteralPath $checksums -Encoding Ascii
+          $assets += @{ file=(Get-Item -LiteralPath $checksums); name='SHA256SUMS.txt' }
+          $headers = @{ Authorization="Bearer $env:GH_TOKEN"; Accept='application/vnd.github+json'; 'X-GitHub-Api-Version'='2022-11-28' }
+          $api = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/releases"
+          $tag = "v$version-build.$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT"
+          $short = $env:GITHUB_SHA.Substring(0,7)
+          $body = @{
+            tag_name=$tag
+            target_commitish=$env:GITHUB_SHA
+            name="MONEYBOX v$version"
+            body="Commit: $env:GITHUB_SHA. Build $env:GITHUB_RUN_NUMBER. Windows installer is not Authenticode-signed; Native updater and launcher application signatures attached. Native updater key SHA256: $nativePin. Android release APK is signed with the persistent MONEYBOX release key. Back up existing data before migrating from debug builds. Android certificate SHA256: $cert. SHA-256 file checksums are attached."
+            draft=$true
+            prerelease=$false
+            make_latest='false'
+          } | ConvertTo-Json -Compress
+          $release = Invoke-RestMethod -Uri $api -Method Post -Headers $headers -ContentType 'application/json' -Body $body
+          if (-not $release.id -or -not $release.upload_url) { throw 'Release creation did not return an upload URL' }
+          $upload = $release.upload_url.Split('{')[0]
+          if (([uri]$upload).Scheme -ne 'https' -or ([uri]$upload).Host -ne 'uploads.github.com') { throw 'Unexpected release upload host' }
+          foreach ($asset in $assets) {
+            $uri = $upload + '?name=' + [uri]::EscapeDataString($asset.name)
+            $uploaded = Invoke-RestMethod -Uri $uri -Method Post -Headers $headers -ContentType 'application/octet-stream' -InFile $asset.file.FullName -TimeoutSec 300
+            if ($uploaded.state -ne 'uploaded' -or $uploaded.size -ne $asset.file.Length) { throw "Asset upload was incomplete: $($asset.name)" }
+            Write-Host "Uploaded: $($asset.name)"
+          }
+          $published = Invoke-RestMethod -Uri "$api/$($release.id)" -Method Patch -Headers $headers -ContentType 'application/json' -Body '{"draft":false,"prerelease":false,"make_latest":"true"}'
+          if ($published.draft -or $published.prerelease -or -not $published.html_url) { throw 'Release was not published' }
+          Write-Host "Published: $($published.html_url)"
+          "Published official installers: $($published.html_url)" | Out-File -Encoding utf8 -Append -FilePath $env:GITHUB_STEP_SUMMARY
+){throw 'Invalid Android release metadata'}
+          $v = $version.Split('.')
+          $androidCode = [int64]$v[0]*1000000 + [int64]$v[1]*1000 + [int64]$v[2]
+          $androidManifest = Join-Path $root 'android-update.json'
+          $androidData = @{version=$version;versionCode=$androidCode;tag=$tag;url="https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($android[0].Name)";size=$android[0].Length;sha256=(Get-FileHash -LiteralPath $android[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant();nativeFingerprint=$androidMeta.nativeFingerprint;ocr=$androidMeta.ocr}
+          [IO.File]::WriteAllText($androidManifest,($androidData|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
+          $assets += @{file=(Get-Item -LiteralPath $androidManifest);name='android-update.json'}
           $checksums = Join-Path $root 'SHA256SUMS.txt'
           $assets | ForEach-Object { (Get-FileHash -LiteralPath $_.file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.name } | Set-Content -LiteralPath $checksums -Encoding Ascii
           $assets += @{ file=(Get-Item -LiteralPath $checksums); name='SHA256SUMS.txt' }

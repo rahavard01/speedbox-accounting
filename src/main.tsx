@@ -2,7 +2,7 @@ import {iconPatch,iconSelection} from './account-presets.mjs';
 import {AccountIcon,IconPicker,AccountVisualSelect} from './AccountIcons';
 import {AccountReports} from './AccountReports';
 import {DashboardAmount} from './DashboardAmount';
-import {UpdatePanel,startOta,uiVersion} from './ota';
+import {UpdatePanel,startOta,uiVersion,AndroidUpdatePrompt} from './ota';
 import {AnchoredSelect} from './AnchoredSelect';
 import {EditActions} from './EditActions';
 import {exportReportPdf} from './report-pdf';
@@ -170,7 +170,7 @@ function App({onLock,unit,onUnit,initialPage}:{onLock:()=>void,unit:'IRT'|'IRR',
 
  <SolarDateTime date={entry.date} time={entry.time} onDate={date=>setEntry(e=>({...e,date}))} onTime={time=>setEntry(e=>({...e,time}))}/><label>توضیحات (اختیاری)<textarea aria-label="توضیحات (اختیاری)" maxLength={200} value={entry.description} onChange={e=>setEntry({...entry,description:e.target.value})} placeholder="توضیح تراکنش"/></label><AttachmentEditor value={entry.attachments} onChange={attachments=>setEntry(e=>({...e,attachments}))} onBusy={setAttachmentBusy} disabled={busy}/></>;
 
- return <div className="app">
+ return <div className="app"><AndroidUpdatePrompt allowed={page==='dashboard'&&!menu&&!entryOpen&&!printInvoice&&!rangeOpen&&!busy&&!attachmentBusy}/>
  {menu&&<div className="scrim" onClick={()=>setMenu(false)}/>}
  <aside id="app-sidebar" className={menu?'sidebar open':'sidebar'} aria-label="ناوبری اصلی" inert={entryOpen||!!printInvoice}>
  <div className="sidebar-top"><button className="icon sidebar-close" aria-label="بستن منو" onClick={()=>setMenu(false)}><X size={20}/></button></div>

@@ -30,3 +30,18 @@ if(!source.includes('registerPlugin(MoneyboxOta.class)')){
  const marker='super.onCreate(savedInstanceState);';if(!source.includes(marker))throw Error('Unsupported MainActivity OTA template');
  source=source.replace(marker,'registerPlugin(MoneyboxOta.class);\n        String otaPath = MoneyboxOta.prepare(this);\n        if (otaPath != null) bridgeBuilder.setServerPath(new com.getcapacitor.ServerPath(com.getcapacitor.ServerPath.PathType.BASE_PATH, otaPath));\n        super.onCreate(savedInstanceState);');await writeFile(activity,source);
 }
+
+ // Official APK updates: private cache, narrow FileProvider grant, user-approved install.
+await copyFile('native/android/MoneyboxApkUpdate.java',dir+'/MoneyboxApkUpdate.java');
+source=await readFile(activity,'utf8');
+if(!source.includes('registerPlugin(MoneyboxApkUpdate.class)')){
+ const marker='registerPlugin(MoneyboxOta.class);';if(!source.includes(marker))throw Error('Missing OTA registration');
+ source=source.replace(marker,marker+'\n        registerPlugin(MoneyboxApkUpdate.class);');await writeFile(activity,source);
+}
+xml=await readFile(manifest,'utf8');
+if(!xml.includes('android.permission.REQUEST_INSTALL_PACKAGES'))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>');
+if(!xml.includes('MoneyboxApkUpdate$UpdateProvider'))xml=xml.replace('</application>','    <provider android:name=".MoneyboxApkUpdate$UpdateProvider" android:authorities="${applicationId}.apkupdate" android:exported="false" android:grantUriPermissions="true">\n        <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/moneybox_apk_paths" />\n    </provider>\n</application>');
+if(!xml.includes('MoneyboxApkUpdate$UpdateProvider')||!xml.includes('android.permission.REQUEST_INSTALL_PACKAGES'))throw Error('APK update manifest patch failed');
+await writeFile(manifest,xml);
+await mkdir('android/app/src/main/res/xml',{recursive:true});
+await writeFile('android/app/src/main/res/xml/moneybox_apk_paths.xml','<?xml version="1.0" encoding="utf-8"?><paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="moneybox_update" path="moneybox-apk-update/" /></paths>');

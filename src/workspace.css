@@ -705,3 +705,13 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .account-select-trigger[aria-expanded=true]>svg:last-child,.app .bank-picker[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
 .app .bank-picker-list{border-radius:12px;margin-top:4px;box-shadow:0 8px 24px #0003}
 .app .bank-picker-list button{min-height:48px;font-size:13px}
+
+/* Compact native APK update prompt. */
+.apk-update-backdrop{z-index:15000;direction:rtl}
+.apk-update-modal{width:min(100%,390px);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.apk-update-modal>svg{color:var(--accent)}
+.apk-update-modal h2{margin:0;font-size:18px}
+.apk-update-modal p{margin:0;line-height:1.7}
+.apk-update-modal .modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%;position:static;padding-top:8px}
+.apk-update-modal .modal-actions button{min-width:0;white-space:normal}
+.app .ota-panel .apk-install-action{width:100%;margin-top:12px}
