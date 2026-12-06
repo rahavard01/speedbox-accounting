@@ -692,7 +692,10 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .workspace-switch{align-items:center;border:1px solid var(--line);cursor:default}
 .app .sidebar-bottom .sync-copy{min-width:0;overflow-wrap:anywhere}
 .app .ledger-sync{max-width:none}
-.app .backup-toggle{justify-content:space-between}
+.app .auto-backup-panel .backup-toggle{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);direction:rtl;cursor:pointer;color:var(--text)}
+.app .auto-backup-panel .backup-toggle>b{flex:1;min-width:0;color:var(--text);text-align:start}
+.app .auto-backup-panel .backup-toggle input[type=checkbox]{margin:0;align-self:center;flex-shrink:0}
+.app .auto-backup-panel .backup-toggle input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .app .backup-toggle input[type=checkbox]{appearance:none;position:relative;display:inline-block;width:51px;height:31px;flex:0 0 51px;padding:0;border:0;border-radius:999px;background:#78788066;cursor:pointer;direction:ltr}
 .app .backup-toggle input[type=checkbox]:before{content:'';position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0003;transition:transform .18s ease}
 .app .backup-toggle input[type=checkbox]:checked{background:#34c759}

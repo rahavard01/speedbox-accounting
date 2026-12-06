@@ -29,3 +29,24 @@ test('mobile list actions have no redundant caption and invoice deletion hides t
  await expect(page.locator('.obligation-actions').getByRole('button',{name:'لغو',exact:true})).toHaveCount(0);await expect(page.locator('.obligation-actions').getByRole('button',{name:'حذف',exact:true})).toHaveCount(0);const ret=page.locator('.obligation-actions').getByRole('button',{name:'برگشت',exact:true}),edit=page.locator('.obligation-actions').getByRole('button',{name:'ویرایش / حذف',exact:true});expect(Math.abs((await ret.boundingBox())!.y-(await edit.boundingBox())!.y)).toBeLessThanOrEqual(2);const settlement=page.locator('.obligation-settlement'),bank=settlement.getByLabel('حساب تسویه',{exact:true});expect(Math.abs((await bank.boundingBox())!.width-(await settlement.boundingBox())!.width)).toBeLessThanOrEqual(2);
  await go('اسناد حسابداری');const managed=page.locator('.record-actions .actions').filter({has:page.getByRole('button',{name:'مدیریت چک',exact:true})}).first();const button=managed.getByRole('button',{name:'مدیریت چک',exact:true});await expect(button).toBeVisible();expect(Math.abs((await button.boundingBox())!.width-(await managed.boundingBox())!.width)).toBeLessThanOrEqual(2);
 });
+
+// Native system menus cannot be inspected in a headless browser. Verify instead that
+// the mobile select never opens or toggles the application's custom popup.
+for(const [device,ua] of [
+ ['iPhone','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'],
+ ['Android','Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'],
+ ['iPad desktop UA','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15']
+] as const){
+ test('native dropdown and backup setting on '+device,async({page})=>{
+  await page.addInitScript(({ua,device})=>{Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=>ua});if(device==='iPad desktop UA')Object.defineProperty(navigator,'maxTouchPoints',{configurable:true,get:()=>5})},{ua,device});
+  await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('native-picker');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
+  const period=page.getByLabel('بازه وضعیت مالی');await expect(period).toHaveAttribute('data-select-mode','native');
+  for(let i=0;i<2;i++){await period.dispatchEvent('pointerdown',{button:0,pointerType:'touch'});await period.dispatchEvent('click');await expect(page.locator('.anchored-select-menu')).toHaveCount(0);}
+  await period.selectOption('month');await expect(period).toHaveValue('month');
+  await page.getByRole('button',{name:'منو',exact:true}).click();await page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();
+  await expect(page.getByLabel('زمان قفل خودکار')).toHaveAttribute('data-select-mode','native');
+  const row=page.locator('.auto-backup-panel .backup-toggle');await expect(row).toHaveClass(/security-setting/);
+  const label=row.locator('b'),toggle=row.getByRole('checkbox');await toggle.scrollIntoViewIfNeeded();const a=(await label.boundingBox())!,b=(await toggle.boundingBox())!;expect(b.x+b.width).toBeLessThan(a.x);expect(Math.abs(a.y+a.height/2-b.y-b.height/2)).toBeLessThan(3);
+  const before=await toggle.isChecked();await toggle.setChecked(!before);await expect(toggle).toBeChecked({checked:!before});
+ });
+}

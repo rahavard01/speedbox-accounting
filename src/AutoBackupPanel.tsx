@@ -13,7 +13,7 @@ export function AutoBackupPanel({name}:{name:string}){
  const act=async(fn:()=>Promise<any>,msg:string)=>{if(busy)return;setBusy(true);setError('');setNotice('');try{const result=await fn();if(result!==false)setNotice(msg);setStatus(await backupStatus())}catch(e:any){setError(e.message||'عملیات انجام نشد')}finally{setBusy(false);setConfirm(null)}};
  const date=localTimestampText;
  return <div className="auto-backup-panel">
- <label className="backup-toggle"><input type="checkbox" checked={prefs.enabled} onChange={e=>update({...prefs,enabled:e.target.checked})}/> پشتیبان‌گیری خودکار</label>
+ <label className="security-setting backup-toggle"><b>پشتیبان‌گیری خودکار</b><input type="checkbox" checked={prefs.enabled} onChange={e=>update({...prefs,enabled:e.target.checked})}/></label>
  <div className="security-setting"><div><b>فاصله پشتیبان‌گیری</b></div><AnchoredSelect aria-label="فاصله پشتیبان‌گیری" value={prefs.interval} disabled={!prefs.enabled} onChange={e=>update({...prefs,interval:Number(e.target.value)})}>{backupIntervals.map(n=><option key={n} value={n}>{intervals[n]}</option>)}</AnchoredSelect></div>
  <div className="security-setting"><div><b>تعداد نسخه‌های قابل نگهداری</b></div><AnchoredSelect aria-label="تعداد نسخه‌های پشتیبان" value={prefs.retention} onChange={e=>update({...prefs,retention:Number(e.target.value)})}>{backupRetention.map(n=><option key={n} value={n}>{n.toLocaleString('fa-IR')} نسخه</option>)}</AnchoredSelect></div>
  <p className="subtle">نسخه‌ها رمزنگاری‌شده و فقط در حافظه برنامه روی این دستگاه ذخیره می‌شوند. هنگام باز بودن برنامه یا اولین ورود پس از موعد ساخته می‌شوند. با حذف برنامه یا داده‌های مرورگر ممکن است از بین بروند؛ خروجی مستقل را در محل امن نگه دارید.</p>

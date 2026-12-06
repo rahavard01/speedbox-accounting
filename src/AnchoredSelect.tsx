@@ -1,13 +1,29 @@
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Check} from 'lucide-react';
+import {Capacitor} from '@capacitor/core';
 import './anchored-select.css';
 
 type Choice={index:number;label:string;disabled:boolean;group:string;selected:boolean};
 type Popup={choices:Choice[];left:number;top:number;width:number;height:number;above:boolean;dir:'rtl'|'ltr'};
 /** Native select remains the form control and accessibility/validation source.
  * Pointer/keyboard activation opens a themed, viewport-anchored menu. */
+// On touch mobile OSes, use the platform's actual select picker exclusively.
+// Do not attach any custom pointer, click or keyboard popup handlers to it.
+// Tauri Windows and desktop browsers retain the SERVERBOX-style anchored menu.
+function usesNativePicker(){
+ if(typeof window==='undefined')return false;
+ if('__TAURI_INTERNALS__' in window)return false;
+ const platform=Capacitor.getPlatform();
+ if(platform==='android'||platform==='ios')return true;
+ const ua=navigator.userAgent||'';
+ return /Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(/Macintosh|MacIntel/i.test(ua+' '+navigator.platform)&&navigator.maxTouchPoints>1);
+}
 export function AnchoredSelect(props:React.SelectHTMLAttributes<HTMLSelectElement>){
+ if(usesNativePicker()||props.multiple||Number(props.size)>1)return <select {...props} className={((props.className||'')+' anchored-select').trim()} data-select-mode="native"/>;
+ return <DesktopAnchoredSelect {...props}/>;
+}
+function DesktopAnchoredSelect(props:React.SelectHTMLAttributes<HTMLSelectElement>){
  const control=useRef<HTMLSelectElement>(null),menu=useRef<HTMLDivElement>(null);
  const id=useId(),[popup,setPopup]=useState<Popup|null>(null),[active,setActive]=useState(-1);
  const close=(restore=false)=>{setPopup(null);if(restore)control.current?.focus({preventScroll:true})};
@@ -38,7 +54,7 @@ export function AnchoredSelect(props:React.SelectHTMLAttributes<HTMLSelectElemen
   return()=>{document.removeEventListener('pointerdown',dismiss,true);document.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',resize)};
  },[popup]);
  useEffect(()=>{if(popup&&active>=0){const item=menu.current?.querySelector<HTMLButtonElement>('[data-index="'+active+'"]');item?.focus({preventScroll:true});item?.scrollIntoView({block:'nearest'})}},[popup,active]);
- const nativeOnly=props.multiple||Number(props.size)>1;
+ const nativeOnly=false;
  const keys=(e:React.KeyboardEvent)=>{
   if(!popup)return;
   const choices=popup.choices.filter(c=>!c.disabled),i=choices.findIndex(c=>c.index===active);
@@ -48,5 +64,5 @@ export function AnchoredSelect(props:React.SelectHTMLAttributes<HTMLSelectElemen
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(active>=0)choose(active)}
   else if(e.key.length===1&&!e.ctrlKey&&!e.metaKey){const next=choices.slice(i+1).concat(choices.slice(0,i+1)).find(c=>c.label.toLocaleLowerCase().startsWith(e.key.toLocaleLowerCase()));if(next)setActive(next.index)}
  };
- return <><select {...props} ref={control} className={((props.className||'')+' anchored-select').trim()} data-open={!!popup} aria-expanded={nativeOnly?undefined:!!popup} aria-controls={popup?id:undefined} onPointerDown={e=>{props.onPointerDown?.(e);if(nativeOnly||e.defaultPrevented||e.button!==0)return;e.preventDefault();if(popup)close(true);else open()}} onMouseDown={e=>{props.onMouseDown?.(e);if(!nativeOnly)e.preventDefault()}} onClick={e=>{props.onClick?.(e);if(!nativeOnly)e.preventDefault()}} onKeyDown={e=>{props.onKeyDown?.(e);if(nativeOnly||e.defaultPrevented)return;if(['Enter',' ','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open()}}}/>{popup&&createPortal(<div ref={menu} id={id} className="anchored-select-menu" dir={popup.dir} role="listbox" aria-label={props['aria-label']||'گزینه‌ها'} style={{left:popup.left,top:popup.top,width:popup.width,maxHeight:popup.height,transform:popup.above?'translateY(-100%)':undefined}} onKeyDown={keys}>{popup.choices.map((c,i)=><React.Fragment key={c.index}>{c.group&&c.group!==popup.choices[i-1]?.group&&<div className="anchored-select-group">{c.group}</div>}<button type="button" role="option" aria-selected={c.selected} data-index={c.index} disabled={c.disabled} tabIndex={c.index===active?0:-1} onClick={()=>choose(c.index)} className="anchored-select-option"><span>{c.label}</span>{c.selected&&<Check size={16}/>}</button></React.Fragment>)}</div>,document.body)}</>;
+ return <><select {...props} ref={control} className={((props.className||'')+' anchored-select').trim()} data-select-mode="anchored" data-open={!!popup} aria-expanded={!!popup} aria-controls={popup?id:undefined} onPointerDown={e=>{props.onPointerDown?.(e);if(nativeOnly||e.defaultPrevented||e.button!==0)return;e.preventDefault();if(popup)close(true);else open()}} onMouseDown={e=>{props.onMouseDown?.(e);if(!nativeOnly)e.preventDefault()}} onClick={e=>{props.onClick?.(e);if(!nativeOnly)e.preventDefault()}} onKeyDown={e=>{props.onKeyDown?.(e);if(nativeOnly||e.defaultPrevented)return;if(['Enter',' ','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open()}}}/>{popup&&createPortal(<div ref={menu} id={id} className="anchored-select-menu" dir={popup.dir} role="listbox" aria-label={props['aria-label']||'گزینه‌ها'} style={{left:popup.left,top:popup.top,width:popup.width,maxHeight:popup.height,transform:popup.above?'translateY(-100%)':undefined}} onKeyDown={keys}>{popup.choices.map((c,i)=><React.Fragment key={c.index}>{c.group&&c.group!==popup.choices[i-1]?.group&&<div className="anchored-select-group">{c.group}</div>}<button type="button" role="option" aria-selected={c.selected} data-index={c.index} disabled={c.disabled} tabIndex={c.index===active?0:-1} onClick={()=>choose(c.index)} className="anchored-select-option"><span>{c.label}</span>{c.selected&&<Check size={16}/>}</button></React.Fragment>)}</div>,document.body)}</>;
 }
