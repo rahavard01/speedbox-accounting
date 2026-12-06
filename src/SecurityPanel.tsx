@@ -1,3 +1,4 @@
+import {AnchoredSelect} from './AnchoredSelect';
 import React,{useEffect,useState} from 'react';
 import {LockKeyhole,ShieldCheck,KeyRound} from 'lucide-react';
 import {PasswordRecoveryForm} from './PasswordRecoveryForm';
@@ -10,7 +11,7 @@ export function SecurityPanel({name,onLock}:{name:string,onLock:()=>void}){
  const [saving,setSaving]=useState(false);
  const change=async(delay:number)=>{setSaving(true);try{setPrefs(updateSecurityPreferences(name,{delay}));await refreshDeviceSession();setError('')}catch(e:any){setPrefs(updateSecurityPreferences(name,{delay:0}));setError(e.message||'ذخیره تنظیمات ممکن نشد')}finally{setSaving(false)}};
  return <section className="panel security-panel"><div className="panel-title"><h2><ShieldCheck size={19}/> امنیت و ورود</h2></div>
- <div className="security-setting"><div><b>قفل خودکار پس از خروج از برنامه</b></div><select aria-label="زمان قفل خودکار" disabled={saving} value={prefs.delay} onChange={e=>change(Number(e.target.value))}>{delayOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></div>
+ <div className="security-setting"><div><b>قفل خودکار پس از خروج از برنامه</b></div><AnchoredSelect aria-label="زمان قفل خودکار" disabled={saving} value={prefs.delay} onChange={e=>change(Number(e.target.value))}>{delayOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}</AnchoredSelect></div>
  <div className="security-action-group"><div className="security-setting"><div><b>تغییر رمز عبور</b></div><button type="button" className="ghost" onClick={()=>setAction(action==='change'?null:'change')}><KeyRound size={16}/> تغییر</button></div>{action==='change'&&<PasswordRecoveryForm key="change" mode="change" name={name} onDone={onLock} onCancel={()=>setAction(null)}/>}</div>
  <div className="security-action-group"><div className="security-setting"><div><b>کد بازیابی اضطراری</b><small>{recovery?'فعال است؛ کد جدید جایگزین کد قبلی می‌شود.':'فعال نشده؛ پیش از فراموشی رمز، کد بسازید.'}</small></div><button type="button" className="ghost" onClick={()=>setAction(action==='replace'?null:'replace')}>{recovery?'جایگزینی':'ایجاد کد'}</button></div>
  {action==='replace'&&<PasswordRecoveryForm key="replace" mode="replace" name={name} onDone={onLock} onCancel={()=>setAction(null)}/>}</div>

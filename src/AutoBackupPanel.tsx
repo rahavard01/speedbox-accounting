@@ -1,3 +1,4 @@
+import {AnchoredSelect} from './AnchoredSelect';
 import React,{useEffect,useState} from 'react';
 import {Download,History,Trash2} from 'lucide-react';
 import {backupPreferences,updateBackupPreferences,backupIntervals,backupRetention} from './backup-prefs.mjs';
@@ -13,8 +14,8 @@ export function AutoBackupPanel({name}:{name:string}){
  const date=localTimestampText;
  return <div className="auto-backup-panel">
  <label className="backup-toggle"><input type="checkbox" checked={prefs.enabled} onChange={e=>update({...prefs,enabled:e.target.checked})}/> پشتیبان‌گیری خودکار</label>
- <div className="security-setting"><div><b>فاصله پشتیبان‌گیری</b></div><select aria-label="فاصله پشتیبان‌گیری" value={prefs.interval} disabled={!prefs.enabled} onChange={e=>update({...prefs,interval:Number(e.target.value)})}>{backupIntervals.map(n=><option key={n} value={n}>{intervals[n]}</option>)}</select></div>
- <div className="security-setting"><div><b>تعداد نسخه‌های قابل نگهداری</b></div><select aria-label="تعداد نسخه‌های پشتیبان" value={prefs.retention} onChange={e=>update({...prefs,retention:Number(e.target.value)})}>{backupRetention.map(n=><option key={n} value={n}>{n.toLocaleString('fa-IR')} نسخه</option>)}</select></div>
+ <div className="security-setting"><div><b>فاصله پشتیبان‌گیری</b></div><AnchoredSelect aria-label="فاصله پشتیبان‌گیری" value={prefs.interval} disabled={!prefs.enabled} onChange={e=>update({...prefs,interval:Number(e.target.value)})}>{backupIntervals.map(n=><option key={n} value={n}>{intervals[n]}</option>)}</AnchoredSelect></div>
+ <div className="security-setting"><div><b>تعداد نسخه‌های قابل نگهداری</b></div><AnchoredSelect aria-label="تعداد نسخه‌های پشتیبان" value={prefs.retention} onChange={e=>update({...prefs,retention:Number(e.target.value)})}>{backupRetention.map(n=><option key={n} value={n}>{n.toLocaleString('fa-IR')} نسخه</option>)}</AnchoredSelect></div>
  <p className="subtle">نسخه‌ها رمزنگاری‌شده و فقط در حافظه برنامه روی این دستگاه ذخیره می‌شوند. هنگام باز بودن برنامه یا اولین ورود پس از موعد ساخته می‌شوند. با حذف برنامه یا داده‌های مرورگر ممکن است از بین بروند؛ خروجی مستقل را در محل امن نگه دارید.</p>
  <p className="subtle">آخرین پشتیبان‌گیری موفق: {status.rows[0]?<bdi dir="ltr" className="date-stamp">{date(status.rows[0].created)}</bdi>:'—'}</p>
  <div className="actions"><button type="button" className="ghost" disabled={busy||status.running} onClick={()=>act(()=>createLocalBackup(true),'نسخه پشتیبان ذخیره شد.')}>{status.running?'در حال پشتیبان‌گیری…':'پشتیبان‌گیری اکنون'}</button><button type="button" className="ghost" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}><History size={17}/> نسخه‌های پشتیبان</button></div>

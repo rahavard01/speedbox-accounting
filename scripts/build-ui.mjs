@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {ABI} from './ota-format.mjs';
 const walk=async dir=>{let files=[];for(const e of await readdir(dir,{withFileTypes:true})){const p=join(dir,e.name);files.push(...(e.isDirectory()?await walk(p):[p]))}return files};
 const git=(...args)=>{try{return execFileSync('git',args,{encoding:'utf8'}).trim()}catch{return ''}};
-const sha=git('rev-parse','HEAD')||'dev',sourceEpoch=Number(git('log','-1','--format=%ct'))||Math.floor(Date.now()/1000),sequence=Date.now(),version=JSON.parse(await readFile('package.json','utf8')).version;
+const sha=git('rev-parse','HEAD')||'dev',sourceEpoch=Number(git('log','-1','--format=%ct'))||Math.floor(Date.now()/1000),sequence=Date.now(),version=JSON.parse(await readFile('src-tauri/tauri.conf.json','utf8')).version;
 const ocrHash=createHash('sha256');for(const p of (await walk('public/ocr')).sort()){ocrHash.update(p.replaceAll('\\','/').slice('public/ocr/'.length));ocrHash.update(await readFile(p))}
 // OTA is Android-only. Do not invalidate an installed APK for Windows-native edits.
 const nativeHash=createHash('sha256');
