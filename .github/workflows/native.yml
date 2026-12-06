@@ -66,6 +66,16 @@ jobs:
       - run: npm.cmd run test:e2e
       - run: cargo test --release --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml
       - run: npm.cmd run tauri -- build --bundles nsis
+      - name: Verify native Windows taskbar identity before publication
+        run: |
+          $exe = (Resolve-Path 'src-tauri/target/release/speedbox-accounting.exe').Path
+          $process = Start-Process -FilePath $exe -ArgumentList '--moneybox-taskbar-check' -PassThru
+          if (-not $process.WaitForExit(30000)) {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            throw 'Windows Shell identity check timed out'
+          }
+          if ($process.ExitCode -ne 0) { throw "Windows Shell identity check failed (exit $($process.ExitCode))" }
+          Write-Host 'Verified stable MONEYBOX process AppID, HWND AppID, relaunch target, icon and display name.'
       - name: Save Windows to H drive
         run: |
           $dest = "H:\actions-runner\_work\moneybox-builds\$env:GITHUB_RUN_ID\Windows"

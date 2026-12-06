@@ -2,7 +2,16 @@
 mod ota;
 #[cfg(target_os = "windows")]
 mod window_geometry;
+#[cfg(target_os = "windows")]
+mod taskbar_identity;
 fn main() {
+    #[cfg(target_os = "windows")]
+    {
+        if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--moneybox-taskbar-check")) {
+            std::process::exit(taskbar_identity::check());
+        }
+        taskbar_identity::set_process();
+    }
     let mut context=tauri::generate_context!();
     let state=ota::prepare(&mut context);
     tauri::Builder::default()
@@ -12,6 +21,7 @@ fn main() {
             {
                 use tauri::Manager;
                 if let Some(window) = app.get_webview_window("main") {
+                    taskbar_identity::set_window(&window);
                     window_geometry::restore_and_track(app, &window);
                     window.show()?;
                 }
