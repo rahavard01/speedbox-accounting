@@ -101,7 +101,7 @@ pub(crate) async fn native_update_check(app: AppHandle, state: State<'_,UpdateSt
     if state.checking.swap(true,Ordering::AcqRel){return Ok(native_update_status(state));}
     let _guard=CheckGuard(&state.checking);
     set(&state,info("checking",None));
-    let result=async {
+    let result: Result<Value>=async {
         let d=dir(&app)?; let _lock=lock(&d)?;
         let u=updater(&app)?;
         if let Some((update,_))=cached(&d,&u){return Ok(info("ready",Some(&update.version)));}
