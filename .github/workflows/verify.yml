@@ -5,23 +5,14 @@ on:
     branches: [main]
 permissions:
   contents: read
-env:
-  MONEYBOX_USE_EDGE: '1'
-  MONEYBOX_TOOLS: 'H:\actions-runner\_work\_moneybox-tools'
-  CARGO_HOME: 'H:\actions-runner\_work\_moneybox-tools\cargo'
-  RUSTUP_HOME: 'H:\actions-runner\_work\_moneybox-tools\rustup'
-  GRADLE_USER_HOME: 'H:\actions-runner\_work\_moneybox-tools\gradle'
-  ANDROID_USER_HOME: 'H:\actions-runner\_work\_moneybox-tools\android-user'
-  PLAYWRIGHT_BROWSERS_PATH: 'H:\actions-runner\_work\_moneybox-tools\playwright'
-  npm_config_cache: 'H:\actions-runner\_work\_moneybox-tools\npm-cache'
-defaults:
-  run:
-    shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; . '{0}'; exit $LASTEXITCODE"
 jobs:
   verify:
-    runs-on: [self-hosted, Windows, X64, moneybox]
-    timeout-minutes: 90
-    if: github.ref == 'refs/heads/main'
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,20 +26,5 @@ jobs:
         run: npm.cmd install --no-audit --no-fund
       - run: npm.cmd test
       - run: npm.cmd run build
-      - run: npx.cmd playwright install webkit
+      - run: npx.cmd playwright install chromium webkit
       - run: npm.cmd run test:e2e
-      - name: Save browser test report on failure to H
-        if: failure()
-        run: |
-          if (Test-Path 'test-results') {
-            $dest = "H:\actions-runner\_work\moneybox-builds\$env:GITHUB_RUN_ID\browser-test-results"
-            New-Item -ItemType Directory -Force -Path $dest | Out-Null
-            Copy-Item -Path 'test-results\*' -Destination $dest -Recurse -Force
-            Write-Host "Saved: $dest"
-          }
-      - name: Save web preview to H
-        run: |
-          $dest = "H:\actions-runner\_work\moneybox-builds\$env:GITHUB_RUN_ID\web-preview"
-          New-Item -ItemType Directory -Force -Path $dest | Out-Null
-          Copy-Item -Path 'dist\*' -Destination $dest -Recurse -Force
-          Write-Host "Saved: $dest"

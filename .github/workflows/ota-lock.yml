@@ -6,22 +6,11 @@ permissions:
 concurrency:
   group: moneybox-ota-lock
   cancel-in-progress: false
-env:
-  MONEYBOX_TOOLS: 'H:\actions-runner\_work\_moneybox-tools'
-  CARGO_HOME: 'H:\actions-runner\_work\_moneybox-tools\cargo'
-  RUSTUP_HOME: 'H:\actions-runner\_work\_moneybox-tools\rustup'
-  GRADLE_USER_HOME: 'H:\actions-runner\_work\_moneybox-tools\gradle'
-  ANDROID_USER_HOME: 'H:\actions-runner\_work\_moneybox-tools\android-user'
-  PLAYWRIGHT_BROWSERS_PATH: 'H:\actions-runner\_work\_moneybox-tools\playwright'
-  npm_config_cache: 'H:\actions-runner\_work\_moneybox-tools\npm-cache'
-defaults:
-  run:
-    shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; . '{0}'; exit $LASTEXITCODE"
 jobs:
   lock:
-    if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, Windows, X64, moneybox]
-    timeout-minutes: 30
+    if: github.repository == 'rahavard01/speedbox-accounting' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,12 +20,11 @@ jobs:
           node-version: '22'
       - name: Create dependency lock once
         run: |
-          if (Test-Path package-lock.json) { Write-Host 'Lockfile already exists'; exit 0 }
-          npm.cmd install --package-lock-only --ignore-scripts --no-audit --no-fund
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set -e
+          if [ -f package-lock.json ]; then echo 'Lockfile already exists'; exit 0; fi
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- package-lock.json
-          git commit -m "Pin MONEYBOX OTA dependencies"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git commit -m 'Pin MONEYBOX OTA dependencies'
           git push origin main

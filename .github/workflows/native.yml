@@ -6,53 +6,45 @@ on:
     paths:
       - '.github/workflows/native.yml'
       - 'src-tauri/**'
-      - 'capacitor.config.json'
-      - 'scripts/ocr-assets.mjs'
-      - 'scripts/icons.mjs'
-      - 'scripts/remove-legacy-android-security.mjs'
-      - 'scripts/install-android-sms.mjs'
-      - 'scripts/build-ui.mjs'
-      - 'scripts/setup-moneybox-runner.ps1'
-      - 'scripts/sign-android-release.ps1'
-      - 'scripts/windows-update-signing.ps1'
       - 'src/**'
       - 'public/**'
+      - 'native/android/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'e2e/**'
       - 'index.html'
       - 'vite.config.*'
-      - 'scripts/ota-*.mjs'
-      - 'native/android/**'
-      - 'src/bank-sms.mjs'
-      - 'public/icon.svg'
-      - 'public/moneybox-windows.svg'
-      - 'src/WindowsFrame.tsx'
-      - 'src/windows-frame.css'
-      - 'public/moneybox-mark-024.svg'
-      - 'public/moneybox-signin.svg'
+      - 'playwright.config.ts'
       - 'package.json'
       - 'package-lock.json'
+      - 'capacitor.config.json'
 concurrency:
   group: moneybox-native-publish
   cancel-in-progress: false
 permissions:
   contents: read
-env:
-  MONEYBOX_USE_EDGE: '1'
-  MONEYBOX_TOOLS: 'H:\actions-runner\_work\_moneybox-tools'
-  CARGO_HOME: 'H:\actions-runner\_work\_moneybox-tools\cargo'
-  RUSTUP_HOME: 'H:\actions-runner\_work\_moneybox-tools\rustup'
-  GRADLE_USER_HOME: 'H:\actions-runner\_work\_moneybox-tools\gradle'
-  ANDROID_USER_HOME: 'H:\actions-runner\_work\_moneybox-tools\android-user'
-  PLAYWRIGHT_BROWSERS_PATH: 'H:\actions-runner\_work\_moneybox-tools\playwright'
-  npm_config_cache: 'H:\actions-runner\_work\_moneybox-tools\npm-cache'
-defaults:
-  run:
-    shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; . '{0}'; exit $LASTEXITCODE"
 jobs:
-  windows:
-    runs-on: [self-hosted, Windows, X64, moneybox]
-    timeout-minutes: 90
-    if: github.ref == 'refs/heads/main'
+  release:
+    if: github.repository == 'rahavard01/speedbox-accounting' && github.ref == 'refs/heads/main' && github.event.repository.private == false && vars.MONEYBOX_RELEASES_ENABLED == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
     steps:
+      - name: Check migration prerequisites
+        env:
+          ANDROID_KEY: ${{ secrets.MONEYBOX_ANDROID_KEYSTORE_B64 }}
+          ANDROID_PASSWORD: ${{ secrets.MONEYBOX_ANDROID_KEYSTORE_PASSWORD }}
+          WINDOWS_KEY: ${{ secrets.MONEYBOX_WINDOWS_PRIVATE_KEY }}
+          WINDOWS_PASSWORD: ${{ secrets.MONEYBOX_WINDOWS_KEY_PASSWORD }}
+          WINDOWS_PUBLIC: ${{ secrets.MONEYBOX_WINDOWS_PUBLIC_KEY }}
+        run: |
+          foreach($name in @('ANDROID_KEY','ANDROID_PASSWORD','WINDOWS_KEY','WINDOWS_PASSWORD','WINDOWS_PUBLIC')){
+            if(-not [Environment]::GetEnvironmentVariable($name)){throw "Missing migrated signing secret: $name"}
+          }
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -63,67 +55,74 @@ jobs:
         run: npm.cmd ci --no-audit --no-fund
       - if: hashFiles('package-lock.json') == ''
         run: npm.cmd install --no-audit --no-fund
-      - name: Prepare Rust on H drive
-        run: ./scripts/setup-moneybox-runner.ps1 -Target Windows
-      - name: Prepare persistent Windows update signing key
+      - name: Prepare Rust
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          rustup default stable-x86_64-pc-windows-msvc
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          rustc --version
+      - name: Prepare existing Windows update public key
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MONEYBOX_WINDOWS_PUBLIC_KEY: ${{ secrets.MONEYBOX_WINDOWS_PUBLIC_KEY }}
         run: ./scripts/windows-update-signing.ps1 -Mode Prepare
       - run: npm.cmd test
       - run: npm.cmd run icons
       - run: node scripts/icons.mjs --windows
       - run: npx.cmd tauri icon src-tauri/windows-icon.png
       - run: npm.cmd run build
-      - run: npx.cmd playwright install webkit
+      - run: npx.cmd playwright install chromium webkit
       - run: npm.cmd run test:e2e
       - run: cargo test --release --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml
       - run: npm.cmd run tauri -- build --bundles nsis
-      - name: Verify native Windows taskbar identity before publication
+      - name: Verify native Windows taskbar identity
         run: |
           $exe = (Resolve-Path 'src-tauri/target/release/speedbox-accounting.exe').Path
-          $process = Start-Process -FilePath $exe -ArgumentList '--moneybox-taskbar-check' -PassThru
-          if (-not $process.WaitForExit(30000)) {
-            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
-            throw 'Windows Shell identity check timed out'
-          }
-          if ($process.ExitCode -ne 0) { throw "Windows Shell identity check failed (exit $($process.ExitCode))" }
-          Write-Host 'Verified stable MONEYBOX process AppID, HWND AppID, relaunch target, icon and display name.'
-      - name: Sign Windows installer for Native automatic updates
+          $p = Start-Process -FilePath $exe -ArgumentList '--moneybox-taskbar-check' -PassThru
+          if(-not $p.WaitForExit(30000)){Stop-Process -Id $p.Id -Force;throw 'Taskbar check timed out'}
+          if($p.ExitCode -ne 0){throw "Taskbar identity check failed: $($p.ExitCode)"}
+      - name: Sign Windows installer and verify against embedded public key
+        env:
+          MONEYBOX_WINDOWS_PRIVATE_KEY: ${{ secrets.MONEYBOX_WINDOWS_PRIVATE_KEY }}
+          MONEYBOX_WINDOWS_KEY_PASSWORD: ${{ secrets.MONEYBOX_WINDOWS_KEY_PASSWORD }}
         run: ./scripts/windows-update-signing.ps1 -Mode Sign
-      - name: Save Windows to H drive
+      - name: Stage Windows release
         run: |
-          $dest = "H:\actions-runner\_work\moneybox-builds\$env:GITHUB_RUN_ID\Windows"
-          New-Item -ItemType Directory -Force -Path $dest | Out-Null
-          $files = @(Get-ChildItem -Path 'src-tauri/target/release/bundle/nsis/*.exe' -File)
-          if ($files.Count -ne 1) { throw 'Expected one Windows installer' }
-          $version = (Get-Content -Raw 'src-tauri/tauri.conf.json' | ConvertFrom-Json).version
-          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid native version' }
-          Copy-Item -LiteralPath $files[0].FullName -Destination (Join-Path $dest "MONEYBOX-Windows-$version.exe") -Force
-          Copy-Item -LiteralPath ($files[0].FullName+'.sig') -Destination (Join-Path $dest "MONEYBOX-Windows-$version.exe.sig") -Force
-          Set-Content -LiteralPath (Join-Path $dest 'NATIVE-KEY-SHA256.txt') -Value $env:MONEYBOX_NATIVE_KEY_PIN -Encoding Ascii
-          Write-Host "Saved: $dest"
-  android:
-    runs-on: [self-hosted, Windows, X64, moneybox]
-    timeout-minutes: 90
-    if: github.ref == 'refs/heads/main'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - if: hashFiles('package-lock.json') != ''
-        run: npm.cmd ci --no-audit --no-fund
-      - if: hashFiles('package-lock.json') == ''
-        run: npm.cmd install --no-audit --no-fund
+          $dest=Join-Path $env:RUNNER_TEMP 'moneybox-release/Windows'
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          $files=@(Get-ChildItem 'src-tauri/target/release/bundle/nsis/*.exe' -File)
+          if($files.Count -ne 1){throw 'Expected one Windows installer'}
+          $version=(Get-Content -Raw 'src-tauri/tauri.conf.json'|ConvertFrom-Json).version
+          if($version -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid native version'}
+          Copy-Item -LiteralPath $files[0].FullName -Destination (Join-Path $dest "MONEYBOX-Windows-$version.exe")
+          Copy-Item -LiteralPath ($files[0].FullName+'.sig') -Destination (Join-Path $dest "MONEYBOX-Windows-$version.exe.sig")
+          Set-Content -LiteralPath (Join-Path $dest 'NATIVE-KEY-SHA256.txt') -Value $env:MONEYBOX_NATIVE_KEY_PIN -Encoding ascii
+          # Only the ephemeral hosted runner's compilation directory.
+          Remove-Item -LiteralPath 'src-tauri/target' -Recurse -Force
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Prepare Android SDK on H drive
-        run: ./scripts/setup-moneybox-runner.ps1 -Target Android
-      - run: npm.cmd test
+      - name: Prepare Android SDK
+        run: |
+          $sdk=$env:ANDROID_HOME
+          if(-not $sdk){$sdk=$env:ANDROID_SDK_ROOT}
+          if(-not $sdk){throw 'Android SDK not found on hosted image'}
+          $manager=Join-Path $sdk 'cmdline-tools/latest/bin/sdkmanager.bat'
+          if(-not(Test-Path $manager)){throw 'Android sdkmanager missing'}
+          $answers=Join-Path $env:RUNNER_TEMP 'sdk-license-answers.txt'
+          (1..100|ForEach-Object{'y'})|Set-Content -Encoding ascii $answers
+          try{
+            $command='""{0}" "--sdk_root={1}" --licenses < "{2}""' -f $manager,$sdk,$answers
+            & cmd.exe /d /s /c $command
+            if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+            $command='""{0}" "--sdk_root={1}" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0" < "{2}""' -f $manager,$sdk,$answers
+            & cmd.exe /d /s /c $command
+            if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          }finally{Remove-Item -LiteralPath $answers -Force -ErrorAction SilentlyContinue}
+          "ANDROID_HOME=$sdk" >> $env:GITHUB_ENV
+          "ANDROID_SDK_ROOT=$sdk" >> $env:GITHUB_ENV
       - run: npm.cmd run build
       - run: npx.cmd cap add android
       - run: node scripts/install-android-sms.mjs
@@ -132,43 +131,31 @@ jobs:
       - name: Build Android release APK
         working-directory: android
         run: .\gradlew.bat assembleRelease
-      - name: Sign and verify Android release
+      - name: Sign and verify Android release using original certificate
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MONEYBOX_ANDROID_KEYSTORE_B64: ${{ secrets.MONEYBOX_ANDROID_KEYSTORE_B64 }}
+          MONEYBOX_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.MONEYBOX_ANDROID_KEYSTORE_PASSWORD }}
         run: ./scripts/sign-android-release.ps1
-      - name: Verify packaged OCR assets
+      - name: Verify and stage Android release
         run: |
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $version = (Get-Content -Raw 'src-tauri/tauri.conf.json' | ConvertFrom-Json).version
-          $apk = (Resolve-Path "android/app/build/outputs/apk/release/MONEYBOX-Android-$version.apk").Path
-          $zip = [IO.Compression.ZipFile]::OpenRead($apk)
-          try {
-            foreach ($path in @('assets/public/ocr/lang/fas.traineddata','assets/public/ocr/lang/eng.traineddata','assets/public/ocr/worker.min.js')) {
-              if (-not $zip.GetEntry($path)) { throw "Missing $path" }
+          $version=(Get-Content -Raw 'src-tauri/tauri.conf.json'|ConvertFrom-Json).version
+          $apk=(Resolve-Path "android/app/build/outputs/apk/release/MONEYBOX-Android-$version.apk").Path
+          $zip=[IO.Compression.ZipFile]::OpenRead($apk)
+          try{
+            foreach($path in @('assets/public/ocr/lang/fas.traineddata','assets/public/ocr/lang/eng.traineddata','assets/public/ocr/worker.min.js')){
+              if(-not $zip.GetEntry($path)){throw "Missing $path"}
             }
-          } finally { $zip.Dispose() }
-      - name: Save Android to H drive
-        run: |
-          $dest = "H:\actions-runner\_work\moneybox-builds\$env:GITHUB_RUN_ID\Android"
-          New-Item -ItemType Directory -Force -Path $dest | Out-Null
-          $version = (Get-Content -Raw 'src-tauri/tauri.conf.json' | ConvertFrom-Json).version
-          Copy-Item -LiteralPath "android/app/build/outputs/apk/release/MONEYBOX-Android-$version.apk" -Destination $dest -Force
-          Copy-Item -LiteralPath 'android/app/build/outputs/apk/release/ANDROID-CERT-SHA256.txt' -Destination $dest -Force
-          Write-Host "Saved: $dest"
-  publish:
-    name: Publish installers to GitHub Releases
-    needs: [windows, android]
-    if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, Windows, X64, moneybox]
-    timeout-minutes: 20
-    permissions:
-      contents: write
-    steps:
-      - name: Publish official build pair
+          }finally{$zip.Dispose()}
+          $dest=Join-Path $env:RUNNER_TEMP 'moneybox-release/Android'
+          New-Item -ItemType Directory -Force $dest|Out-Null
+          Copy-Item -LiteralPath $apk -Destination $dest
+          Copy-Item -LiteralPath 'android/app/build/outputs/apk/release/ANDROID-CERT-SHA256.txt' -Destination $dest
+      - name: Publish verified installers directly to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $root = "H:\actions-runner\_work\moneybox-builds\$env:GITHUB_RUN_ID"
+          $root=Join-Path $env:RUNNER_TEMP 'moneybox-release'
           $windows = @(Get-ChildItem -LiteralPath (Join-Path $root 'Windows') -Filter '*.exe' -File)
           $android = @(Get-ChildItem -LiteralPath (Join-Path $root 'Android') -Filter '*.apk' -File)
           if ($windows.Count -ne 1 -or $android.Count -ne 1) { throw 'Expected exactly one EXE and one APK from this run.' }
@@ -185,6 +172,13 @@ jobs:
             @{ file=$sig; name=$sig.Name },
             @{ file=$android[0]; name=$android[0].Name }
           )
+          $tag = "v$version-build.$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT"
+          $manifest = Join-Path $root 'latest.json'
+          $signature = (Get-Content -Raw -LiteralPath $sig.FullName).Trim()
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($windows[0].Name)"
+          $data = @{version="$version+build.$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT";platforms=@{'windows-x86_64'=@{signature=$signature;url=$url}}}
+          [IO.File]::WriteAllText($manifest,($data|ConvertTo-Json -Depth 6 -Compress),[Text.UTF8Encoding]::new($false))
+          $assets += @{file=(Get-Item -LiteralPath $manifest);name='latest.json'}
           $checksums = Join-Path $root 'SHA256SUMS.txt'
           $assets | ForEach-Object { (Get-FileHash -LiteralPath $_.file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.name } | Set-Content -LiteralPath $checksums -Encoding Ascii
           $assets += @{ file=(Get-Item -LiteralPath $checksums); name='SHA256SUMS.txt' }
