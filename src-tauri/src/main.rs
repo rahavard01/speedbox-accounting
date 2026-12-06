@@ -11,6 +11,11 @@ fn main() {
         if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--moneybox-taskbar-check")) {
             std::process::exit(taskbar_identity::check());
         }
+        let args: Vec<_> = std::env::args_os().collect();
+        if args.get(1).map(|a| a.as_os_str()) == Some(std::ffi::OsStr::new("--moneybox-update-verify")) {
+            let ok = args.len()==4 && native_update::verify_own_installer(std::path::Path::new(&args[2]),std::path::Path::new(&args[3])).is_ok();
+            std::process::exit(if ok {0} else {26});
+        }
         taskbar_identity::set_process();
     }
     let context=tauri::generate_context!();

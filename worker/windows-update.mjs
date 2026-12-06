@@ -5,7 +5,7 @@ const ORIGIN='https://speedbox-accounting.fc25.workers.dev';
 const MAX=64*1024*1024;
 const TAG=/^v(\d+\.\d+\.\d+)-build\.(\d+)\.(\d+)$/;
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-function headers(token,accept){return {Authorization:'Bearer '+token,Accept:accept,'X-GitHub-Api-Version':'2022-11-28','User-Agent':'MONEYBOX-Release-Distribution'};}
+function headers(token,accept){return {...(token?{Authorization:'Bearer '+token}:{}),Accept:accept,'X-GitHub-Api-Version':'2022-11-28','User-Agent':'MONEYBOX-Release-Distribution'};}
 async function release(token,tag,fetcher){
  const r=await fetcher(API+'/releases/'+(tag?'tags/'+encodeURIComponent(tag):'latest'),{headers:headers(token,'application/vnd.github+json'),redirect:'error'});
  if(!r.ok)throw Error('release lookup');
@@ -30,8 +30,7 @@ async function assetResponse(token,id,fetcher){
 }
 export async function windowsUpdate(req,env,fetcher=fetch){
  if(req.method!=='GET')return json({error:'method'},405);
- const token=env.MONEYBOX_RELEASE_READ_TOKEN;
- if(!token)return json({error:'release distribution not configured'},503);
+ const token=env.MONEYBOX_RELEASE_READ_TOKEN||null;
  const path=new URL(req.url).pathname;
  try {
   if(path===PREFIX+'latest.json'){

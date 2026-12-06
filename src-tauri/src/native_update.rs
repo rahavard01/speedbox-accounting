@@ -8,7 +8,7 @@ use tauri_plugin_updater::{Update, Updater, UpdaterExt};
 
 pub(crate) const PUBLIC_KEY: &str = match option_env!("MONEYBOX_UPDATER_PUBLIC_KEY") { Some(v) => v, None => "" };
 const BUILD: &str = match option_env!("MONEYBOX_NATIVE_BUILD") { Some(v) => v, None => "0.0" };
-const ORIGIN: &str = "speedbox-accounting.fc25.workers.dev";
+const REPO: &str = "/rahavard01/speedbox-accounting/releases/download/";
 const MAX_INSTALLER: usize = 64 * 1024 * 1024;
 const MAX_META: usize = 64 * 1024;
 
@@ -44,9 +44,12 @@ fn updater(app: &AppHandle) -> Result<Updater> {
 }
 fn valid_url(update: &Update) -> bool {
     let u = &update.download_url;
-    u.scheme()=="https" && u.host_str()==Some(ORIGIN) && u.port_or_known_default()==Some(443)
-        && u.username().is_empty() && u.password().is_none() && u.query().is_none()
-        && u.path().starts_with("/api/v1/windows-update/download/")
+    let Some((version, build)) = update.version.split_once("+build.") else { return false; };
+    if build_number(build).is_none() { return false; }
+    let expected = format!("{REPO}v{version}-build.{build}/MONEYBOX-Windows-{version}.exe");
+    u.scheme()=="https" && u.host_str()==Some("github.com") && u.port_or_known_default()==Some(443)
+        && u.username().is_empty() && u.password().is_none() && u.query().is_none() && u.fragment().is_none()
+        && u.path()==expected
 }
 fn dir(app: &AppHandle) -> Result<PathBuf> {
     let d=app.path().app_local_data_dir().map_err(|e|e.to_string())?.join("native-update-v1");
@@ -101,13 +104,14 @@ pub(crate) async fn native_update_check(app: AppHandle, state: State<'_,UpdateSt
     if state.checking.swap(true,Ordering::AcqRel){return Ok(native_update_status(state));}
     let _guard=CheckGuard(&state.checking);
     set(&state,info("checking",None));
-    let result: Result<Value>=async {
+    let result: Result<Value> = async {
         let d=dir(&app)?; let _lock=lock(&d)?;
         let u=updater(&app)?;
         if let Some((update,_))=cached(&d,&u){return Ok(info("ready",Some(&update.version)));}
-        let Some(update)=u.check().await.map_err(|e|e.to_string())? else{return Ok(info("current",None));};
+        let Some(mut update)=u.check().await.map_err(|e|e.to_string())? else{return Ok(info("current",None));};
         if !valid_url(&update){return Err("Untrusted download origin".into());}
-        // The Worker limits signed installer sizes, and the updater verifies the signature.
+        // The official updater verifies both the installer signature and announced version.
+        update.timeout = Some(Duration::from_secs(120));
         set(&state,info("downloading",Some(&update.version)));
         let bytes=update.download(|_,_|{},||{}).await.map_err(|e|e.to_string())?;
         write_stage(&d,&update,&bytes)?;
@@ -134,4 +138,23 @@ mod tests {
     use super::*;
     #[test] fn build_numbers_are_numeric(){assert!(build_number("100.1")>build_number("99.5"));assert_eq!(build_number("3.2"),Some((3,2)));assert!(build_number("3").is_none());assert!(build_number("a.1").is_none());}
     #[test] fn rejects_oversized_metadata(){let p=std::env::temp_dir().join(format!("mbx-native-test-{}",std::process::id()));fs::write(&p,(MAX_META as u32+1).to_le_bytes()).unwrap();assert!(read_stage(&p).is_err());let _=fs::remove_file(p);}
+}
+
+/// CI checks the exact executable's embedded public key against its signed installer.
+pub(crate) fn verify_own_installer(path: &Path, signature_path: &Path) -> Result<()> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    use minisign_verify::{PublicKey, Signature};
+    let decode = |s: &str| -> Result<String> {
+        String::from_utf8(STANDARD.decode(s.trim()).map_err(|e|e.to_string())?).map_err(|e|e.to_string())
+    };
+    let public = PublicKey::decode(&decode(PUBLIC_KEY)?).map_err(|e|e.to_string())?;
+    let signature = Signature::decode(&decode(&fs::read_to_string(signature_path).map_err(|e|e.to_string())?)?).map_err(|e|e.to_string())?;
+    let mut bytes = Vec::new();
+    File::open(path).map_err(|e|e.to_string())?.take(MAX_INSTALLER as u64+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
+    if bytes.is_empty() || bytes.len()>MAX_INSTALLER { return Err("Installer size".into()); }
+    public.verify(&bytes,&signature,true).map_err(|e|e.to_string())?;
+    let expected = format!("{}+build.{}",env!("CARGO_PKG_VERSION"),BUILD);
+    let bound = signature.trusted_comment().split('\t').find_map(|field|field.strip_prefix("version:"));
+    if bound != Some(expected.as_str()) { return Err("Signed version mismatch".into()); }
+    Ok(())
 }

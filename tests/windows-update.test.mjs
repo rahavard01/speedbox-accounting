@@ -21,11 +21,19 @@ test('native installer redirect never receives repository credential',async()=>{
  const r=await windowsUpdate(new Request(base+'download/'+tag+'/10'),env,stub());assert.equal(r.status,200);assert.deepEqual([...new Uint8Array(await r.arrayBuffer())],[1,2,3]);
 });
 test('private repository routes fail closed',async()=>{
- assert.equal((await windowsUpdate(new Request(base+'latest.json'),{},stub())).status,503);
+ assert.equal((await windowsUpdate(new Request(base+'latest.json'),{},async(url,options)=>{assert.equal(options.headers.Authorization,undefined);return new Response(null,{status:404})})).status,503);
  assert.equal((await windowsUpdate(new Request(base+'download/'+tag+'/12'),env,stub())).status,404);
  assert.equal((await windowsUpdate(new Request(base+'latest.json'),env,stub({...release,draft:true}))).status,204);
  assert.equal((await windowsUpdate(new Request(base+'latest.json'),env,stub({...release,assets:release.assets.filter(x=>x.id!==11)}))).status,204);
 });
 test('unexpected asset redirect is rejected',async()=>{
  const r=await windowsUpdate(new Request(base+'download/'+tag+'/10'),env,async(url,o)=>url.includes('/tags/')?Response.json(release):new Response(null,{status:302,headers:{Location:'https://example.org/file'}}));assert.equal(r.status,503);
+});
+
+test('public distribution works without a repository credential',async()=>{
+ const r=await windowsUpdate(new Request(base+'latest.json'),{},async(url,options)=>{
+  assert.equal(options.headers?.Authorization,undefined);
+  return stub()(url,options);
+ });
+ assert.equal(r.status,200);
 });

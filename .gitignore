@@ -31,3 +31,9 @@ _moneybox-signing/
 
 # Generated Windows-only icon source
 src-tauri/windows-icon.png
+
+# Never commit update signing keys or secret backups.
+*.key
+password.txt
+_moneybox-native-signing/
+*.p12.b64

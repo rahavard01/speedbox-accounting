@@ -46,7 +46,7 @@
     "updater": {
       "pubkey": "",
       "endpoints": [
-        "https://speedbox-accounting.fc25.workers.dev/api/v1/windows-update/latest.json"
+        "https://github.com/rahavard01/speedbox-accounting/releases/latest/download/latest.json"
       ],
       "requireSignedVersion": true,
       "windows": {

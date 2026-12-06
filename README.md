@@ -1,7 +1,7 @@
 # MONEYBOX — 0.3.1
 نرم‌افزار حسابداری مستقل. اتصال به پنل اسپیدباکس عمداً انجام نشده است. نسخه توسعه آزمایشی، نه محصول آماده استفاده مالی واقعی.
 
-The private repository may be renamed to MONEYBOX by its owner. Existing app identifiers, IndexedDB name, encryption salt, Cloudflare Worker and D1 identifiers are intentionally preserved for compatibility. Use the repository’s current Clone URL.
+Repository name and app identifier are retained for compatible releases. Existing app identifiers, IndexedDB name, encryption salt, Cloudflare Worker and D1 identifiers are intentionally preserved for compatibility. Use the repository’s current Clone URL.
 
 ## Run locally
 Node.js 22, Git. PowerShell:
@@ -16,7 +16,7 @@ npm run preview
 Open http://127.0.0.1:4173. Use a new test vault name (English) and strong unique passphrase. Leave cloud URL blank for local mode. Browser must support Web Crypto and Web Locks. Different ports/origins have different local data. One tab at a time. Lock / switch business from Settings. Encrypted JSON backup requires the same vault name and passphrase; restore merges, not destructive replacement. CSV/XLSX is plaintext and must be protected.
 
 ## Installers (test)
-GitHub Actions > Build test installers > Run workflow (main), or check the push-triggered run. Download the Windows and Android artifacts only after successful builds; extract ZIP. Windows NSIS setup is unsigned; Android APK is debug-signed, not production release. Android debug keys may change on new builds; do not rely on updating in place or uninstall without encrypted backup. Install on personal test devices only. GitHub Actions consumes included runner minutes; do not enable paid billing for this project without approval.
+Official Windows and Android installers are published together under GitHub Releases. The standard GitHub-hosted release job runs only after the repository is public and the original signing keys have been migrated. See docs/NATIVE-RELEASES.md.
 
 ## iPhone and sync
 See docs/CLOUDFLARE.md. No Cloudflare resource is automatically deployed by the repo. Deploy the Worker with static assets on free tier, then install from Safari. Native builds use the same URL for cloud sync. No App Store account needed.
@@ -74,13 +74,10 @@ The iOS setup guide distinguishes iOS 27's automation trigger inside the shortcu
 On iOS Safari 18.4+ (including iOS 27), the pending SMS screen offers a read-only directory picker (`webkitdirectory`) and retains a multi-file fallback. Imports are local, ignore non-SMS filenames in selected folders, validate the three-line file format, skip invalid files rather than failing the entire batch, and report new, duplicate and skipped counts. Limit 20,000 selected files, 3,000 pending iOS candidates, 100,000 retained local fingerprints per profile; no silent fingerprint eviction. Previously evicted fingerprints from earlier versions cannot be recovered. The picker does not grant persistent access or deletion rights. Real iPhone directory picker still requires device testing. No financial payload in URL and no server transfer.
 
 ### Live UI updates
-Every normal build produces the OTA package automatically. The Windows and Android clients keep the local origin and receive compatible updates from the fixed Cloudflare HTTPS URL; iOS retains its PWA update path. No OTA signing keys or setup scripts are needed. See [docs/OTA.md](docs/OTA.md). Protect the Cloudflare deployment account and GitHub main branch: the release digest detects corruption, not malicious replacements.
+Every normal build produces the OTA package automatically. Android keeps the local origin and receives compatible OTA updates from the fixed Cloudflare HTTPS URL; iOS retains its PWA update path. No OTA signing keys or setup scripts are needed. See [docs/OTA.md](docs/OTA.md). Protect the Cloudflare deployment account and GitHub main branch: the release digest detects corruption, not malicious replacements.
+
 
 
 ## Windows Native automatic updates (0.4.5+)
 
-Windows uses a full signed NSIS installer, not the former Windows UI OTA loader. Android still uses its local OTA loader and the web/PWA keeps its service worker. Accounting data synchronization, application identifier, WebView origin and installation location are unchanged.
-
-One-time deployment prerequisite: in the Cloudflare Worker `speedbox-accounting`, add the encrypted secret `MONEYBOX_RELEASE_READ_TOKEN` using a fine-grained GitHub personal access token restricted to `rahavard01/speedbox-accounting` with read-only Contents permission. Never put this token in source, frontend or installer. The `/api/v1/windows-update/` endpoint intentionally distributes only official signed Windows installers and manifests; it does not expose repository contents or Android artifacts. Keep the repo private. Without that secret, native updates fail closed and installed apps continue to run normally.
-
-The Windows runner creates a separate permanent updater signing key in `H:\\actions-runner\\_moneybox-native-signing`; back up that protected directory securely, never rotate it casually. Release assets include the version-bound `.exe.sig`, and official release notes record the key fingerprint. On normal exit a verified cached installer runs in update mode without relaunching the application. Next normal launch uses the installed version. Manual installation of the first native-enabled release is required; the prior Windows OTA loader cannot replace its executable. Existing Android installations need the migration APK once because the previously shared native fingerprint included Windows files. Subsequent Windows-only edits no longer invalidate Android OTA. The build number and attempt in the signed version distinguish same-version Windows rebuilds. Native installation uses Tauri/NSIS rather than SERVERBOX’s separate launcher rollback architecture; retain a backup before the initial migration and test upgrade on a disposable installation before production use.
+Windows downloads complete version-bound signed installers directly from GitHub Releases, stages them, and installs on normal close. No separate Windows UI OTA or GitHub token in the app. Android continues OTA; web/PWA and cloud accounting sync are unchanged. See [native releases and migration](docs/NATIVE-RELEASES.md) before making the repository public.
