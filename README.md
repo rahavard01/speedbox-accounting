@@ -75,3 +75,12 @@ On iOS Safari 18.4+ (including iOS 27), the pending SMS screen offers a read-onl
 
 ### Live UI updates
 Every normal build produces the OTA package automatically. The Windows and Android clients keep the local origin and receive compatible updates from the fixed Cloudflare HTTPS URL; iOS retains its PWA update path. No OTA signing keys or setup scripts are needed. See [docs/OTA.md](docs/OTA.md). Protect the Cloudflare deployment account and GitHub main branch: the release digest detects corruption, not malicious replacements.
+
+
+## Windows Native automatic updates (0.4.5+)
+
+Windows uses a full signed NSIS installer, not the former Windows UI OTA loader. Android still uses its local OTA loader and the web/PWA keeps its service worker. Accounting data synchronization, application identifier, WebView origin and installation location are unchanged.
+
+One-time deployment prerequisite: in the Cloudflare Worker `speedbox-accounting`, add the encrypted secret `MONEYBOX_RELEASE_READ_TOKEN` using a fine-grained GitHub personal access token restricted to `rahavard01/speedbox-accounting` with read-only Contents permission. Never put this token in source, frontend or installer. The `/api/v1/windows-update/` endpoint intentionally distributes only official signed Windows installers and manifests; it does not expose repository contents or Android artifacts. Keep the repo private. Without that secret, native updates fail closed and installed apps continue to run normally.
+
+The Windows runner creates a separate permanent updater signing key in `H:\\actions-runner\\_moneybox-native-signing`; back up that protected directory securely, never rotate it casually. Release assets include the version-bound `.exe.sig`, and official release notes record the key fingerprint. On normal exit a verified cached installer runs in update mode without relaunching the application. Next normal launch uses the installed version. Manual installation of the first native-enabled release is required; the prior Windows OTA loader cannot replace its executable. Existing Android installations need the migration APK once because the previously shared native fingerprint included Windows files. Subsequent Windows-only edits no longer invalidate Android OTA. The build number and attempt in the signed version distinguish same-version Windows rebuilds. Native installation uses Tauri/NSIS rather than SERVERBOX’s separate launcher rollback architecture; retain a backup before the initial migration and test upgrade on a disposable installation before production use.

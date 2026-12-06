@@ -1,9 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-mod ota;
 #[cfg(target_os = "windows")]
 mod window_geometry;
 #[cfg(target_os = "windows")]
 mod taskbar_identity;
+#[cfg(target_os = "windows")]
+mod native_update;
 fn main() {
     #[cfg(target_os = "windows")]
     {
@@ -12,25 +13,33 @@ fn main() {
         }
         taskbar_identity::set_process();
     }
-    let mut context=tauri::generate_context!();
-    let state=ota::prepare(&mut context);
-    tauri::Builder::default()
-        .manage(state)
+    let context=tauri::generate_context!();
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_dialog::init());
+    #[cfg(target_os = "windows")]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new()
+            .pubkey(native_update::PUBLIC_KEY)
+            .target("windows-x86_64")
+            .build())
+        .manage(native_update::UpdateState::default())
+        .invoke_handler(tauri::generate_handler![native_update::native_update_status,native_update::native_update_check])
         .setup(|app| {
-            #[cfg(target_os = "windows")]
-            {
-                use tauri::Manager;
-                if let Some(window) = app.get_webview_window("main") {
-                    taskbar_identity::set_window(&window);
-                    window_geometry::restore_and_track(app, &window);
-                    window.show()?;
-                }
+            use tauri::Manager;
+            if let Some(window) = app.get_webview_window("main") {
+                taskbar_identity::set_window(&window);
+                window_geometry::restore_and_track(app, &window);
+                window.show()?;
             }
             Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![ota::ota_healthy,ota::ota_status,ota::ota_check])
-        .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_dialog::init())
-        .run(context)
-        .expect("error while running MONEYBOX");
+        });
+    builder.build(context).expect("error while building MONEYBOX")
+        .run(|app,event| {
+            #[cfg(target_os = "windows")]
+            if let tauri::RunEvent::ExitRequested { code: None, .. } = event {
+                // Normal window close only; never force an app restart during work.
+                native_update::apply_on_exit(app);
+            }
+        });
 }

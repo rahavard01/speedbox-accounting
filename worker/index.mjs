@@ -1,4 +1,5 @@
 import {registrationPage,verifyRegistration} from './registration.mjs';
+import {windowsUpdate} from './windows-update.mjs';
 const allowedOrigins=new Set(['https://tauri.localhost','http://tauri.localhost','tauri://localhost','https://localhost','http://localhost','capacitor://localhost','http://127.0.0.1:5173','http://127.0.0.1:4173']);
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
@@ -40,6 +41,7 @@ export default {async fetch(req,env){const u=new URL(req.url);const origin=req.h
  const headers={'Cache-Control':'no-store','Content-Type':'application/json','Vary':'Origin','X-Content-Type-Options':'nosniff',...(cors?{'Access-Control-Allow-Origin':cors,'Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Turnstile-Token'}:{})};
  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
  if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
+ if(u.pathname.startsWith('/api/v1/windows-update/'))return windowsUpdate(req,env);
  if(origin&&!cors)return json({error:'origin'},403);
  if(u.pathname==='/api/v1/registration/check'&&req.method==='GET')return registrationPage(req,env);
  const credentialMatch=/^\/api\/v1\/vault\/([a-f0-9]{64})\/credentials$/.exec(u.pathname);

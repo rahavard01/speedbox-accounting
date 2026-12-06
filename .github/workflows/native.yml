@@ -14,6 +14,11 @@ on:
       - 'scripts/build-ui.mjs'
       - 'scripts/setup-moneybox-runner.ps1'
       - 'scripts/sign-android-release.ps1'
+      - 'scripts/windows-update-signing.ps1'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.*'
       - 'scripts/ota-*.mjs'
       - 'native/android/**'
       - 'src/bank-sms.mjs'
@@ -25,6 +30,9 @@ on:
       - 'public/moneybox-signin.svg'
       - 'package.json'
       - 'package-lock.json'
+concurrency:
+  group: moneybox-native-publish
+  cancel-in-progress: false
 permissions:
   contents: read
 env:
@@ -57,6 +65,10 @@ jobs:
         run: npm.cmd install --no-audit --no-fund
       - name: Prepare Rust on H drive
         run: ./scripts/setup-moneybox-runner.ps1 -Target Windows
+      - name: Prepare persistent Windows update signing key
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/windows-update-signing.ps1 -Mode Prepare
       - run: npm.cmd test
       - run: npm.cmd run icons
       - run: node scripts/icons.mjs --windows
@@ -76,6 +88,8 @@ jobs:
           }
           if ($process.ExitCode -ne 0) { throw "Windows Shell identity check failed (exit $($process.ExitCode))" }
           Write-Host 'Verified stable MONEYBOX process AppID, HWND AppID, relaunch target, icon and display name.'
+      - name: Sign Windows installer for Native automatic updates
+        run: ./scripts/windows-update-signing.ps1 -Mode Sign
       - name: Save Windows to H drive
         run: |
           $dest = "H:\actions-runner\_work\moneybox-builds\$env:GITHUB_RUN_ID\Windows"
@@ -85,6 +99,8 @@ jobs:
           $version = (Get-Content -Raw 'src-tauri/tauri.conf.json' | ConvertFrom-Json).version
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid native version' }
           Copy-Item -LiteralPath $files[0].FullName -Destination (Join-Path $dest "MONEYBOX-Windows-$version.exe") -Force
+          Copy-Item -LiteralPath ($files[0].FullName+'.sig') -Destination (Join-Path $dest "MONEYBOX-Windows-$version.exe.sig") -Force
+          Set-Content -LiteralPath (Join-Path $dest 'NATIVE-KEY-SHA256.txt') -Value $env:MONEYBOX_NATIVE_KEY_PIN -Encoding Ascii
           Write-Host "Saved: $dest"
   android:
     runs-on: [self-hosted, Windows, X64, moneybox]
@@ -161,8 +177,12 @@ jobs:
           if ($android[0].Name -ne "MONEYBOX-Android-$version.apk") { throw 'Native versions differ' }
           $cert = (Get-Content -Raw -LiteralPath (Join-Path $root 'Android\ANDROID-CERT-SHA256.txt')).Trim()
           if ($cert -notmatch '^[0-9a-f]{64}$') { throw 'Invalid Android certificate fingerprint' }
+          $sig = Get-Item -LiteralPath ($windows[0].FullName+'.sig')
+          $nativePin = (Get-Content -Raw -LiteralPath (Join-Path $root 'Windows\NATIVE-KEY-SHA256.txt')).Trim()
+          if ($nativePin -notmatch '^[0-9a-f]{64}$') { throw 'Invalid Windows updater fingerprint' }
           $assets = @(
             @{ file=$windows[0]; name=$windows[0].Name },
+            @{ file=$sig; name=$sig.Name },
             @{ file=$android[0]; name=$android[0].Name }
           )
           $checksums = Join-Path $root 'SHA256SUMS.txt'
@@ -176,7 +196,7 @@ jobs:
             tag_name=$tag
             target_commitish=$env:GITHUB_SHA
             name="MONEYBOX v$version"
-            body="Commit: $env:GITHUB_SHA. Build $env:GITHUB_RUN_NUMBER. Windows installer is unsigned. Android release APK is signed with the persistent MONEYBOX release key. Back up existing data before migrating from debug builds. Android certificate SHA256: $cert. SHA-256 file checksums are attached."
+            body="Commit: $env:GITHUB_SHA. Build $env:GITHUB_RUN_NUMBER. Windows installer is not Authenticode-signed; Native updater signature attached. Native updater key SHA256: $nativePin. Android release APK is signed with the persistent MONEYBOX release key. Back up existing data before migrating from debug builds. Android certificate SHA256: $cert. SHA-256 file checksums are attached."
             draft=$true
             prerelease=$false
             make_latest='false'

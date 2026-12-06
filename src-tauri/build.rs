@@ -1,4 +1,6 @@
 fn main() {
+    println!("cargo:rerun-if-env-changed=MONEYBOX_UPDATER_PUBLIC_KEY");
+    println!("cargo:rerun-if-env-changed=MONEYBOX_NATIVE_BUILD");
     #[cfg(target_os = "windows")]
     {
         println!("cargo:rerun-if-changed=src/taskbar_identity.cpp");

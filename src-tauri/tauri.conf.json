@@ -1,6 +1,6 @@
 {
   "productName": "MONEYBOX",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "identifier": "ir.speedbox.accounting",
   "build": {
     "beforeBuildCommand": "npm run build",
@@ -41,5 +41,17 @@
       "icons/128x128.png",
       "icons/128x128@2x.png"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": [
+        "https://speedbox-accounting.fc25.workers.dev/api/v1/windows-update/latest.json"
+      ],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

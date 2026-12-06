@@ -29,8 +29,11 @@ if ($Target -eq 'Windows') {
         Require-NativeSuccess 'Rustup installation'
         Remove-Item -LiteralPath $exe -Force
     }
-    & $rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
-    Require-NativeSuccess 'Rust toolchain'
+    & $rustup run stable-x86_64-pc-windows-msvc rustc --version
+    if ($LASTEXITCODE -ne 0) {
+        & $rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+        Require-NativeSuccess 'Rust toolchain'
+    }
     & $rustup default stable-x86_64-pc-windows-msvc
     Require-NativeSuccess 'Rust default'
     $bin = Join-Path $env:CARGO_HOME 'bin'
@@ -40,8 +43,8 @@ if ($Target -eq 'Windows') {
     exit 0
 }
 # Reuse a complete existing SDK; otherwise keep the new SDK on H.
-$sdk = @($env:ANDROID_HOME,$env:ANDROID_SDK_ROOT,'H:\Android\Sdk','C:\Android\Sdk',(Join-Path $env:LOCALAPPDATA 'Android\Sdk')) |
-    Where-Object { $_ -and (Test-Path (Join-Path $_ 'platforms\android-35\android.jar')) -and (Test-Path (Join-Path $_ 'build-tools\35.0.0\aapt2.exe')) -and (Test-Path (Join-Path $_ 'build-tools\34.0.0\aapt2.exe')) -and (Test-Path (Join-Path $_ 'licenses\android-sdk-license')) } |
+$sdk = @($env:ANDROID_HOME,$env:ANDROID_SDK_ROOT,(Join-Path $root 'android-sdk'),'H:\Android\Sdk','C:\Android\Sdk',(Join-Path $env:LOCALAPPDATA 'Android\Sdk')) |
+    Where-Object { $_ -and (Test-Path (Join-Path $_ 'platforms\android-35\android.jar')) -and (Test-Path (Join-Path $_ 'build-tools\35.0.0\aapt2.exe')) -and (Test-Path (Join-Path $_ 'build-tools\34.0.0\aapt2.exe')) -and (Test-Path (Join-Path $_ 'platform-tools\adb.exe')) -and (Test-Path (Join-Path $_ 'licenses\android-sdk-license')) } |
     Select-Object -First 1
 if (-not $sdk) {
     $sdk = Join-Path $root 'android-sdk'

@@ -1,6 +1,6 @@
 [package]
 name = "speedbox-accounting"
-version = "0.4.4"
+version = "0.4.5"
 description = "MONEYBOX"
 edition = "2021"
 [build-dependencies]
@@ -11,14 +11,12 @@ tauri = { version = "2", features = [] }
 tauri-plugin-fs = "2"
 tauri-plugin-dialog = "2"
 
-# HTTPS offline UI updates. Native APIs and webview origin stay unchanged.
-base64 = "0.22"
-flate2 = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha2 = "0.10"
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 fs2 = "0.4"
 
 [target.'cfg(windows)'.build-dependencies]
 cc = "1"
+
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-updater = "=2.14.1"
