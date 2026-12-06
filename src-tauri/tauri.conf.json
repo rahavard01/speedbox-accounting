@@ -1,6 +1,6 @@
 {
   "productName": "MONEYBOX",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "identifier": "ir.speedbox.accounting",
   "build": {
     "beforeBuildCommand": "npm run build",
@@ -13,10 +13,12 @@
       {
         "title": "MONEYBOX",
         "width": 1200,
-        "height": 800,
+        "height": 760,
         "minWidth": 375,
-        "minHeight": 550,
-        "useHttpsScheme": true
+        "minHeight": 520,
+        "useHttpsScheme": true,
+        "center": true,
+        "visible": false
       }
     ],
     "security": {
