@@ -4,6 +4,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <shobjidl.h>
+#include <shellapi.h>
 #include <propsys.h>
 #include <propvarutil.h>
 #include <string>
