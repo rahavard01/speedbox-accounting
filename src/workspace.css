@@ -719,9 +719,9 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .apk-update-modal .modal-actions button{min-width:0;white-space:normal}
 .app .ota-panel .apk-install-action{width:100%;margin-top:12px}
 
-/* Dashboard-only tint, calibrated from the approved reference's background
-   pixels. Dark palettes retain its deep jewel hues; light palettes use
-   their own surface and semantic colors. No layout or typography changes. */
+/* Dashboard-only tint. The four financial tiles retain the approved
+   dark reference colors in light palettes too. Quick actions remain subtle.
+   No layout or typography changes. */
 .app .ledger-metrics,.app .quick-strip{
  --dashboard-tint-green:var(--positive);
  --dashboard-tint-red:var(--negative);
@@ -746,18 +746,28 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .ledger-metric:nth-child(2),.app .quick-strip>button:nth-child(2){--dashboard-tint:var(--dashboard-tint-red)}
 .app .ledger-metric:nth-child(3),.app .quick-strip>button:nth-child(3){--dashboard-tint:var(--dashboard-tint-blue)}
 .app .ledger-metric:nth-child(4),.app .quick-strip>button:nth-child(4),.app .quick-strip>button.quick-sms{--dashboard-tint:var(--dashboard-tint-violet)}
-:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app :is(.ledger-metrics,.quick-strip){
- --dashboard-metric-start:20%;
- --dashboard-metric-end:11%;
- --dashboard-metric-edge:38%;
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .quick-strip{
  --dashboard-quick-start:4%;
  --dashboard-quick-end:2%;
 }
-:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metrics>.ledger-metric:nth-child(n){
- --dashboard-fill-start:var(--dashboard-tint);
- --dashboard-fill-end:var(--dashboard-tint);
- --dashboard-tint-edge:var(--dashboard-tint);
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metrics{
+ --dashboard-metric-start:100%;
+ --dashboard-metric-end:100%;
+ --dashboard-metric-edge:100%;
 }
+/* Keep the light theme everywhere outside these four dark-colored tiles.
+   Local palette tokens reproduce the approved obsidian tile foregrounds. */
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metrics>.ledger-metric{
+ --text:#f3f4f7;
+ --muted:#a5a9b5;
+ --positive:#58dbac;
+ --negative:#ff8293;
+ --section-blue:#83baff;
+ --section-violet:#c5a5ff;
+ color:var(--text);
+ color-scheme:dark;
+}
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metrics>.ledger-metric small{color:var(--muted)}
 .app .ledger-metrics>.ledger-metric:nth-child(n){
  background:linear-gradient(165deg,color-mix(in srgb,var(--dashboard-fill-start) var(--dashboard-metric-start),var(--surface)),color-mix(in srgb,var(--dashboard-fill-end) var(--dashboard-metric-end),var(--surface)));
  outline:1px solid color-mix(in srgb,var(--dashboard-tint-edge) var(--dashboard-metric-edge),var(--line));

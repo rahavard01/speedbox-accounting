@@ -2,6 +2,8 @@ import {test,expect} from '@playwright/test';
 test('dashboard-only semantic tints in all palettes without changing geometry',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('satin-theme');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  const overview=page.locator('.ledger-overview'),metric=page.locator('.ledger-metric').first();await expect(overview).toBeVisible();const initial=await overview.boundingBox();
+ await page.evaluate(()=>document.documentElement.dataset.theme='obsidian');
+ const reference=await page.locator('.ledger-metric').evaluateAll(elements=>elements.map(e=>{const s=getComputedStyle(e);return [s.backgroundImage,s.outlineColor]}));
  for(const theme of ['midnight','dark','light','emerald','gold','violet','graphite','paper','sand','ocean','sage','obsidian']){
   await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
   await expect(page.locator('body')).toHaveCSS('background-image','none');await expect(overview).toHaveCSS('background-image','none');expect(await overview.evaluate(e=>getComputedStyle(e).borderTopColor)).toBe(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--line').trim().replace(/^#([0-9a-f]{6})$/i,(_,hex)=>'rgb('+[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')')));
@@ -10,11 +12,16 @@ test('dashboard-only semantic tints in all palettes without changing geometry',a
   expect(metrics).toHaveLength(4);expect(quick).toHaveLength(5);
   const metricFills=await Promise.all(metrics.map(card=>card.evaluate(e=>getComputedStyle(e).backgroundImage)));
   expect(new Set(metricFills).size).toBe(4);
-  if(!light){
-   const expected=['#0e3629','#36202a','#04324b','#301e47'];
-   for(let i=0;i<4;i++)expect(await metrics[i].evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-fill-start').trim())).toBe(expected[i]);
+  if(light)expect(await page.locator('.ledger-metric').evaluateAll(elements=>elements.map(e=>{const s=getComputedStyle(e);return [s.backgroundImage,s.outlineColor]}))).toEqual(reference);
+  const expected=['#0e3629','#36202a','#04324b','#301e47'];
+  for(let i=0;i<4;i++)expect(await metrics[i].evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-fill-start').trim())).toBe(expected[i]);
+  if(light){
+   for(const card of metrics){
+    await expect(card.locator('.ledger-metric-label')).toHaveCSS('color','rgb(243, 244, 247)');
+    await expect(card.locator('small')).toHaveCSS('color','rgb(165, 169, 181)');
+   }
   }
-  for(const card of metrics){await expect(card).toHaveCSS('background-image',/linear-gradient/);await expect(card).toHaveCSS('box-shadow','none');await expect(card).toHaveCSS('outline-width','1px');expect(await card.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-metric-start').trim())).toBe(light?'20%':theme==='obsidian'?'100%':'85%');}
+  for(const card of metrics){await expect(card).toHaveCSS('background-image',/linear-gradient/);await expect(card).toHaveCSS('box-shadow','none');await expect(card).toHaveCSS('outline-width','1px');expect(await card.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-metric-start').trim())).toBe(light||theme==='obsidian'?'100%':'85%');}
   for(const button of quick){await expect(button).toHaveCSS('background-image',/linear-gradient/);expect(await button.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-quick-start').trim())).toBe(light?'4%':'6%');}
   expect(await overview.evaluate(e=>getComputedStyle(e,'::before').content)).toBe('none');
   await expect(overview.locator('.sync-dot')).toHaveCount(1);
