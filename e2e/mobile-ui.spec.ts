@@ -11,6 +11,8 @@ test('mobile Persian dates, drawer, branding and themes',async({page})=>{
  await expect.poll(()=>page.evaluate(()=>document.body.style.position)).toBe('fixed');
  await page.getByRole('button',{name:'یادآوری‌ها',exact:true}).click();
  await expect(page.getByRole('heading',{name:'یادآوری‌ها',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'یادآوری جدید',exact:true}).click();
+ await expect(page.locator('.reminder-form')).toBeVisible();
  await expect(page.locator('input[type=date]')).toHaveCount(0);
  await expect(page.locator('.solar-control input').first()).toHaveValue(/^\d{4}\/\d{2}\/\d{2}$|^[۰-۹]{4}\/[۰-۹]{2}\/[۰-۹]{2}$/);
  await page.getByRole('button',{name:'باز کردن تقویم شمسی'}).first().click();
