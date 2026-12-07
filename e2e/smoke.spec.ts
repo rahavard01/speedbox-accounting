@@ -11,13 +11,13 @@ test('local vault, postings, invoice and password rejection',async({page})=>{
  await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('1000');
  await page.getByRole('button',{name:'ثبت دریافت',exact:true}).click();
  await expect(page.getByText('test income',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'کالا و خدمات',exact:true}).click();
+ await page.getByRole('button',{name:'کالا و خدمات',exact:true}).click();await page.getByRole('button',{name:'کالا یا خدمت جدید',exact:true}).click();
  await page.getByLabel('نام',{exact:true}).fill('test product');
  await page.getByLabel('کد / بارکد').fill('P1');
  await page.getByLabel('قیمت پیشنهادی فروش (تومان)').fill('150');
  await page.getByRole('button',{name:'ثبت کالا / خدمت'}).click();
  await expect(page.getByText('test product',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'فاکتور خرید و فروش',exact:true}).click();
+ await page.getByRole('button',{name:'فاکتور خرید و فروش',exact:true}).click();await page.getByRole('button',{name:'فاکتور جدید',exact:true}).click();
  await page.getByLabel('نوع فاکتور').selectOption('purchase');
  await page.getByLabel('شماره فاکتور').fill('INV-1');
  await page.getByLabel('کالا یا خدمت',{exact:true}).selectOption({label:'test product'});

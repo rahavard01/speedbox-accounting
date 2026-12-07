@@ -4,7 +4,7 @@ test('large rial amounts fit on one line in all dashboard cards and resize corre
  await page.getByRole('button',{name:'ثبت درآمد',exact:true}).click();await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('15000000000');await page.getByRole('button',{name:'ثبت دریافت',exact:true}).click();
  await expect(page.locator('.ledger-metric').first().locator('.dashboard-amount-text')).toHaveText('۱۵٬۰۰۰٬۰۰۰٬۰۰۰');
  await page.getByRole('button',{name:'ثبت هزینه',exact:true}).click();await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('1000000000');await page.getByRole('button',{name:'ثبت پرداخت',exact:true}).click();
- await page.getByRole('button',{name:'منو',exact:true}).click();await page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();await page.getByLabel('واحد پول برنامه').selectOption('IRR');await expect(page.getByLabel('واحد پول برنامه')).toHaveValue('IRR');await page.getByRole('button',{name:'رفتن به داشبورد',exact:true}).click();
+ await page.getByRole('button',{name:'تنظیمات',exact:true}).click();await page.getByLabel('واحد پول برنامه').selectOption('IRR');await expect(page.getByLabel('واحد پول برنامه')).toHaveValue('IRR');await page.getByRole('button',{name:'رفتن به داشبورد',exact:true}).click();
  await expect(page.locator('.ledger-metric').first().locator('.dashboard-amount-text')).toHaveText('۱۵۰٬۰۰۰٬۰۰۰٬۰۰۰');
  for(const width of [320,350,390,430,768,1280,390]){
   await page.setViewportSize({width,height:844});
@@ -35,7 +35,7 @@ test('dashboard remembers the selected period and only stores an applied custom 
  const period=page.getByLabel('بازه وضعیت مالی');
  await expect(period).toHaveAttribute('data-select-mode','anchored');
  await period.click();await expect(page.getByRole('listbox',{name:'بازه وضعیت مالی'})).toBeVisible();await page.getByRole('listbox',{name:'بازه وضعیت مالی'}).getByRole('option',{name:'امروز',exact:true}).click();await expect(period).toHaveValue('today');await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-period-v1')||'{}').period)).toBe('today');
- await page.getByRole('button',{name:'منو',exact:true}).click();await page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();await page.getByRole('button',{name:'رفتن به داشبورد',exact:true}).click();await expect(period).toHaveValue('today');
+ await page.getByRole('button',{name:'تنظیمات',exact:true}).click();await page.getByRole('button',{name:'رفتن به داشبورد',exact:true}).click();await expect(period).toHaveValue('today');
  await period.selectOption('custom');await page.locator('.dashboard-range').getByRole('button',{name:'انصراف'}).click();await expect(period).toHaveValue('today');
  await period.selectOption('month');await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-period-v1')||'{}').period)).toBe('month');
 });
@@ -45,7 +45,7 @@ test('operations and SMS share one dashboard section and saved toggle',async({pa
  await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('operations-prefs');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  const operations=page.locator('.dashboard-operations'),sms=page.locator('.dashboard-sms-card');
  await expect(operations.getByRole('heading',{name:'عملیات',exact:true})).toBeVisible();await expect(operations.getByRole('heading',{name:'عملیات',exact:true}).locator('svg')).toHaveCount(0);await expect(operations.locator('.dashboard-sms-card')).toBeVisible();
- await expect(operations.locator('.quick-strip>button')).toHaveText(['ثبت انتقال','ثبت درآمد','ثبت هزینه','خواندن رسید']);await expect(sms).toBeVisible();
+ await expect(operations.locator('.quick-strip>button')).toHaveText(['ثبت انتقال','ثبت درآمد','ثبت هزینه','یادآوری جدید']);await expect(sms).toBeVisible();
  for(const width of [320,390,768,1280]){
   await page.setViewportSize({width,height:844});
   const boxes=await operations.locator('.quick-strip>button').evaluateAll(elements=>elements.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width}}));

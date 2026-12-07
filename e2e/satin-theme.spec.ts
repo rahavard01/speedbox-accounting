@@ -44,7 +44,7 @@ test('dashboard-only semantic tints in all palettes without changing geometry',a
 });
 
 test('original graphite, obsidian and light backgrounds survive theme switches and reload',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('theme-persistence');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await page.getByRole('button',{name:'منو',exact:true}).click();await page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();
+ await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('theme-persistence');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await page.getByRole('button',{name:'تنظیمات',exact:true}).click();
  for(const [name,id,bg] of [['مشکی مطلق و نقره‌ای','obsidian','rgb(8, 9, 11)'],['روشن کلاسیک','light','rgb(244, 246, 251)'],['گرافیت مینیمال','graphite','rgb(24, 25, 28)']]){
   await page.locator('.theme-option').filter({hasText:name}).click();await expect(page.locator('html')).toHaveAttribute('data-theme',id);await expect(page.locator('body')).toHaveCSS('background-color',bg);await expect(page.locator('body')).toHaveCSS('background-image','none');await expect.poll(()=>page.evaluate(()=>localStorage.getItem('sba-theme'))).toBe(id);
  }
