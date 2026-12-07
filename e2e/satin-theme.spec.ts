@@ -15,11 +15,14 @@ test('dashboard-only semantic tints in all palettes without changing geometry',a
   for(let i=0;i<4;i++)expect(await metrics[i].evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-fill-start').trim())).toBe(expected[i]);
   if(light){
    for(const card of metrics){
+    await expect(card).toHaveCSS('background-image',/radial-gradient.*linear-gradient/);
+    expect(await card.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-metric-glow').trim())).toBe('18%');
     expect(await card.locator('.ledger-metric-label').evaluate(e=>getComputedStyle(e).color)).toBe(await page.evaluate(()=>{const p=document.createElement('span');p.style.color='var(--text)';document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c}));
     const colors=await card.evaluate(e=>{
      const p=document.createElement('span'),canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d')!;e.append(p);
      const sample=(v:string)=>{p.style.color=v;ctx.fillStyle=getComputedStyle(p).color;ctx.fillRect(0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3)};
-     const fill=sample('color-mix(in srgb,var(--dashboard-fill-start) var(--dashboard-metric-start),var(--surface))');
+     // Conservative darkest possible point: both the tint and glow at maximum strength.
+     const fill=sample('color-mix(in srgb,var(--dashboard-fill-start) 31.12%,var(--surface))');
      const text=sample('var(--text)'),amount=sample('color-mix(in srgb,var(--muted) 78%,var(--text))');p.remove();
      const lum=(rgb:number[])=>rgb.map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
      return {lightness:lum(fill),textContrast:(lum(fill)+.05)/(lum(text)+.05),amountContrast:(lum(fill)+.05)/(lum(amount)+.05)};
@@ -27,8 +30,8 @@ test('dashboard-only semantic tints in all palettes without changing geometry',a
     expect(colors.lightness).toBeGreaterThan(.55);expect(colors.textContrast).toBeGreaterThanOrEqual(4.5);expect(colors.amountContrast).toBeGreaterThanOrEqual(4.5);
    }
   }
-  for(const card of metrics){await expect(card).toHaveCSS('background-image',/linear-gradient/);await expect(card).toHaveCSS('box-shadow','none');await expect(card).toHaveCSS('outline-width','1px');expect(await card.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-metric-start').trim())).toBe(light?'34%':theme==='obsidian'?'100%':'85%');}
-  for(const button of quick){await expect(button).toHaveCSS('background-image',/linear-gradient/);expect(await button.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-quick-start').trim())).toBe(light?'4%':'6%');}
+  for(const card of metrics){await expect(card).toHaveCSS('background-image',/linear-gradient/);await expect(card).toHaveCSS('box-shadow','none');await expect(card).toHaveCSS('outline-width','1px');expect(await card.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-metric-start').trim())).toBe(light?'16%':theme==='obsidian'?'100%':'85%');}
+  for(const button of quick){await expect(button).toHaveCSS('background-image',/linear-gradient/);expect(await button.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-quick-start').trim())).toBe(light?'9%':'10%');}
   expect(await overview.evaluate(e=>getComputedStyle(e,'::before').content)).toBe('none');
   await expect(overview.locator('.sync-dot')).toHaveCount(1);
   for(const row of await page.locator('.dashboard-accounts .account-nav-row,.agenda-row,.activity-row').all())await expect(row).toHaveCSS('background-image','none');

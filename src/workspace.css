@@ -719,8 +719,9 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .apk-update-modal .modal-actions button{min-width:0;white-space:normal}
 .app .ota-panel .apk-install-action{width:100%;margin-top:12px}
 
-/* Dashboard-only tint. Preserve approved dark palettes; use rich light
-   semantic fills on the light palettes. Quick actions stay unchanged. */
+/* Dashboard-only tint. Preserve approved dark financial tiles.
+   Light cards use a translucent color wash with a localized soft highlight
+   over the original theme surface, rather than a solid pastel fill. */
 .app .ledger-metrics,.app .quick-strip{
  --dashboard-tint-green:var(--positive);
  --dashboard-tint-red:var(--negative);
@@ -729,8 +730,8 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
  --dashboard-metric-start:85%;
  --dashboard-metric-end:85%;
  --dashboard-metric-edge:85%;
- --dashboard-quick-start:6%;
- --dashboard-quick-end:3%;
+ --dashboard-quick-start:10%;
+ --dashboard-quick-end:5%;
 }
 :root[data-theme=obsidian] .app .ledger-metrics{
  --dashboard-metric-start:100%;
@@ -746,13 +747,14 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .ledger-metric:nth-child(3),.app .quick-strip>button:nth-child(3){--dashboard-tint:var(--dashboard-tint-blue)}
 .app .ledger-metric:nth-child(4),.app .quick-strip>button:nth-child(4),.app .quick-strip>button.quick-sms{--dashboard-tint:var(--dashboard-tint-violet)}
 :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .quick-strip{
- --dashboard-quick-start:4%;
- --dashboard-quick-end:2%;
+ --dashboard-quick-start:9%;
+ --dashboard-quick-end:4%;
 }
 :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metrics{
- --dashboard-metric-start:34%;
- --dashboard-metric-end:22%;
- --dashboard-metric-edge:55%;
+ --dashboard-metric-start:16%;
+ --dashboard-metric-end:6%;
+ --dashboard-metric-edge:44%;
+ --dashboard-metric-glow:18%;
  --dashboard-card-muted:var(--muted);
 }
 :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metric:nth-child(1){--dashboard-fill-start:#00a875;--dashboard-fill-end:#00a875;--dashboard-tint-edge:var(--positive)}
@@ -768,6 +770,11 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
  background:linear-gradient(165deg,color-mix(in srgb,var(--dashboard-fill-start) var(--dashboard-metric-start),var(--surface)),color-mix(in srgb,var(--dashboard-fill-end) var(--dashboard-metric-end),var(--surface)));
  outline:1px solid color-mix(in srgb,var(--dashboard-tint-edge) var(--dashboard-metric-edge),var(--line));
  outline-offset:-1px;
+}
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metrics>.ledger-metric:nth-child(n){
+ background:
+  radial-gradient(ellipse at 92% 0%,color-mix(in srgb,var(--dashboard-fill-start) var(--dashboard-metric-glow),transparent) 0%,transparent 78%),
+  linear-gradient(155deg,color-mix(in srgb,var(--dashboard-fill-start) var(--dashboard-metric-start),var(--surface)),color-mix(in srgb,var(--dashboard-fill-end) var(--dashboard-metric-end),var(--surface)));
 }
 .app .quick-strip>button:nth-child(n){
  background:linear-gradient(145deg,color-mix(in srgb,var(--dashboard-tint) var(--dashboard-quick-start),var(--surface)),color-mix(in srgb,var(--dashboard-tint) var(--dashboard-quick-end),var(--surface)));
