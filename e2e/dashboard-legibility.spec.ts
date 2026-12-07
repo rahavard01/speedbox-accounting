@@ -40,25 +40,29 @@ test('dashboard remembers the selected period and only stores an applied custom 
  await period.selectOption('month');await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-period-v1')||'{}').period)).toBe('month');
 });
 
-test('operations and SMS are separate dashboard sections with independent saved toggles',async({page})=>{
+test('operations and SMS share one dashboard section and saved toggle',async({page})=>{
  await page.setViewportSize({width:1280,height:844});await page.goto('/');
  await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('operations-prefs');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  const operations=page.locator('.dashboard-operations'),sms=page.locator('.dashboard-sms-card');
- await expect(operations.getByRole('heading',{name:'عملیات',exact:true})).toBeVisible();
+ await expect(operations.getByRole('heading',{name:'عملیات',exact:true})).toBeVisible();await expect(operations.getByRole('heading',{name:'عملیات',exact:true}).locator('svg')).toHaveCount(0);await expect(operations.locator('.dashboard-sms-card')).toBeVisible();
  await expect(operations.locator('.quick-strip>button')).toHaveText(['ثبت انتقال','ثبت درآمد','ثبت هزینه','خواندن رسید']);await expect(sms).toBeVisible();
  for(const width of [320,390,768,1280]){
   await page.setViewportSize({width,height:844});
   const boxes=await operations.locator('.quick-strip>button').evaluateAll(elements=>elements.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width}}));
   expect(boxes).toHaveLength(4);expect(Math.max(...boxes.map(b=>b.y))-Math.min(...boxes.map(b=>b.y))).toBeLessThan(1);
   expect(boxes.every(b=>b.w>40)).toBe(true);
+  const grid=(await operations.locator('.quick-strip').boundingBox())!,row=(await sms.boundingBox())!;
+  expect(Math.abs(grid.x-row.x)).toBeLessThanOrEqual(1);expect(Math.abs(grid.width-row.width)).toBeLessThanOrEqual(1);expect(row.y).toBeGreaterThanOrEqual(grid.y+grid.height);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
  const settings=()=>page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();
  const home=()=>page.locator('.nav-groups').getByRole('button',{name:'داشبورد',exact:true}).click();
- await settings();await page.getByRole('switch',{name:'عملیات',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-sections-v1')||'{}'))).toMatchObject({quick:false,sms:true});
- await home();await expect(operations).toHaveCount(0);await expect(sms).toBeVisible();
- await settings();await page.getByRole('switch',{name:'عملیات',exact:true}).click();await page.getByRole('switch',{name:'پیامک‌های بانکی',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-sections-v1')||'{}'))).toMatchObject({quick:true,sms:false});
- await home();await expect(operations).toBeVisible();await expect(sms).toHaveCount(0);
+ await settings();await expect(page.getByRole('switch',{name:'پیامک‌های بانکی',exact:true})).toHaveCount(0);
+ await page.getByRole('switch',{name:'عملیات',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-sections-v1')||'{}'))).toMatchObject({quick:false});
+ await home();await expect(operations).toHaveCount(0);await expect(sms).toHaveCount(0);
+ await settings();await expect(page.getByRole('switch',{name:'عملیات',exact:true})).toHaveAttribute('aria-checked','false');
+ await page.getByRole('switch',{name:'عملیات',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneybox-dashboard-sections-v1')||'{}'))).toMatchObject({quick:true});
+ await home();await expect(operations).toBeVisible();await expect(sms).toBeVisible();
 });
