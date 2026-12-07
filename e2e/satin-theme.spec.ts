@@ -10,8 +10,8 @@ test('dashboard-only semantic tints in all palettes without changing geometry',a
   expect(metrics).toHaveLength(4);expect(quick).toHaveLength(5);
   const metricFills=await Promise.all(metrics.map(card=>card.evaluate(e=>getComputedStyle(e).backgroundImage)));
   expect(new Set(metricFills).size).toBe(4);
-  for(const card of metrics){await expect(card).toHaveCSS('background-image',/linear-gradient/);await expect(card).toHaveCSS('box-shadow','none');await expect(card).toHaveCSS('outline-width','1px');expect(await card.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-metric-start').trim())).toBe(light?'15%':'22%');}
-  for(const button of quick){await expect(button).toHaveCSS('background-image',/linear-gradient/);expect(await button.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-quick-start').trim())).toBe(light?'8%':'12%');}
+  for(const card of metrics){await expect(card).toHaveCSS('background-image',/linear-gradient/);await expect(card).toHaveCSS('box-shadow','none');await expect(card).toHaveCSS('outline-width','1px');expect(await card.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-metric-start').trim())).toBe(light?'23%':'32%');}
+  for(const button of quick){await expect(button).toHaveCSS('background-image',/linear-gradient/);expect(await button.evaluate(e=>getComputedStyle(e).getPropertyValue('--dashboard-quick-start').trim())).toBe(light?'17%':'25%');}
   expect(await overview.evaluate(e=>getComputedStyle(e,'::before').content)).toBe('none');
   await expect(overview.locator('.sync-dot')).toHaveCount(1);
   for(const row of await page.locator('.dashboard-accounts .account-nav-row,.agenda-row,.activity-row').all())await expect(row).toHaveCSS('background-image','none');
