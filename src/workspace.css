@@ -719,9 +719,8 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .apk-update-modal .modal-actions button{min-width:0;white-space:normal}
 .app .ota-panel .apk-install-action{width:100%;margin-top:12px}
 
-/* Dashboard-only tint. The four financial tiles retain the approved
-   dark reference colors in light palettes too. Quick actions remain subtle.
-   No layout or typography changes. */
+/* Dashboard-only tint. Preserve approved dark palettes; use rich light
+   semantic fills on the light palettes. Quick actions stay unchanged. */
 .app .ledger-metrics,.app .quick-strip{
  --dashboard-tint-green:var(--positive);
  --dashboard-tint-red:var(--negative);
@@ -751,21 +750,18 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
  --dashboard-quick-end:2%;
 }
 :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metrics{
- --dashboard-metric-start:100%;
- --dashboard-metric-end:100%;
- --dashboard-metric-edge:100%;
+ --dashboard-metric-start:34%;
+ --dashboard-metric-end:22%;
+ --dashboard-metric-edge:55%;
+ --dashboard-card-muted:var(--muted);
 }
-/* Keep the light theme everywhere outside these four dark-colored tiles.
-   Local palette tokens reproduce the approved obsidian tile foregrounds. */
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metric:nth-child(1){--dashboard-fill-start:#00a875;--dashboard-fill-end:#00a875;--dashboard-tint-edge:var(--positive)}
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metric:nth-child(2){--dashboard-fill-start:#df416b;--dashboard-fill-end:#df416b;--dashboard-tint-edge:var(--negative)}
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metric:nth-child(3){--dashboard-fill-start:#008bc9;--dashboard-fill-end:#008bc9;--dashboard-tint-edge:var(--section-blue)}
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metric:nth-child(4){--dashboard-fill-start:#9350d4;--dashboard-fill-end:#9350d4;--dashboard-tint-edge:var(--section-violet)}
 :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metrics>.ledger-metric{
- --text:#f3f4f7;
- --muted:#a5a9b5;
- --positive:#58dbac;
- --negative:#ff8293;
- --section-blue:#83baff;
- --section-violet:#c5a5ff;
+ --muted:color-mix(in srgb,var(--text) 45%,var(--dashboard-card-muted));
  color:var(--text);
- color-scheme:dark;
 }
 :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metrics>.ledger-metric small{color:var(--muted)}
 .app .ledger-metrics>.ledger-metric:nth-child(n){
