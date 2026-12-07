@@ -26,6 +26,6 @@ test('only authenticated vault can register push; disabled device deletes schedu
  assert.equal((await call(data,'d'.repeat(64))).status,401);assert.equal((await call({...data,subscription:{...sub,endpoint:'https://localhost/private'}})).status,400);
  assert.equal((await call(data)).status,200);assert.equal(JSON.parse(db.prepare('SELECT alarms FROM reminder_push_devices').get().alarms).length,1);
  const old=now-1000;db.prepare('UPDATE reminder_push_devices SET alarms=?,next_at=?').run(JSON.stringify([old]),old);
- const original=globalThis.fetch;let sends=0;globalThis.fetch=async(url,init)=>{sends++;assert.equal(url,sub.endpoint);assert.match(init.headers.Authorization,/^vapid t=/);assert.equal(init.headers['Content-Encoding'],'aes128gcm');assert.equal(init.headers.Urgency,'high');return new Response(null,{status:201})};
+ const original=globalThis.fetch;let sends=0;globalThis.fetch=async(url,init)=>{sends++;assert.equal(url,sub.endpoint);assert.match(init.headers.Authorization,/^vapid t=/);assert.equal(init.headers['Content-Encoding'],'aes128gcm');assert.equal(init.headers.Urgency,'high');assert.equal(init.redirect,'manual');return new Response(null,{status:201})};
  try{await dispatchReminderPush(env);await dispatchReminderPush(env);assert.equal(sends,1);assert.equal((await call({enabled:false})).status,200);assert.equal(db.prepare('SELECT count(*) AS n FROM reminder_push_devices').get().n,0)}finally{globalThis.fetch=original;db.close()}
 });
