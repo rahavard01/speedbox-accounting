@@ -43,3 +43,15 @@ export function reminderAlarmTimes(book,lead='due',now=Date.now()){
  }
  return [...result].sort((a,b)=>a-b).filter(t=>t<=now+316224000000).slice(0,256);
 }
+
+// Individual alarms; unlike the legacy time-only API, simultaneous items stay separate.
+export function reminderNotificationItems(book,lead='due',now=Date.now()){
+ const out=[];
+ for(const r of reminderRows(book,now)){
+  if(r.status==='done')continue;
+  const at=reminderTimestamp(r);
+  const add=(t,early)=>{if(t>now&&t<=now+316224000000)out.push({at:t,row:r,early})};
+  add(at,false);if(lead==='day'){const d=new Date(at);d.setDate(d.getDate()-1);add(d.getTime(),true)}
+ }
+ return out.sort((a,b)=>a.at-b.at||a.row.id.localeCompare(b.row.id)).slice(0,256);
+}

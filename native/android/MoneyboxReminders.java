@@ -59,29 +59,30 @@ public class MoneyboxReminders extends Plugin {
         try{
             JSArray input=call.getArray("alarms");if(input==null||input.length()>256)throw new IllegalArgumentException();
             JSONArray rows=new JSONArray();long now=System.currentTimeMillis();
-            for(int i=0;i<input.length();i++){JSONObject item=input.getJSONObject(i);String id=item.getString("id");long at=item.getLong("at");if(!id.matches("mbr-[a-f0-9]{12}")||at>now+316224000000L)throw new IllegalArgumentException();if(at>now)rows.put(new JSONObject().put("id",id).put("at",at));}
+            for(int i=0;i<input.length();i++){JSONObject item=input.getJSONObject(i);String id=item.getString("id");long at=item.getLong("at");if(!id.matches("mbr-[a-f0-9]{12}")||at>now+316224000000L)throw new IllegalArgumentException();if(at>now)rows.put(new JSONObject().put("id",id).put("at",at).put("title",item.optString("title","یادآوری سررسید")).put("body",item.optString("body","برای مشاهده یادآوری‌ها برنامه را باز کنید.")).put("target",item.optString("target","")));}
             synchronized(MoneyboxReminders.class){channel(getContext());if(!store(getContext()).edit().putString("alarms",rows.toString()).commit())throw new IllegalStateException();schedule(getContext(),rows);}
             status(call);
         }catch(Exception e){call.reject("Reminder scheduling unavailable");}
     }
     @PluginMethod public void consumeOpen(PluginCall call){
         Intent intent=getActivity().getIntent();boolean open=intent!=null&&intent.getBooleanExtra(OPEN,false);
-        if(open)intent.removeExtra(OPEN);JSObject out=new JSObject();out.put("open",open);call.resolve(out);
+        JSObject out=new JSObject();out.put("open",open);if(open){out.put("target",intent.getStringExtra("reminderTarget"));intent.removeExtra(OPEN);intent.removeExtra("reminderTarget");}call.resolve(out);
     }
     @Override protected void handleOnNewIntent(Intent intent){super.handleOnNewIntent(intent);if(intent.getBooleanExtra(OPEN,false)){getActivity().setIntent(intent);notifyListeners("openReminders",new JSObject(),true);}}
     public static class AlarmReceiver extends BroadcastReceiver{
         @Override public void onReceive(Context c,Intent intent){
             synchronized(MoneyboxReminders.class){
-                JSONArray rows=read(c),future=new JSONArray();long now=System.currentTimeMillis();boolean due=false;
-                for(int i=0;i<rows.length();i++){JSONObject r=rows.optJSONObject(i);if(r==null)continue;if(r.optLong("at")<=now){due=true;}else future.put(r);}
+                JSONArray rows=read(c),future=new JSONArray();long now=System.currentTimeMillis();JSONArray due=new JSONArray();
+                for(int i=0;i<rows.length();i++){JSONObject r=rows.optJSONObject(i);if(r==null)continue;if(r.optLong("at")<=now){due.put(r);}else future.put(r);}
                 if(!store(c).edit().putString("alarms",future.toString()).commit())return;
-                try{if(due&&enabled(c)){
+                try{if(due.length()>0&&enabled(c)){
                     channel(c);Intent launch=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-                    if(launch!=null){
-                        launch.putExtra(OPEN,true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                        PendingIntent open=PendingIntent.getActivity(c,NOTIFICATION,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                    if(launch!=null)for(int i=0;i<due.length();i++){
+                        JSONObject r=due.optJSONObject(i);String id=r.optString("id");Intent itemLaunch=new Intent(launch);itemLaunch.putExtra("reminderTarget",r.optString("target"));
+                        itemLaunch.putExtra(OPEN,true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        PendingIntent open=PendingIntent.getActivity(c,id.hashCode(),itemLaunch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
                         Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
-                        notifications(c).notify(NOTIFICATION,builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("MONEYBOX — یادآوری سررسید").setContentText("برای مشاهده یادآوری‌ها برنامه را باز کنید.").setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).build());
+                        notifications(c).notify(id,NOTIFICATION,builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(r.optString("title","یادآوری سررسید")).setContentText(r.optString("body","برای مشاهده یادآوری‌ها برنامه را باز کنید.")).setStyle(new Notification.BigTextStyle().bigText(r.optString("body","برای مشاهده یادآوری‌ها برنامه را باز کنید."))).setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).build());
                     }
                 }}catch(SecurityException ignored){}
                 schedule(c,future);
