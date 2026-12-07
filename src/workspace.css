@@ -811,3 +811,24 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .reminder-target-row{outline:1px solid var(--accent);outline-offset:3px;border-radius:5px}
 .app .reminder-form .reminder-repeat{display:flex;align-items:center;justify-content:space-between}
 @media(max-width:480px){.app .reminder-row .actions{width:100%}.app .reminder-summary>button{font-size:11px}}
+
+/* Shared record editor and responsive record operations. */
+.app .record-editor-backdrop{z-index:100}
+.app .record-editor-modal{display:flex;flex-direction:column;overflow:hidden;width:min(680px,100%);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));outline:none}
+.app .record-editor-modal>.panel-title{flex:0 0 auto;margin:0 0 16px;min-height:44px}
+.app .record-editor-scroll{flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:2px 0 4px;scroll-padding-block:12px}
+.app .record-editor-scroll>.inline-form,.app .record-editor-scroll>form{margin:0}
+.app .record-editor-scroll>.message{margin-bottom:14px}
+.app .record-editor-scroll>.subtle{margin-top:12px}
+.app .reminder-row .record-row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;flex:0 0 100%}
+.app .record-row-actions>button,.app .obligation-actions>button{width:100%;min-width:0;min-height:42px;white-space:normal;text-align:center}
+.app .record-row-actions>button:first-child:nth-last-child(3){grid-column:1/-1}
+.app .record-row-actions>button:only-child{grid-column:1/-1}
+.app .obligation-actions>.check-clearance,.app .obligation-actions>.obligation-return{grid-column:auto}
+.app .obligation-actions>button:only-child{grid-column:1/-1}
+.app .notification-setting-list{display:grid;gap:0;margin-block:6px 12px}
+.app .notification-setting-list .dashboard-setting-row{padding-block:12px;min-height:54px}
+.app .notification-time{padding-top:14px;gap:9px}
+.app .reminder-notifications>.subtle{margin-top:10px}
+.app .record-editor-modal .editor-actions.is-editing{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:720px){.app .record-editor-modal{max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}.app .record-row-actions>button,.app .obligation-actions>button{font-size:13px}.app .record-editor-scroll .obligation-settlement>label{grid-column:1/-1}}
