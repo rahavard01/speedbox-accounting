@@ -719,39 +719,48 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .apk-update-modal .modal-actions button{min-width:0;white-space:normal}
 .app .ota-panel .apk-install-action{width:100%;margin-top:12px}
 
-/* Dashboard-only semantic tint. Blend against each palette's own surface;
-   no geometry, typography, layout, or account/transaction row changes. */
+/* Dashboard-only tint, calibrated from the approved reference's background
+   pixels. Dark palettes retain its deep jewel hues; light palettes use
+   their own surface and semantic colors. No layout or typography changes. */
 .app .ledger-metrics,.app .quick-strip{
- /* Saturated pigments for the fill, lighter semantic colors for its edge.
-    The reference's jewel-like tint is not a pale icon-color wash. */
- --dashboard-tint-green:color-mix(in srgb,#00996a 85%,var(--positive));
- --dashboard-tint-red:color-mix(in srgb,#a23c58 85%,var(--negative));
- --dashboard-tint-blue:color-mix(in srgb,#008bc9 85%,var(--section-blue));
- --dashboard-tint-violet:color-mix(in srgb,#7942c6 85%,var(--section-violet));
- --dashboard-metric-start:32%;
- --dashboard-metric-end:18%;
- --dashboard-metric-edge:50%;
- --dashboard-quick-start:25%;
- --dashboard-quick-end:13%;
-}
-:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app :is(.ledger-metrics,.quick-strip){
  --dashboard-tint-green:var(--positive);
  --dashboard-tint-red:var(--negative);
  --dashboard-tint-blue:var(--section-blue);
  --dashboard-tint-violet:var(--section-violet);
- --dashboard-metric-start:23%;
- --dashboard-metric-end:12%;
- --dashboard-metric-edge:38%;
- --dashboard-quick-start:17%;
- --dashboard-quick-end:8%;
+ --dashboard-metric-start:85%;
+ --dashboard-metric-end:85%;
+ --dashboard-metric-edge:85%;
+ --dashboard-quick-start:6%;
+ --dashboard-quick-end:3%;
 }
+:root[data-theme=obsidian] .app .ledger-metrics{
+ --dashboard-metric-start:100%;
+ --dashboard-metric-end:100%;
+ --dashboard-metric-edge:100%;
+}
+.app .ledger-metric:nth-child(1){--dashboard-fill-start:#0e3629;--dashboard-fill-end:#0c2521;--dashboard-tint-edge:#38765d}
+.app .ledger-metric:nth-child(2){--dashboard-fill-start:#36202a;--dashboard-fill-end:#2b1a22;--dashboard-tint-edge:#875467}
+.app .ledger-metric:nth-child(3){--dashboard-fill-start:#04324b;--dashboard-fill-end:#072333;--dashboard-tint-edge:#246f96}
+.app .ledger-metric:nth-child(4){--dashboard-fill-start:#301e47;--dashboard-fill-end:#231836;--dashboard-tint-edge:#79558e}
 .app .ledger-metric:nth-child(1),.app .quick-strip>button:nth-child(1){--dashboard-tint:var(--dashboard-tint-green)}
 .app .ledger-metric:nth-child(2),.app .quick-strip>button:nth-child(2){--dashboard-tint:var(--dashboard-tint-red)}
 .app .ledger-metric:nth-child(3),.app .quick-strip>button:nth-child(3){--dashboard-tint:var(--dashboard-tint-blue)}
 .app .ledger-metric:nth-child(4),.app .quick-strip>button:nth-child(4),.app .quick-strip>button.quick-sms{--dashboard-tint:var(--dashboard-tint-violet)}
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app :is(.ledger-metrics,.quick-strip){
+ --dashboard-metric-start:20%;
+ --dashboard-metric-end:11%;
+ --dashboard-metric-edge:38%;
+ --dashboard-quick-start:4%;
+ --dashboard-quick-end:2%;
+}
+:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .ledger-metrics>.ledger-metric:nth-child(n){
+ --dashboard-fill-start:var(--dashboard-tint);
+ --dashboard-fill-end:var(--dashboard-tint);
+ --dashboard-tint-edge:var(--dashboard-tint);
+}
 .app .ledger-metrics>.ledger-metric:nth-child(n){
- background:linear-gradient(145deg,color-mix(in srgb,var(--dashboard-tint) var(--dashboard-metric-start),var(--surface)),color-mix(in srgb,var(--dashboard-tint) var(--dashboard-metric-end),var(--surface)));
- outline:1px solid color-mix(in srgb,var(--dashboard-tint-edge,var(--dashboard-tint)) var(--dashboard-metric-edge),var(--line));
+ background:linear-gradient(165deg,color-mix(in srgb,var(--dashboard-fill-start) var(--dashboard-metric-start),var(--surface)),color-mix(in srgb,var(--dashboard-fill-end) var(--dashboard-metric-end),var(--surface)));
+ outline:1px solid color-mix(in srgb,var(--dashboard-tint-edge) var(--dashboard-metric-edge),var(--line));
  outline-offset:-1px;
 }
 .app .quick-strip>button:nth-child(n){
@@ -760,8 +769,3 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .quick-strip>button:nth-child(n):hover{
  background:linear-gradient(145deg,color-mix(in srgb,var(--dashboard-tint) var(--dashboard-quick-start),var(--surface2)),color-mix(in srgb,var(--dashboard-tint) var(--dashboard-quick-end),var(--surface2)));
 }
-
-.app .ledger-metric:nth-child(1){--dashboard-tint-edge:var(--positive)}
-.app .ledger-metric:nth-child(2){--dashboard-tint-edge:var(--negative)}
-.app .ledger-metric:nth-child(3){--dashboard-tint-edge:var(--section-blue)}
-.app .ledger-metric:nth-child(4){--dashboard-tint-edge:var(--section-violet)}
