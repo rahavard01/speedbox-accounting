@@ -829,6 +829,6 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .notification-setting-list{display:grid;gap:0;margin-block:6px 12px}
 .app .notification-setting-list .dashboard-setting-row{padding-block:12px;min-height:54px}
 .app .notification-time{padding-top:14px;gap:9px}
-.app .reminder-notifications>.subtle{margin-top:10px}
+.app .reminder-notifications>.subtle,.app .reminder-notifications>.message{margin-top:16px}
 .app .record-editor-modal .editor-actions.is-editing{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:720px){.app .record-editor-modal{max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}.app .record-row-actions>button,.app .obligation-actions>button{font-size:13px}.app .record-editor-scroll .obligation-settlement>label{grid-column:1/-1}}
