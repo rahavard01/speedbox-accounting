@@ -47,8 +47,14 @@ async function send(row,v,at){
  const token=b64(bytes(JSON.stringify({typ:'JWT',alg:'ES256'})))+'.'+b64(bytes(JSON.stringify({aud:new URL(row.endpoint).origin,exp:Math.floor(Date.now()/1000)+3600,sub:v.subject})));
  const jwt=token+'.'+b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,bytes(token)));
  const body=await encryptPush(row.p256dh,row.auth,'reminder');
- const response=await fetch(row.endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{Authorization:'vapid t='+jwt+', k='+v.publicKey,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'3600',Urgency:'normal',Topic:'moneybox-'+at},body});
- return response.status;
+ const response=await fetch(row.endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{Authorization:'vapid t='+jwt+', k='+v.publicKey,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'3600',Urgency:'high',Topic:'moneybox-'+at},body});
+ const status=response.status;
+ // Only allow documented, non-sensitive reason codes into logs. Never log
+ // the endpoint, keys, JWT, request body or arbitrary upstream error text.
+ const reasons=new Set(['BadTtl','BadUrgency','BadWebPushRequest','BadWebPushTopic','VapidPkHashMismatch','IdleTimeout','BadAuthorizationHeader','BadJwtToken','BadVapidPublicKey','BadPath','MethodNotAllowed','PayloadTooLarge','TooManyRequests','InternalServerError','ServiceUnavailable','Shutdown','Unregistered']);
+ let reason='';if(!response.ok){try{const data=await response.json();reason=reasons.has(data?.reason)?data.reason:'unknown'}catch{reason='unreadable'}}
+ console.log('moneybox-push result',JSON.stringify({status,reason:reason||undefined}));
+ return status;
 }
 export async function dispatchReminderPush(env){
  const v=vapidConfig(env);if(!v)return;
@@ -59,6 +65,6 @@ export async function dispatchReminderPush(env){
   // delivery (which could create a duplicate). The in-app badge remains authoritative.
   const claimed=await env.DB.prepare('UPDATE reminder_push_devices SET alarms=?,next_at=?,revision=revision+1 WHERE vault_id=? AND device=? AND revision=? AND token_hash=?').bind(JSON.stringify(future),future[0]||0,row.vault_id,row.device,row.revision,row.token_hash).run();
   if(claimed.meta.changes!==1||due.at(-1)<now-86400000)continue;
-  try{const status=await send(row,v,due.at(-1));if(status===404||status===410)await env.DB.prepare('DELETE FROM reminder_push_devices WHERE vault_id=? AND device=? AND revision=?').bind(row.vault_id,row.device,row.revision+1).run()}catch{/* never log subscription secrets or personal information */}
+  try{const status=await send(row,v,due.at(-1));if(status===404||status===410)await env.DB.prepare('DELETE FROM reminder_push_devices WHERE vault_id=? AND device=? AND revision=?').bind(row.vault_id,row.device,row.revision+1).run()}catch(e){const names=new Set(['AbortError','TimeoutError','TypeError','DataError','OperationError','NotSupportedError','InvalidAccessError','SyntaxError']);console.warn('moneybox-push exception',names.has(e?.name)?e.name:'Error')}
  }
 }
