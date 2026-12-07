@@ -7,6 +7,8 @@ mod taskbar_identity;
 mod native_update;
 #[cfg(target_os = "windows")]
 mod launcher;
+#[cfg(target_os = "windows")]
+mod reminder_notifications;
 fn main() {
     #[cfg(target_os = "windows")]
     {
@@ -27,7 +29,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init());
     #[cfg(target_os = "windows")]
     let builder = builder
-        .invoke_handler(tauri::generate_handler![native_update::native_update_status,native_update::native_update_check,native_update::native_update_healthy])
+        .invoke_handler(tauri::generate_handler![native_update::native_update_status,native_update::native_update_check,native_update::native_update_healthy,reminder_notifications::sync_reminder_notifications])
         .setup(|app| {
             use tauri::Manager;
             if let Some(window) = app.get_webview_window("main") {

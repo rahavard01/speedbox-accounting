@@ -24,6 +24,8 @@ export function serviceWorkerMain(CACHE,ASSETS){
   await Promise.all(keys.map(k=>caches.delete(k)));
   await self.clients.claim();
  })()));
+ self.addEventListener('push',e=>{e.waitUntil(self.registration.showNotification('MONEYBOX — یادآوری سررسید',{body:'برای مشاهده یادآوری‌ها برنامه را باز کنید.',tag:'moneybox-reminders',data:{url:'/?page=reminders'}}))});
+ self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const app=windows.find(c=>new URL(c.url).origin===self.location.origin);if(app){await app.focus();app.postMessage({type:'moneybox-open-reminders'});return}await self.clients.openWindow('/?page=reminders')})())});
  self.addEventListener('fetch',e=>{
   const req=e.request,u=new URL(req.url);
   if(req.method!=='GET'||u.origin!==self.location.origin||u.pathname.startsWith('/api/'))return;

@@ -796,3 +796,18 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .dashboard-sms-card .quick-sms-copy{flex:1;min-width:0}
 .app .dashboard-sms-card .quick-arrow{color:var(--muted)}
 @media(max-width:360px){.app .dashboard-operations>.quick-strip{gap:5px}.app .dashboard-operations .quick-strip>button:nth-child(n){font-size:11px;padding-inline:2px}}
+
+/* Reminder center, scoped to the reminder page. */
+.app .reminder-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.app .reminder-summary>button{flex-direction:column;gap:5px;min-width:0;white-space:normal;padding:10px 4px;background:var(--surface2)}
+.app .reminder-summary>button[aria-pressed=true]{border-color:var(--accent)}
+.app .reminder-summary b{font-size:19px}
+.app .reminder-list h3{margin:16px 0 8px;font-size:13px}
+.app .reminder-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.app .reminder-row:last-child{border-bottom:0}
+.app .reminder-row-info{display:grid;gap:5px;flex:1;min-width:0;overflow-wrap:anywhere}
+.app .reminder-row-info small{color:var(--muted);font-size:12px}
+.app .reminder-row .actions{margin:0;flex-wrap:wrap}
+.app .reminder-target-row{outline:1px solid var(--accent);outline-offset:3px;border-radius:5px}
+.app .reminder-form .reminder-repeat{display:flex;align-items:center;justify-content:space-between}
+@media(max-width:480px){.app .reminder-row .actions{width:100%}.app .reminder-summary>button{font-size:11px}}

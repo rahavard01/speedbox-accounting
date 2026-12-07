@@ -45,3 +45,16 @@ if(!xml.includes('MoneyboxApkUpdate$UpdateProvider')||!xml.includes('android.per
 await writeFile(manifest,xml);
 await mkdir('android/app/src/main/res/xml',{recursive:true});
 await writeFile('android/app/src/main/res/xml/moneybox_apk_paths.xml','<?xml version="1.0" encoding="utf-8"?><paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="moneybox_update" path="moneybox-apk-update/" /></paths>');
+
+ 
+// Native local reminder scheduler. No financial text is stored outside the vault.
+await copyFile('native/android/MoneyboxReminders.java',dir+'/MoneyboxReminders.java');
+source=await readFile(activity,'utf8');
+if(!source.includes('registerPlugin(MoneyboxReminders.class)')){
+ const marker='registerPlugin(MoneyboxOta.class);';if(!source.includes(marker))throw Error('Missing OTA registration');
+ source=source.replace(marker,marker+'\n        registerPlugin(MoneyboxReminders.class);');await writeFile(activity,source);
+}
+xml=await readFile(manifest,'utf8');
+for(const permission of ['POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','SCHEDULE_EXACT_ALARM'])if(!xml.includes('android.permission.'+permission))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.'+permission+'" />\n</manifest>');
+if(!xml.includes('MoneyboxReminders$AlarmReceiver'))xml=xml.replace('</application>','    <receiver android:name=".MoneyboxReminders$AlarmReceiver" android:exported="false" />\n    <receiver android:name=".MoneyboxReminders$BootReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/></intent-filter></receiver>\n</application>');
+await writeFile(manifest,xml);

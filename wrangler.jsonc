@@ -28,5 +28,6 @@
       }
     }
   ],
+  "triggers": {"crons": ["* * * * *"]},
   "keep_vars": true
 }

@@ -263,3 +263,12 @@ export async function removeSmsCandidates(owner,ids){return serial(async()=>{
  const next=dismissSmsQueue(current,selected);
  if(next!==current)await saveInside(next);
 })}
+
+// Only an authenticated, same-origin cloud session can publish the device's
+// opaque alarm times. The encrypted ledger never goes through this endpoint.
+export async function updateReminderPush(device,body){
+ const v=session;if(!v||locking||!v.url||v.url!==location.origin)throw Error('اعلان وب به دفتر ابری همین آدرس نیاز دارد');
+ if(!/^[a-f0-9]{32}$/.test(device))throw Error('شناسه دستگاه نامعتبر');
+ const r=await fetch(v.url+'/api/v1/vault/'+v.id+'/reminder-push/'+device,{method:'PUT',headers:{Authorization:'Bearer '+v.token,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw Error('همگام‌سازی اعلان وب انجام نشد ('+r.status+')');return r.json();
+}

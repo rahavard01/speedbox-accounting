@@ -31,11 +31,11 @@ function DesktopAnchoredSelect(props:React.SelectHTMLAttributes<HTMLSelectElemen
   const el=control.current;if(!el||el.disabled||el.multiple||el.size>1)return;
   const choices=Array.from(el.options).map((o,index)=>({index,label:o.label||o.text,disabled:o.disabled||(o.parentElement?.tagName==='OPTGROUP'&&(o.parentElement as HTMLOptGroupElement).disabled),group:o.parentElement?.tagName==='OPTGROUP'?(o.parentElement as HTMLOptGroupElement).label:'',selected:o.selected}));
   const r=el.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight;
-  const width=Math.min(vw-16,Math.max(r.width,Math.min(210,vw-16))),below=vh-r.bottom-12,above=r.top-12;
+  const width=r.width,below=vh-r.bottom-12,above=r.top-12;
   const useAbove=below<Math.min(180,choices.length*48)&&above>below;
   const height=Math.max(48,Math.min(300,useAbove?above:below));
   const dir=getComputedStyle(el).direction==='ltr'?'ltr':'rtl';
-  const left=Math.max(8,Math.min(vw-width-8,dir==='rtl'?r.right-width:r.left));
+  const left=Math.max(0,Math.min(vw-width,r.left));
   setActive(choices.find(c=>c.selected&&!c.disabled)?.index??choices.find(c=>!c.disabled)?.index??-1);
   setPopup({choices,left,top:useAbove?r.top-4:r.bottom+4,width,height,above:useAbove,dir});
  };

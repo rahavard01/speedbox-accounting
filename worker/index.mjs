@@ -1,5 +1,6 @@
 import {registrationPage,verifyRegistration} from './registration.mjs';
 import {windowsUpdate} from './windows-update.mjs';
+import {pushKeyRoute,pushDeviceRoute,dispatchReminderPush} from './reminder-push.mjs';
 const allowedOrigins=new Set(['https://tauri.localhost','http://tauri.localhost','tauri://localhost','https://localhost','http://localhost','capacitor://localhost','http://127.0.0.1:5173','http://127.0.0.1:4173']);
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
@@ -37,12 +38,15 @@ async function credentialRoute(req,env,id,json){
  return result.meta.changes===1?json({generation:clean.generation}):json({error:'conflict'},409)
 }
 
-export default {async fetch(req,env){const u=new URL(req.url);const origin=req.headers.get('Origin');const cors=origin&&(origin===u.origin||allowedOrigins.has(origin))?origin:null;
+export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPush(env))},async fetch(req,env){const u=new URL(req.url);const origin=req.headers.get('Origin');const cors=origin&&(origin===u.origin||allowedOrigins.has(origin))?origin:null;
  const headers={'Cache-Control':'no-store','Content-Type':'application/json','Vary':'Origin','X-Content-Type-Options':'nosniff',...(cors?{'Access-Control-Allow-Origin':cors,'Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Turnstile-Token'}:{})};
  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
  if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  if(u.pathname.startsWith('/api/v1/windows-update/'))return windowsUpdate(req,env);
  if(origin&&!cors)return json({error:'origin'},403);
+ if(u.pathname==='/api/v1/reminder-push/key'&&req.method==='GET')return pushKeyRoute(env,json);
+ const push=/^\/api\/v1\/vault\/([a-f0-9]{64})\/reminder-push\/([a-f0-9]{32})$/.exec(u.pathname);
+ if(push){if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==u.origin)return json({error:'origin'},403);try{return await pushDeviceRoute(req,env,push[1],push[2],json)}catch{return json({error:'push unavailable'},503)}}
  if(u.pathname==='/api/v1/registration/check'&&req.method==='GET')return registrationPage(req,env);
  const credentialMatch=/^\/api\/v1\/vault\/([a-f0-9]{64})\/credentials$/.exec(u.pathname);
  if(credentialMatch){if(req.method==='OPTIONS')return new Response(null,{status:204,headers});try{return await credentialRoute(req,env,credentialMatch[1],json)}catch{return json({error:'storage unavailable'},503)}}
