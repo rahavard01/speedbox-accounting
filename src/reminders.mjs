@@ -4,6 +4,15 @@ const ok=(v,m)=>{if(!v)throw Error(m)};
 const dateOk=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 const timeOk=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t||'');
 export const reminderTimestamp=r=>new Date(r.date+'T'+(r.time||'00:00')+':00').getTime();
+// Archived reminder records are deterministic dismissal markers. The existing encrypted
+// reminders collection preserves them across sync and backups without modifying obligations.
+const dismissalId=id=>'dismissed-obligation:'+id;
+export function dismissCompletedObligationReminder(book,id,now=Date.now()){
+ const row=reminderRows(book,now).find(r=>r.id===id);
+ ok(row&&row.source!=='reminder'&&row.status==='done','فقط یادآوری انجام‌شده چک یا قسط قابل حذف است');
+ const marker={id:dismissalId(id),title:'',date:row.date,done:true,archived:true};
+ return {...book,reminders:[...(book.reminders||[]),marker]};
+}
 export function reminderRows(book,now=Date.now()){
  const rows=(book.reminders||[]).filter(r=>!r.archived).map(r=>({...r,id:'reminder:'+r.id,sourceId:r.id,source:'reminder',status:r.done?'done':reminderTimestamp(r)<=now?'due':'waiting'}));
  for(const o of book.obligations||[]){
@@ -19,7 +28,8 @@ export function reminderRows(book,now=Date.now()){
   }
  }
  const rank={due:0,waiting:1,done:2};
- return rows.sort((a,b)=>rank[a.status]-rank[b.status]||(a.status==='done'?-1:1)*(reminderTimestamp(a)-reminderTimestamp(b))||a.id.localeCompare(b.id));
+ const dismissed=new Set((book.reminders||[]).filter(r=>r.archived&&r.id.startsWith('dismissed-obligation:')).map(r=>r.id));
+ return rows.filter(r=>r.source==='reminder'||r.status!=='done'||!dismissed.has(dismissalId(r.id))).sort((a,b)=>rank[a.status]-rank[b.status]||(a.status==='done'?-1:1)*(reminderTimestamp(a)-reminderTimestamp(b))||a.id.localeCompare(b.id));
 }
 export function createReminders(book,x){
  ok(x.title?.trim()&&dateOk(x.date)&&timeOk(x.time)&&['none','pay','receive'].includes(x.direction),'عنوان یا زمان یادآوری نامعتبر است');
