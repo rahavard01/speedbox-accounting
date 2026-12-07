@@ -9,7 +9,7 @@ test('dashboard-only semantic tints in all palettes without changing geometry',a
   const light=['light','emerald','paper','sand','sage'].includes(theme);
   const metrics=await page.locator('.ledger-metric').all(),quick=await page.locator('.quick-strip>button').all();
   expect(metrics).toHaveLength(4);expect(quick).toHaveLength(4);
-  const sms=page.locator('.dashboard-sms-card');await expect(sms).toHaveCSS('background-image',/linear-gradient.*linear-gradient/);expect(await sms.evaluate(e=>getComputedStyle(e).backgroundColor)).toBe(await overview.evaluate(e=>getComputedStyle(e).backgroundColor));
+  const sms=page.locator('.dashboard-sms-card');await expect(sms).toHaveCSS('background-image','none');await expect(sms).toHaveCSS('box-shadow','none');await expect(sms).toHaveCSS('margin-top','16px');expect(await sms.evaluate(e=>getComputedStyle(e).backgroundColor)).toBe(await overview.evaluate(e=>getComputedStyle(e).backgroundColor));
   const metricFills=await Promise.all(metrics.map(card=>card.evaluate(e=>getComputedStyle(e).backgroundImage)));
   expect(new Set(metricFills).size).toBe(4);
   const expected=light?['#00a875','#df416b','#008bc9','#9350d4']:['#0e3629','#36202a','#04324b','#301e47'];

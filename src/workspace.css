@@ -789,11 +789,9 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .dashboard-operations .quick-strip>button:nth-child(n){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px 3px;min-width:0;min-height:68px;border:1px solid color-mix(in srgb,var(--dashboard-tint) 24%,var(--line));border-radius:9px;text-align:center;font-size:12px;line-height:1.4;white-space:normal}
 .app .dashboard-operations .quick-strip>button>span{flex:none;min-width:0;overflow-wrap:normal}
 .app .dashboard-operations .quick-strip>button>svg{flex-shrink:0}
-/* A restrained neutral glass highlight, shared with the current palette.
-   The SMS tile spans exactly the inner operations grid, without extra inset. */
-.app .dashboard-operations>.dashboard-sms-card{display:flex;box-sizing:border-box;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-width:0;min-height:68px;margin:8px 0 0;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background-color:var(--surface);background-image:linear-gradient(155deg,rgb(255 255 255 / .055),transparent 55%),linear-gradient(165deg,color-mix(in srgb,var(--text) 5%,transparent),color-mix(in srgb,var(--text) 1.5%,transparent));color:var(--text);text-align:start;white-space:normal;box-shadow:inset 0 1px 0 rgb(255 255 255 / .06)}
-:root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .dashboard-operations>.dashboard-sms-card{background-image:linear-gradient(155deg,rgb(255 255 255 / .8),transparent 60%),linear-gradient(165deg,color-mix(in srgb,var(--text) 5%,transparent),color-mix(in srgb,var(--text) 2%,transparent));box-shadow:inset 0 1px 0 rgb(255 255 255 / .8)}
-.app .dashboard-operations>.dashboard-sms-card:hover{background-color:var(--surface2);filter:none}
+/* Plain theme surface, aligned with the operations grid and separated by 16px. */
+.app .dashboard-operations>.dashboard-sms-card{display:flex;box-sizing:border-box;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-width:0;min-height:68px;margin:16px 0 0;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);text-align:start;white-space:normal;box-shadow:none}
+.app .dashboard-operations>.dashboard-sms-card:hover{background:var(--surface2);filter:none}
 .app .dashboard-sms-card>svg{flex-shrink:0}
 .app .dashboard-sms-card .quick-sms-copy{flex:1;min-width:0}
 .app .dashboard-sms-card .quick-arrow{color:var(--muted)}

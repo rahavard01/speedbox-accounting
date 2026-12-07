@@ -52,7 +52,7 @@ test('operations and SMS share one dashboard section and saved toggle',async({pa
   expect(boxes).toHaveLength(4);expect(Math.max(...boxes.map(b=>b.y))-Math.min(...boxes.map(b=>b.y))).toBeLessThan(1);
   expect(boxes.every(b=>b.w>40)).toBe(true);
   const grid=(await operations.locator('.quick-strip').boundingBox())!,row=(await sms.boundingBox())!;
-  expect(Math.abs(grid.x-row.x)).toBeLessThanOrEqual(1);expect(Math.abs(grid.width-row.width)).toBeLessThanOrEqual(1);expect(row.y).toBeGreaterThanOrEqual(grid.y+grid.height);
+  expect(Math.abs(grid.x-row.x)).toBeLessThanOrEqual(1);expect(Math.abs(grid.width-row.width)).toBeLessThanOrEqual(1);expect(Math.abs(row.y-(grid.y+grid.height)-16)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
  const settings=()=>page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();
