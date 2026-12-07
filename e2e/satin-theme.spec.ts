@@ -8,7 +8,8 @@ test('dashboard-only semantic tints in all palettes without changing geometry',a
   await expect(page.locator('body')).toHaveCSS('background-image','none');await expect(overview).toHaveCSS('background-image','none');expect(await overview.evaluate(e=>getComputedStyle(e).borderTopColor)).toBe(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--line').trim().replace(/^#([0-9a-f]{6})$/i,(_,hex)=>'rgb('+[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')')));
   const light=['light','emerald','paper','sand','sage'].includes(theme);
   const metrics=await page.locator('.ledger-metric').all(),quick=await page.locator('.quick-strip>button').all();
-  expect(metrics).toHaveLength(4);expect(quick).toHaveLength(5);
+  expect(metrics).toHaveLength(4);expect(quick).toHaveLength(4);
+  const sms=page.locator('.dashboard-sms-card');await expect(sms).toHaveCSS('background-image','none');expect(await sms.evaluate(e=>getComputedStyle(e).backgroundColor)).toBe(await overview.evaluate(e=>getComputedStyle(e).backgroundColor));
   const metricFills=await Promise.all(metrics.map(card=>card.evaluate(e=>getComputedStyle(e).backgroundImage)));
   expect(new Set(metricFills).size).toBe(4);
   const expected=light?['#00a875','#df416b','#008bc9','#9350d4']:['#0e3629','#36202a','#04324b','#301e47'];

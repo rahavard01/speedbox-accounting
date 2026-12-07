@@ -116,7 +116,7 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .nav>svg:first-child,.app .account-nav-row[data-account-group]>svg:first-child{color:var(--section-color,var(--muted));background:color-mix(in srgb,var(--section-color,var(--muted)) 12%,transparent);padding:5px;width:28px;height:28px;border-radius:7px;box-sizing:border-box}
 .app .ledger-metric{background:color-mix(in srgb,var(--section-blue) 4%,var(--surface));border-radius:8px;padding:12px 10px}
 .app .ledger-metric:nth-child(1){background:color-mix(in srgb,var(--positive) 7%,var(--surface))}.app .ledger-metric:nth-child(2){background:color-mix(in srgb,var(--negative) 6%,var(--surface))}.app .ledger-metric:nth-child(3){background:color-mix(in srgb,var(--section-blue) 7%,var(--surface))}.app .ledger-metric:nth-child(4){background:color-mix(in srgb,var(--section-violet) 7%,var(--surface))}
-.app .quick-strip button:nth-child(1){background:color-mix(in srgb,var(--positive) 5%,var(--surface))}.app .quick-strip button:nth-child(2){background:color-mix(in srgb,var(--negative) 5%,var(--surface))}.app .quick-strip button:nth-child(3)>svg:first-child{color:var(--section-blue)}.app .quick-strip button:nth-child(4)>svg:first-child{color:var(--section-violet)}
+.app .quick-strip button.quick-income{background:color-mix(in srgb,var(--positive) 5%,var(--surface))}.app .quick-strip button.quick-expense{background:color-mix(in srgb,var(--negative) 5%,var(--surface))}.app .quick-strip button.quick-transfer>svg:first-child{color:var(--section-blue)}.app .quick-strip button.quick-receipt>svg:first-child{color:var(--section-violet)}
 .app .dashboard-accounts [data-dashboard-account=bank] h2{color:var(--section-blue)}.app .dashboard-accounts [data-dashboard-account=cash] h2{color:var(--section-teal)}.app .person-row>svg:first-child{color:var(--section-violet)}
 .app .search-field,.app .nav-search,.app .bank-search{display:flex;flex-direction:row;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);padding:0 10px;min-width:0;color:var(--muted);min-height:42px}
 .app .search-field input,.app .nav-search input:not([type=checkbox]),.app .bank-search input{flex:1;min-width:0!important;min-height:40px;height:40px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;font-size:14px}
@@ -186,8 +186,8 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .entry-modal>form{row-gap:16px}
 .app .entry-modal .modal-actions{padding-block:12px 2px;margin-top:8px}
 .app .entry-modal .modal-actions>.primary{min-height:46px}
-.app .quick-strip button:nth-child(3){background:color-mix(in srgb,var(--action-edit) 5%,var(--surface))}
-.app .quick-strip button:nth-child(4){background:color-mix(in srgb,var(--action-utility) 5%,var(--surface))}
+.app .quick-strip button.quick-transfer{background:color-mix(in srgb,var(--action-edit) 5%,var(--surface))}
+.app .quick-strip button.quick-receipt{background:color-mix(in srgb,var(--action-utility) 5%,var(--surface))}
 .app .mobile-dock button:nth-child(1)>svg{color:var(--action-edit)}
 .app .mobile-dock button:nth-child(2)>svg{color:var(--action-utility)}
 .app .mobile-dock button:nth-child(4)>svg{color:var(--action-receive)}
@@ -457,8 +457,7 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 
 .sms-panel{display:grid;gap:12px}.sms-panel .panel-title h2{display:flex;align-items:center;gap:8px}.sms-panel .sms-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.sms-row small{display:block;color:var(--muted);margin-top:5px}.sms-guide{display:grid;gap:10px;padding:12px;background:var(--surface2);border:1px solid var(--line);border-radius:8px}.sms-guide code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;font-size:12px}.sms-panel textarea{min-height:100px}
 
-/* Mobile SMS dashboard entry follows the existing quick-strip theme. */
-.app .quick-strip .quick-sms{grid-column:1/-1;border-inline-start:0;border-top:1px solid var(--line);align-items:center;background:color-mix(in srgb,var(--action-utility) 5%,var(--surface))}.quick-sms>svg:first-child{color:var(--section-violet)}.quick-sms-copy{display:grid;gap:4px;line-height:1.55}.quick-sms-copy b{font-size:13px;font-weight:650}.quick-sms-copy small{color:var(--muted);font-size:11px}.quick-sms-count{min-width:28px;padding:3px 8px;text-align:center;border-radius:20px;background:var(--surface2);border:1px solid var(--line);font-size:12px}.sms-guide ol{margin:0;padding-inline-start:22px;display:grid;gap:8px;line-height:1.8}.sms-guide p{margin:0;line-height:1.75}#sms-pending{scroll-margin-top:16px}.sms-import-button{width:100%;justify-content:center}
+/* Independent bank SMS dashboard entry. */.quick-sms>svg:first-child{color:var(--section-violet)}.quick-sms-copy{display:grid;gap:4px;line-height:1.55}.quick-sms-copy b{font-size:13px;font-weight:650}.quick-sms-copy small{color:var(--muted);font-size:11px}.quick-sms-count{min-width:28px;padding:3px 8px;text-align:center;border-radius:20px;background:var(--surface2);border:1px solid var(--line);font-size:12px}.sms-guide ol{margin:0;padding-inline-start:22px;display:grid;gap:8px;line-height:1.8}.sms-guide p{margin:0;line-height:1.75}#sms-pending{scroll-margin-top:16px}.sms-import-button{width:100%;justify-content:center}
 
 .sms-import-fallback{width:100%;font-size:12px;min-height:44px;justify-content:center}
 
@@ -742,10 +741,10 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .ledger-metric:nth-child(2){--dashboard-fill-start:#36202a;--dashboard-fill-end:#2b1a22;--dashboard-tint-edge:#875467}
 .app .ledger-metric:nth-child(3){--dashboard-fill-start:#04324b;--dashboard-fill-end:#072333;--dashboard-tint-edge:#246f96}
 .app .ledger-metric:nth-child(4){--dashboard-fill-start:#301e47;--dashboard-fill-end:#231836;--dashboard-tint-edge:#79558e}
-.app .ledger-metric:nth-child(1),.app .quick-strip>button:nth-child(1){--dashboard-tint:var(--dashboard-tint-green)}
-.app .ledger-metric:nth-child(2),.app .quick-strip>button:nth-child(2){--dashboard-tint:var(--dashboard-tint-red)}
-.app .ledger-metric:nth-child(3),.app .quick-strip>button:nth-child(3){--dashboard-tint:var(--dashboard-tint-blue)}
-.app .ledger-metric:nth-child(4),.app .quick-strip>button:nth-child(4),.app .quick-strip>button.quick-sms{--dashboard-tint:var(--dashboard-tint-violet)}
+.app .ledger-metric:nth-child(1),.app .quick-strip>button.quick-income{--dashboard-tint:var(--dashboard-tint-green)}
+.app .ledger-metric:nth-child(2),.app .quick-strip>button.quick-expense{--dashboard-tint:var(--dashboard-tint-red)}
+.app .ledger-metric:nth-child(3),.app .quick-strip>button.quick-transfer{--dashboard-tint:var(--dashboard-tint-blue)}
+.app .ledger-metric:nth-child(4),.app .quick-strip>button.quick-receipt{--dashboard-tint:var(--dashboard-tint-violet)}
 :root:is([data-theme=light],[data-theme=emerald],[data-theme=paper],[data-theme=sand],[data-theme=sage]) .app .quick-strip{
  --dashboard-quick-start:9%;
  --dashboard-quick-end:4%;
@@ -782,3 +781,18 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 .app .quick-strip>button:nth-child(n):hover{
  background:linear-gradient(145deg,color-mix(in srgb,var(--dashboard-tint) var(--dashboard-quick-start),var(--surface2)),color-mix(in srgb,var(--dashboard-tint) var(--dashboard-quick-end),var(--surface2)));
 }
+
+/* Dashboard operations: four separate tiles inside the existing panel surface.
+   Preserve the current semantic tint gradient, theme variables and icon colors. */
+.app .dashboard-operations>.dashboard-operations-title{display:flex;align-items:center;gap:7px;margin:0 0 12px}
+.app .dashboard-operations-title>svg{color:var(--section-violet);flex-shrink:0}
+.app .dashboard-operations>.quick-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;min-width:0;border:0;border-radius:0;background:transparent;overflow:visible}
+.app .dashboard-operations .quick-strip>button:nth-child(n){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px 3px;min-width:0;min-height:68px;border:1px solid color-mix(in srgb,var(--dashboard-tint) 24%,var(--line));border-radius:9px;text-align:center;font-size:12px;line-height:1.4;white-space:normal}
+.app .dashboard-operations .quick-strip>button>span{flex:none;min-width:0;overflow-wrap:normal}
+.app .dashboard-operations .quick-strip>button>svg{flex-shrink:0}
+.app .dashboard-sms-card{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-width:0;min-height:68px;padding:var(--space-section);border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);text-align:start;white-space:normal;box-shadow:none}
+.app .dashboard-sms-card:hover{background:var(--surface2);filter:none}
+.app .dashboard-sms-card>svg{flex-shrink:0}
+.app .dashboard-sms-card .quick-sms-copy{flex:1;min-width:0}
+.app .dashboard-sms-card .quick-arrow{color:var(--muted)}
+@media(max-width:360px){.app .dashboard-operations>.quick-strip{gap:5px}.app .dashboard-operations .quick-strip>button:nth-child(n){font-size:11px;padding-inline:2px}}
