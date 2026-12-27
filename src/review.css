@@ -181,3 +181,135 @@
 .app .inline-form>.bank-picker-field{grid-column:1/-1}
 .app .mb-plan .mb-instalment>.mb-badge{align-self:center;justify-self:center}
 .app .mb-plan .mb-instalment>button{align-self:center}
+
+/* Dashboard and the account browser share the same row rhythm. */
+@media(min-width:721px){
+ .app .dashboard-operations .quick-strip>button:nth-child(n){flex-direction:row;min-height:50px;padding:8px}
+ .app .dashboard-operations>.quick-strip{gap:10px}
+}
+.app .dashboard-accounts .account-nav-row,.app .account-browser .account-nav-row[data-account-group],.app .account-tree-row{
+ padding:6px 10px;min-height:46px;border:0;border-radius:8px;background:color-mix(in srgb,var(--text) 2%,var(--surface));margin-block:4px
+}
+.app .dashboard-accounts .account-nav-row:nth-of-type(even),.app .account-browser .account-nav-row[data-account-group]:nth-child(even of [data-account-group]),.app .account-tree-node:nth-child(even)>.account-tree-row{background:var(--mb-alt)}
+.app .dashboard-accounts .account-nav-row>:is(.account-icon-art,.bank-mark){width:32px;height:32px;min-width:32px;flex-basis:32px!important}
+.app .account-browser .account-tree-node{border:0}
+.app .account-browser .account-tree-row>.account-nav-row{min-height:44px;padding:2px 0}
+.app .account-browser .account-tree-row{padding-block:2px}
+.app .account-tree-node[data-open=true]>.account-tree-row{background:color-mix(in srgb,var(--accent) 9%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.app .account-tree-node[data-open=true]>.account-tree-row .account-tree-name b{color:var(--accent)}
+.app .account-tree .account-tree-children{background:none;border:0;border-inline-start:1px solid var(--line);border-radius:0;padding:0 13px 0 0;margin-inline-start:14px}
+.app .account-browser .account-tree-children .account-tree-row>.account-nav-row{min-height:44px;padding:2px 0}
+.app :is(.account-browser,.dashboard-accounts) .account-nav-row:hover,.app .account-tree-row:hover{background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.app .account-tree-row .account-nav-row:hover{background:none}
+@media(max-width:480px){
+ .app .account-tree .account-tree-children{margin-inline-start:7px;padding-inline-start:8px}
+ .app .account-tree-children>.account-tree-node>.account-tree-row:before{inset-inline-start:-8px;width:7px}
+ .app .account-browser .account-tree-row{padding-inline:6px}
+ .app .account-tree-name>b{font-size:13px}
+ .app .account-tree-row>.account-tree-details{min-height:44px}
+}
+/* Group the ledger actions without changing their tab order. */
+.mb-person-info,.mb-person-actions{display:flex;align-items:center;gap:9px}
+.mb-person-info{justify-content:space-between;flex-wrap:wrap;margin:10px 0 17px}
+.mb-person-info small{display:block;font-size:12px;color:var(--muted);text-align:right;margin-top:4px}
+.app .mb-person-actions button{min-height:44px;margin:0;min-width:0;font-size:13px}
+@media(min-width:721px){
+ .app .account-browser .detail-actions{grid-template-columns:repeat(2,108px);justify-content:end}
+ .app .mb-person-actions button,.app .account-browser .detail-actions button{width:108px;min-height:38px;font-size:13px}
+ .app .mb-person-actions{margin-inline-start:auto}
+}
+@media(max-width:720px){
+ .mb-person-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.mb-people{--cols:1.2fr .68fr 1fr .85fr 1fr minmax(252px,1.5fr)}
+@media(max-width:1050px){
+ .mb-list.mb-people .mb-line{grid-template-columns:auto 1fr auto;grid-template-areas:"title title state" "when detail sum" "actions actions actions";gap:12px 5px}
+ .mb-people .mb-line .mb-detail{grid-area:detail;color:var(--muted);font-size:11.5px}
+ .mb-people .mb-detail:before{content:'· ';color:var(--muted)}
+ .mb-people .mb-line .mb-sum{max-width:35vw;overflow-wrap:break-word}
+ .mb-list:is(.mb-transactions,.mb-journal){gap:0;overflow:hidden;border:1px solid var(--line);border-radius:10px}
+ .mb-list:is(.mb-transactions,.mb-journal)>.mb-line{border:0;border-radius:0;border-bottom:1px solid var(--line);row-gap:7px;padding:11px 12px}
+ .mb-list:is(.mb-transactions,.mb-journal)>.mb-line:last-child{border-bottom:0}
+ .mb-list.mb-transactions>.mb-line{grid-template-areas:"title state" "when sum" "detail detail" "actions actions";row-gap:9px}
+ .mb-transactions .mb-detail small,.mb-journal .mb-title small{display:inline}
+ .mb-transactions .mb-detail small:before,.mb-journal .mb-title small:before{content:" · "}
+ .mb-journal .mb-line .mb-when{justify-self:start;direction:ltr}
+ .mb-journal :is(.mb-credit,.mb-debit){font-size:12px}
+ .mb-line .mb-actions{margin-top:3px}
+}
+/* Report overview, charts and running balances */
+.app .mb-period-summary,.app .account-reports .report-chart,.app .account-reports .report-periods{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.app .account-reports .report-periods{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
+.app .report-periods button{min-width:0;padding-inline:3px;min-height:42px;font-size:12px;white-space:normal}
+.app .mb-period-summary .report-row,.app .account-reports .report-chart>div{display:grid;gap:7px;min-width:0;background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:13px;margin:0;overflow-wrap:anywhere}
+.app .mb-period-summary .report-row{justify-content:stretch;font-size:13px}
+.app .mb-period-summary .report-row b{font-size:14px}
+.app .mb-period-summary [data-result=income] b{color:var(--accent)}
+.app .mb-period-summary [data-result=expense] b{color:var(--negative)}
+.app .mb-period-summary [data-result=profit]{grid-column:1/-1;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-color:color-mix(in srgb,var(--accent) 28%,var(--line))}
+.app .mb-period-summary [data-result=profit] b:not(.negative){color:var(--accent)}
+.app .account-reports .report-chart>p{grid-column:1/-1}
+.app .account-reports .report-chart .report-row{border:0;padding:0;gap:8px;flex-wrap:wrap}
+.app :is(.mb-group-totals,.mb-account-totals) .report-row{padding:11px 12px;border:0;border-radius:6px}
+.app :is(.mb-group-totals,.mb-account-totals) .report-row:nth-child(even){background:var(--mb-alt)}
+.app .account-reports .statement-total{display:flex;justify-content:space-between;align-items:center;padding:12px 13px;gap:12px;border-radius:8px;background:var(--surface2);font-size:13px;margin:12px 0}
+.app .statement-total b{overflow-wrap:anywhere}
+.app .mb-balance-group .mb-account-name>span{display:inline-block;transform:scaleX(-1);margin-inline-end:8px;color:var(--muted)}
+@media(min-width:900px){
+ .app .mb-period-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .app .mb-period-summary [data-result=profit]{grid-column:auto}
+ .app .account-reports .report-periods{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .app .account-reports .statement-total{display:grid;grid-template-columns:1.1fr 1.9fr 1fr 1fr}
+ .app .statement-total span{grid-column:1/4}
+ .app .statement-total b{text-align:center}
+}
+@media(max-width:720px){
+ .app .account-reports .report-chart{grid-template-columns:minmax(0,1fr)}
+ .app .mb-period-summary .report-row{padding:10px}
+ .app .mb-period-summary .report-row b{font-size:13px}
+ .app .account-reports .report-periods button{min-height:44px}
+}
+/* Keep money and account pairs on the same grid. */
+.app .entry-modal .modal-actions:has(>button:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.app .entry-modal .modal-actions>button{min-height:44px;margin:0;width:100%}
+@media(min-width:721px){
+ .app .modal.entry-modal:has(.entry-scroll){width:min(580px,100%);max-width:580px}
+ .app .entry-modal .entry-scroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;align-items:end;grid-auto-rows:max-content}
+ .app .entry-modal .entry-scroll>*{grid-column:1/-1}
+ .app .entry-modal .entry-scroll>.account-select-field,.app .entry-modal .entry-scroll>label:has(select),.app .entry-modal .entry-scroll:is([data-kind=income],[data-kind=expense])>.datetime-field{grid-column:auto}
+ .app .entry-modal .entry-scroll .daily-amount{display:grid;gap:12px;align-items:end}
+}
+.app .record-editor-scroll:has(.editor-actions){scroll-padding-bottom:82px}
+.app .record-editor-scroll form>.editor-actions{position:sticky;bottom:-4px;z-index:3;background:var(--surface);padding:11px 0 6px;margin-bottom:0;box-shadow:0 -1px var(--line)}
+@media(max-width:720px){
+ .app .record-editor-modal.mb-loan{max-height:88dvh}
+ .app .mb-loan .mb-plan .mb-instalment{grid-template-columns:auto 1fr auto auto;gap:4px 8px;align-items:center;padding:10px;font-size:12px}
+ .app .mb-plan .mb-instalment>:first-child{grid-area:1/1}
+ .app .mb-plan .mb-instalment>:nth-child(2){grid-area:1/2;text-align:right}
+ .app .mb-plan .mb-instalment>:nth-child(3){grid-area:2/1/3/3}
+ .app .mb-plan .mb-instalment>:nth-child(4){grid-area:2/3;text-align:left}
+ .app .mb-plan .mb-instalment>:nth-child(5){grid-area:1/3;text-align:left}
+ .app .mb-plan .mb-instalment>:nth-child(6){grid-area:1/4/3/5;min-width:68px}
+ .app .mb-plan .mb-instalment>span{font-size:11px}
+}
+.app .ledger-overview{padding-block:16px}
+.app .ledger-overview .ledger-value-row{margin-top:8px}
+.app .dashboard-operations>.dashboard-sms-card{margin-top:10px;min-height:56px;padding-block:7px}
+.app .panel.dashboard-operations{padding-block:13px}
+.app .dashboard-operations>.dashboard-operations-title{margin-bottom:9px}
+.app .dashboard-accounts>.panel{padding:15px}
+.app .dashboard-accounts .panel-title{margin-bottom:9px}
+.app .ledger-metrics>.ledger-metric{gap:3px}
+.app .account-browser>.account-nav-row[data-account-group]{padding-block:8px}
+.app .record-editor-scroll form>.editor-actions{box-shadow:0 -1px var(--line),0 -8px 8px -3px var(--surface)}
+@media(min-width:721px){
+ .app .obligation-financial:has(.mb-due)>.datetime-field,.app .obligation-financial>.mb-due{grid-column:auto}
+ .app .obligation-financial:disabled>label:nth-child(3){grid-column:1/-1}
+}
+@media(max-width:720px){
+ .app .record-editor-modal.mb-loan .mb-summary dl{gap:9px 12px}
+ .app .record-editor-modal.mb-loan .mb-summary{padding:11px}
+ .app .record-editor-modal.mb-loan .mb-summary dd{margin-top:1px}
+ .app .mb-dialog .mb-instalment>button{min-height:44px}
+ .app .ledger-overview{padding-block:14px}
+}

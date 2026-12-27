@@ -1,3 +1,4 @@
+import {MoneyInput} from './MoneyInput';
 import {BankLogo} from "./BankFields";
 import {Badge,ListHead,ReviewRow} from "./ReviewRows";
 import { AnchoredSelect } from "./AnchoredSelect";
@@ -280,7 +281,7 @@ export function ObligationsPanel({
             </AnchoredSelect>
           </label>
           <label>
-            مبلغ ({currencyLabel})<input required inputMode="numeric" value={f.amount} onChange={(e) => change("amount", e.target.value)} />
+            مبلغ ({currencyLabel})<MoneyInput required value={f.amount} onValue={value => change("amount", value)} />
           </label>
           {check && !metadataOnly && (
             <label>
@@ -349,7 +350,7 @@ export function ObligationsPanel({
                 onDate={(s) => change("date", s)}
                 onTime={(s) => change("time", s)}
               />
-              <label className="form-wide">
+              <label className="form-wide mb-due">
                 تاریخ سررسید
                 <SolarDate required value={f.due} onChange={(e) => change("due", e.target.value)} />
               </label>
@@ -373,7 +374,7 @@ export function ObligationsPanel({
               </label>
               <label>
                 کل سود / کارمزد ({currencyLabel})
-                <input required inputMode="numeric" value={f.fee} onChange={(e) => change("fee", e.target.value)} />
+                <MoneyInput required value={f.fee} onValue={value => change("fee", value)} />
               </label>
             </>
           )}
