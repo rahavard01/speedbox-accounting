@@ -1,3 +1,4 @@
+import {loanLedger} from './loan-ledger.mjs';
 import {descendantIds} from './account-presets.mjs';
 import {accountGroup,groupLabels,personId,relatedIds} from './daily.mjs';
 import {dashboardRange} from './calendar.mjs';
@@ -7,14 +8,17 @@ export function reportRange(period,today,start='',end=''){
  return dashboardRange(period,today,start,end)
 }
 export function reportAccounts(book){
+ book=loanLedger(book);
  const ordinary=book.accounts.filter(a=>!a.personId),people=(book.contacts||[]).map(c=>({...book.accounts.find(a=>a.id===personId(c.id)),id:personId(c.id),name:c.name,type:'asset',personId:c.id,icon:c.icon||'',iconImage:c.iconImage||'',archived:!!c.archived}));
  return [...ordinary,...people,...book.accounts.filter(a=>a.personId&&!people.some(p=>p.id===a.id))];
 }
 export function reportGroupBalances(book,end=''){
+ book=loanLedger(book);
  const balances=new Map();for(const e of book.entries){if(end&&e.date>end)continue;for(const l of e.lines)balances.set(l.account,(balances.get(l.account)||0n)+BigInt(l.debit)-BigInt(l.credit))}
  return balances
 }
 export function accountReport(book,account='',start='',end=''){
+ book=loanLedger(book);
  if(start&&end&&start>end)throw Error('بازه تاریخ نامعتبر است');
  const all=reportAccounts(book),balanceAtEnd=reportGroupBalances(book,end);
  const reportGroup=a=>{if(!a.personId)return accountGroup(a);const b=balanceAtEnd.get(a.id)||0n;return b>0n?'debtor':b<0n?'creditor':'person'};

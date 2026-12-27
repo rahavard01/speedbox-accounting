@@ -1,3 +1,4 @@
+import {loanLedger} from './loan-ledger.mjs';
 import {post,makeEntry} from './core.mjs';
 export const personId=id=>'person:'+id;
 export const groupTypes={bank:'asset',cash:'asset',income:'revenue',expense:'expense',asset:'asset',debt:'liability',capital:'equity',debtor:'asset',creditor:'liability',other:'asset'};
@@ -6,7 +7,7 @@ export function accountGroup(a){return a.personId?'person':a.group||({bank:'bank
 export function dailyAccounts(book){return [...book.accounts.filter(a=>!a.personId&&!a.obligationId&&!a.archived),...book.contacts.filter(c=>!c.archived).map(c=>({id:personId(c.id),name:c.name,type:'asset',personId:c.id,...(c.icon?{icon:c.icon}:{}),...(c.iconImage?{iconImage:c.iconImage}:{})}))]}
 export const liquid=a=>['bank','cash'].includes(accountGroup(a));
 export function relatedIds(book,e){return [...new Set([...(e.relatedContacts||[]),e.contact,...e.lines.map(l=>book.accounts.find(a=>a.id===l.account)?.personId)].filter(Boolean))]}
-export function personBalance(book,id){return book.entries.reduce((n,e)=>n+e.lines.filter(l=>l.account===personId(id)).reduce((a,l)=>a+BigInt(l.debit)-BigInt(l.credit),0n),0n)}
+export function personBalance(book,id){return loanLedger(book).entries.reduce((n,e)=>n+e.lines.filter(l=>l.account===personId(id)).reduce((a,l)=>a+BigInt(l.debit)-BigInt(l.credit),0n),0n)}
 export function localTime(){const d=new Date();return [d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')}
 export function dailyPost(book,input){
  const {kind,settlement='cash',contact='',amount,date,time,fx,id}=input;

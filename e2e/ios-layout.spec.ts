@@ -25,9 +25,22 @@ test('mobile list actions have no redundant caption and invoice deletion hides t
  await go('فاکتور خرید و فروش');await page.getByRole('button',{name:'فاکتور جدید',exact:true}).click();await page.getByLabel('شماره فاکتور').fill('INV-A');await page.getByLabel('کالا یا خدمت',{exact:true}).selectOption({label:'service test'});await page.getByRole('button',{name:'ثبت فاکتور',exact:true}).click();
  const actions=page.locator('.responsive-records .record-actions .actions');const del=actions.getByRole('button',{name:'حذف',exact:true});await expect(del).toBeVisible();await actions.getByRole('button',{name:'ویرایش',exact:true}).click();const editor=page.getByRole('dialog',{name:'ویرایش فاکتور',exact:true});await expect(editor).toBeVisible();await expect(editor.getByRole('button',{name:'حذف',exact:true})).toHaveCount(0);await editor.getByRole('button',{name:'بستن',exact:true}).click();
  page.once('dialog',async d=>{expect(d.message()).toBe('این فاکتور حذف شود؟');await d.accept()});await del.click();await expect(page.getByText('فاکتوری ثبت نشده است.',{exact:true})).toBeVisible();
- await go('چک‌ها');await page.getByRole('button',{name:'چک جدید +',exact:true}).click();await page.getByLabel('عنوان',{exact:true}).fill('check test');await page.getByLabel('شماره چک',{exact:true}).fill('123');await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('100');await page.getByLabel('دریافت از حساب',{exact:true}).selectOption('sales');await page.getByRole('button',{name:'ثبت چک',exact:true}).click();await page.locator('.obligation-row .account-nav-row').click();
- await expect(page.locator('.obligation-actions').getByRole('button',{name:'لغو',exact:true})).toHaveCount(0);const buttons=page.locator('.obligation-actions');await expect(buttons.getByRole('button')).toHaveText(['وصول چک','برگشت چک','ویرایش','حذف']);const ret=buttons.getByRole('button',{name:'برگشت چک',exact:true}),clear=buttons.getByRole('button',{name:'وصول چک',exact:true}),edit=buttons.getByRole('button',{name:'ویرایش',exact:true}),remove=buttons.getByRole('button',{name:'حذف',exact:true});expect(Math.abs((await ret.boundingBox())!.y-(await clear.boundingBox())!.y)).toBeLessThanOrEqual(2);expect(Math.abs((await edit.boundingBox())!.y-(await remove.boundingBox())!.y)).toBeLessThanOrEqual(2);await clear.click();const settlement=page.locator('.obligation-settlement'),bank=settlement.getByLabel('حساب تسویه',{exact:true});await expect(bank).toBeVisible();expect(Math.abs((await bank.boundingBox())!.width-(await settlement.boundingBox())!.width)).toBeLessThanOrEqual(2);await page.getByRole('dialog',{name:'وصول چک',exact:true}).getByRole('button',{name:'بستن',exact:true}).click();
- await go('اسناد حسابداری');const managed=page.locator('.record-actions .actions').filter({has:page.getByRole('button',{name:'مدیریت چک',exact:true})}).first();const button=managed.getByRole('button',{name:'مدیریت چک',exact:true});await expect(button).toBeVisible();expect(Math.abs((await button.boundingBox())!.width-(await managed.boundingBox())!.width)).toBeLessThanOrEqual(2);
+ await go('چک‌ها');await page.getByRole('button',{name:'چک جدید +',exact:true}).click();await page.getByLabel('عنوان',{exact:true}).fill('check test');await page.getByLabel('شماره چک',{exact:true}).fill('123');await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('100');await page.getByLabel('دریافت از (شخص یا حساب)',{exact:true}).selectOption('sales');await page.getByRole('button',{name:'ثبت چک',exact:true}).click();
+ const actionsRow=page.locator('.mb-ob .mb-actions');
+ await expect(actionsRow.getByRole('button')).toHaveText(['جزئیات چک','ویرایش','حذف']);
+ const positions=await actionsRow.getByRole('button').evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().y));
+ expect(Math.max(...positions)-Math.min(...positions)).toBeLessThanOrEqual(2);
+ await actionsRow.getByRole('button',{name:'جزئیات چک',exact:true}).click();
+ const buttons=page.locator('.mb-check .mb-footer');
+ await expect(buttons.getByRole('button')).toHaveText(['وصول چک','برگشت چک']);
+ const ret=buttons.getByRole('button',{name:'برگشت چک',exact:true}),clear=buttons.getByRole('button',{name:'وصول چک',exact:true});
+ expect(Math.abs((await ret.boundingBox())!.y-(await clear.boundingBox())!.y)).toBeLessThanOrEqual(2);
+ await clear.click();
+ const settlement=page.locator('.mb-payment'),bank=settlement.getByLabel('حساب تسویه',{exact:true});
+ await expect(bank).toBeVisible();
+ expect(Math.abs((await bank.boundingBox())!.width-(await settlement.boundingBox())!.width)).toBeLessThanOrEqual(2);
+ await page.getByRole('dialog',{name:'وصول چک',exact:true}).getByRole('button',{name:'بستن',exact:true}).click();
+ await go('اسناد حسابداری');const managed=page.locator('.mb-journal .mb-actions').filter({has:page.getByRole('button',{name:'مدیریت چک',exact:true})}).first();const button=managed.getByRole('button',{name:'مدیریت چک',exact:true});await expect(button).toBeVisible();expect(Math.abs((await button.boundingBox())!.width-(await managed.boundingBox())!.width)).toBeLessThanOrEqual(2);
 });
 
 // Native system menus cannot be inspected in a headless browser. Verify instead that

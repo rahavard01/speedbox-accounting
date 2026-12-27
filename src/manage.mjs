@@ -5,14 +5,14 @@ import {obligationState} from './obligations.mjs';
 import {inventory} from './commercial.mjs';
 import {bankMetadata} from './bank-details.mjs';
 export const active=x=>!x.archived;
-const allowed={accounts:['name','description','bankId','card','accountNo','iban','group','icon','iconImage'],contacts:['name','phone','kind','icon','iconImage'],products:['name','code','price','kind'],reminders:['title','date','time','direction','amount','contact','done','modifiedAt'],budgets:['name','account','amount','start','end'],obligations:['notes','number','relatedAccount']};
+const allowed={accounts:['name','description','bankId','card','accountNo','iban','group','icon','iconImage'],contacts:['name','phone','kind','icon','iconImage'],products:['name','code','price','kind'],reminders:['title','date','time','direction','amount','contact','done','modifiedAt'],budgets:['name','account','amount','start','end'],obligations:['notes','number']};
 const fail=m=>{throw Error(m)};
 export function revise(row,patch){return {...row,...patch,editRevision:(row.editRevision||0)+1}}
 export function manage(book,kind,id,patch={},remove=false){
  const old=book[kind]?.find(x=>x.id===id);if(!old||!active(old)||!allowed[kind])fail('مورد پیدا نشد');
  if(remove){
- if(kind==='accounts'){if(old.personId||old.obligationId||['receivable','payable','capital','inventory','cogs'].includes(id))fail('این حساب سیستمی قابل حذف نیست');if(balances(book)[id]!==0n)fail('ابتدا مانده حساب را تسویه کنید');if(book.accounts.some(a=>active(a)&&a.parent===id)||book.budgets.some(x=>active(x)&&x.account===id)||book.obligations.some(o=>obligationState(book,o).status==='pending'&&(o.bank===id||o.counterpart===id)))fail('این حساب در یک مورد فعال استفاده می‌شود')}
- if(kind==='contacts'&&(personBalance(book,id)!==0n||book.obligations.some(o=>obligationState(book,o).status==='pending'&&o.contact===id)))fail('ابتدا مانده و تعهدات شخص را تسویه کنید');
+ if(kind==='accounts'){if(old.personId||old.obligationId||['receivable','payable','capital','inventory','cogs'].includes(id))fail('این حساب سیستمی قابل حذف نیست');if(balances(book)[id]!==0n)fail('ابتدا مانده حساب را تسویه کنید');if(book.accounts.some(a=>active(a)&&a.parent===id)||book.budgets.some(x=>active(x)&&x.account===id)||book.obligations.some(o=>obligationState(book,o).status==='pending'&&(o.bank===id||o.counterpart===id||o.relatedAccount===id)))fail('این حساب در یک مورد فعال استفاده می‌شود')}
+ if(kind==='contacts'&&(personBalance(book,id)!==0n||book.obligations.some(o=>obligationState(book,o).status==='pending'&&(o.contact===id||o.relatedAccount===personId(id)||o.counterpart===personId(id)))))fail('ابتدا مانده و تعهدات شخص را تسویه کنید');
  if(kind==='products'&&inventory(book).some(l=>l.product===id&&l.remaining>0))fail('ابتدا موجودی کالا را تعیین تکلیف کنید؛ سوابق فاکتورها حفظ می‌شوند');
  if(kind==='obligations'&&obligationState(book,old).status==='pending')fail('ابتدا چک یا وام را تعیین تکلیف کنید');
  patch={archived:true};

@@ -1,3 +1,4 @@
+import {operationOf} from './loan-ledger.mjs';
 import {accountGroup} from './daily.mjs';
 
 // Presentation only: never change the recorded description or journal postings.
@@ -10,7 +11,7 @@ export function transactionDisplay(book,e){
  const fLiquid=fromAccounts.some(isLiquid),tLiquid=toAccounts.some(isLiquid);
  const description=String(e.description||'').trim();
  let title=e.reverses?'اصلاح مانده':/^مانده اولیه(?:\s|$)/.test(description)?'مانده اولیه':
- e.operation==='income'?'دریافت':e.operation==='expense'?'پرداخت':
+ operationOf(book,e)==='income'?'دریافت':operationOf(book,e)==='expense'?'پرداخت':
  e.operation==='transfer'&&fLiquid===tLiquid?'انتقال':
  tLiquid&&!fLiquid?'دریافت':fLiquid&&!tLiquid?'پرداخت':
  fromAccounts.some(a=>a.type==='revenue')?'دریافت':toAccounts.some(a=>a.type==='expense')?'پرداخت':

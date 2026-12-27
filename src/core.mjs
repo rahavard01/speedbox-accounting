@@ -1,3 +1,4 @@
+import {loanLedger} from './loan-ledger.mjs';
 import {validateSmsQueue} from './sms-queue.mjs';
 import {validIcon,validIconImage} from './account-presets.mjs';
 import {validateAttachments,attachmentRefs} from './attachments.mjs';
@@ -15,9 +16,9 @@ export function post(book,e){validateEntry(book,e);if(book.entries.some(x=>x.id=
 
 export function makeEntry({id,date,description,amount,debit,credit,contact="",fx}){if(!Number.isSafeInteger(amount)||amount<=0||debit===credit)throw Error("مبلغ یا حساب نامعتبر است");return {id,date,description,contact,...(fx?{fx}:{}),lines:[{account:debit,debit:amount,credit:0},{account:credit,debit:0,credit:amount}]}}
 
-export function balances(book){const out=Object.fromEntries(book.accounts.map(a=>[a.id,0n]));for(const e of book.entries)for(const l of e.lines)out[l.account]+=BigInt(l.debit)-BigInt(l.credit);return out}
+export function balances(book){book=loanLedger(book);const out=Object.fromEntries(book.accounts.map(a=>[a.id,0n]));for(const e of book.entries)for(const l of e.lines)out[l.account]+=BigInt(l.debit)-BigInt(l.credit);return out}
 
-export function totals(book){const b=balances(book),sum=t=>book.accounts.filter(a=>a.type===t).reduce((s,a)=>s+b[a.id],0n);const creditPersons=b&&book.accounts.filter(a=>a.personId&&b[a.id]<0n).reduce((s,a)=>s-b[a.id],0n);return {assets:sum("asset")+creditPersons,liabilities:-sum("liability")+creditPersons,equity:-sum("equity"),income:-sum("revenue"),expenses:sum("expense"),profit:-sum("revenue")-sum("expense")}}
+export function totals(book){book=loanLedger(book);const b=balances(book),sum=t=>book.accounts.filter(a=>a.type===t).reduce((s,a)=>s+b[a.id],0n);const creditPersons=b&&book.accounts.filter(a=>a.personId&&b[a.id]<0n).reduce((s,a)=>s-b[a.id],0n);return {assets:sum("asset")+creditPersons,liabilities:-sum("liability")+creditPersons,equity:-sum("equity"),income:-sum("revenue"),expenses:sum("expense"),profit:-sum("revenue")-sum("expense")}}
 
 export function reverse(book,id,newId,date,time){if(isObligationEntry(book,id))throw Error('این سند از بخش چک یا وام مدیریت می‌شود');if(book.invoices?.some(x=>x.entryId===id))throw Error('برگشت فاکتور را از بخش فاکتورها انجام دهید');const e=book.entries.find(x=>x.id===id);if(!e||e.reverses||book.entries.some(x=>x.reverses===id))throw Error("سند قابل برگشت نیست");const {external,attachments,...base}=e;const {time:oldTime,offsetMinutes:oldOffset,...rest}=base;return post(book,{...rest,id:newId,date,...(time?{time}:{}),description:"برگشت: "+e.description,reverses:id,lines:e.lines.map(l=>({...l,debit:l.credit,credit:l.debit}))})}
 
