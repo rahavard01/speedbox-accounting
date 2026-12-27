@@ -503,3 +503,202 @@
   min-width: 0;
   max-width: none;
 }
+
+dialog.access-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(408px, calc(100vw - 32px));
+  height: fit-content;
+  max-width: none;
+  max-height: calc(100dvh - 52px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  direction: rtl;
+  text-align: right;
+  box-shadow: 0 24px 80px #0005;
+  overscroll-behavior: contain;
+}
+.access-modal::backdrop {
+  background: rgba(5, 9, 16, 0.66);
+  backdrop-filter: blur(3px);
+}
+.access-modal .access-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 18px;
+  gap: 8px;
+  font-size: 15px;
+}
+.access-modal .access-title button {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.access-modal .access-content,
+.access-modal .mb-form,
+.access-modal .password-recovery-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+.access-modal .access-content {
+  padding: 20px;
+}
+.access-modal .access-content p {
+  margin: 0;
+  line-height: 1.9;
+  font-size: 14px;
+}
+.access-modal .access-content .subtle {
+  color: var(--muted);
+  font-size: 13px;
+}
+.access-modal .access-content label:not(.mb-check, .recovery-saved) {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+.access-modal .access-content input:not([type='checkbox'], [type='file']) {
+  background: var(--surface2);
+  height: 44px;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  padding: 0 12px;
+  font-size: 16px;
+}
+.access-modal .access-content input:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.access-modal .access-content button,
+.app .access-body .mb-access-actions button,
+.lock-now button {
+  min-width: 0;
+  min-height: 44px;
+  font-size: 13px;
+  justify-content: center;
+  padding: 8px 10px;
+}
+.access-modal .access-content .mb-access-actions,
+.app .access-body .mb-access-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.access-modal .access-content button:only-child {
+  grid-column: 1/-1;
+}
+.access-modal .access-content .mb-row {
+  justify-content: space-between;
+  margin: 0;
+}
+.access-modal .access-content .mb-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.access-modal .mb-form .recovery-code {
+  user-select: all;
+  font-size: 14px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.access-modal .mb-form .mb-picker {
+  overflow-wrap: anywhere;
+}
+.access-modal .access-content [data-tone='danger'] {
+  color: var(--negative);
+  background: color-mix(in srgb, var(--negative) 9%, transparent);
+  border-color: color-mix(in srgb, var(--negative) 36%, transparent);
+}
+.access-modal .access-content .registration-check {
+  width: 100%;
+  margin: 0;
+}
+.app .access-body .lock-now {
+  display: flex;
+  justify-content: flex-end;
+}
+.app .access-body .lock-now button {
+  width: auto;
+  padding-inline: 15px;
+}
+.app .access-body .security-panel .mb-row b {
+  font-size: 13px;
+}
+.app .access-body .access-options[open] > .security-setting {
+  margin-top: 12px;
+}
+@media (max-width: 420px) {
+  .access-modal .access-content {
+    padding: 16px;
+    gap: 14px;
+  }
+  .access-modal .access-content button,
+  .app .access-body .mb-access-actions button {
+    font-size: 12px;
+    padding: 7px 4px;
+  }
+}
+.access-modal .access-content .mb-form {
+  border-top: none;
+}
+.app .access-body .lock-now {
+  gap: 9px;
+  margin-top: 12px;
+}
+.app .access-body .lock-now button {
+  min-width: 0;
+}
+@media (max-width: 540px) {
+  .app .access-body .lock-now button {
+    flex: 1;
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+}
+.app .auto-backup-panel .security-setting:has(+ .access-options) {
+  border-bottom: none;
+}
+.access-modal .access-content .mb-access-actions {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+.access-modal .access-content .password-recovery-form > b:first-child {
+  display: none;
+}
+.access-modal .access-content .password-recovery-form {
+  border: 0;
+}
+.access-modal .access-content .text-action {
+  min-height: 32px;
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  padding: 0;
+}
+.app .access-link > span[dir='auto'] {
+  max-width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

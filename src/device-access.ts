@@ -1,5 +1,14 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { biometricRecord, setBiometric, verifyAppSecret, appAccess, openWithAppLock, unlock } from './storage.mjs';
+import {
+  DEVICE_LOCK,
+  enterDevice,
+  biometricRecord,
+  setBiometric,
+  verifyAppSecret,
+  appAccess,
+  openWithAppLock,
+  unlock,
+} from './storage.mjs';
 
 const android = registerPlugin<any>('LedgerUnlock');
 const nativeAndroid = () => Capacitor.getPlatform() === 'android' && Capacitor.isNativePlatform();
@@ -7,7 +16,11 @@ const bytes = (length: number) => crypto.getRandomValues(new Uint8Array(length))
 const enc = new TextEncoder();
 const context = (name: string) => enc.encode('MONEYBOX device access v1 ' + name);
 export const biometricTitle = () =>
-  nativeAndroid() ? 'اثر انگشت یا چهره' : '__TAURI_INTERNALS__' in window ? 'Windows Hello' : 'کلید عبور دستگاه';
+  nativeAndroid()
+    ? 'اثر انگشت یا چهره'
+    : '__TAURI_INTERNALS__' in window
+      ? 'Windows Hello'
+      : 'کلید عبور دستگاه';
 export async function biometricAvailable() {
   try {
     if (nativeAndroid()) return (await android.available()).ready;
@@ -34,7 +47,7 @@ async function prfKey(id: Uint8Array, salt: Uint8Array) {
   return crypto.subtle.importKey('raw', first, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 export async function enroll(name: string, password: string) {
-  await verifyAppSecret(name,password);
+  await verifyAppSecret(name, password);
   if (nativeAndroid()) {
     const data = await android.protect({ name, password });
     return setBiometric(name, { android: true, ...data });
@@ -86,6 +99,7 @@ export async function biometricOpen(name: string, url: string) {
           rec.cipher,
         ),
       );
-  if(await appAccess(name)==='app')await openWithAppLock(name,url,password);
+  if (name === DEVICE_LOCK) await enterDevice(password);
+  else if ((await appAccess(name)) === 'app') await openWithAppLock(name, url, password);
   else await unlock({ name, url, password });
 }

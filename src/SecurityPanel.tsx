@@ -1,12 +1,14 @@
-import { PersonalSecurity, BiometricControl, RemovePersonalLock } from './AccountAccess';
-import { connection, setCloudAppLock } from './storage.mjs';
+import { BiometricControl } from './AccountAccess';
+import { DEVICE_LOCK, gateOpen, connection, refreshDeviceSession } from './storage.mjs';
+import { DevicePassword } from './DeviceGate';
 import { AnchoredSelect } from './AnchoredSelect';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { LockKeyhole, KeyRound } from 'lucide-react';
 import { PasswordRecoveryForm } from './PasswordRecoveryForm';
-import { recoveryStatus, refreshDeviceSession } from './storage.mjs';
+import { AccessDialog } from './AccessDialog';
 import { securityPreferences, updateSecurityPreferences } from './security.mjs';
-const delayOptions = [
+
+const delays = [
   [0, 'بلافاصله'],
   [30, '۳۰ ثانیه'],
   [60, '۱ دقیقه'],
@@ -23,226 +25,106 @@ export function SecurityPanel({
   name: string;
   onLock: () => void;
 }) {
-  const [prefs, setPrefs] = useState(() => securityPreferences(name)),
-    [error, setError] = useState(''),
-    [action, setAction] = useState<'change' | 'replace' | null>(null),
-    [recovery, setRecovery] = useState(false);
-  useEffect(() => {
-    let active = true;
-    setPrefs(securityPreferences(name));
-    recoveryStatus()
-      .then((v) => {
-        if (active) setRecovery(v.enabled);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [name]);
-  const [saving, setSaving] = useState(false);
-  const change = async (delay: number) => {
-    setSaving(true);
+  const enabled = gateOpen(),
+    info = connection(),
+    legacy = !enabled && access !== 'auto' && !!access;
+  const key = enabled ? DEVICE_LOCK : name;
+  const [mode, M] = useState(''),
+    [delay, D] = useState(() => securityPreferences(key).delay),
+    [error, E] = useState('');
+  const change = async (value: number) => {
     try {
-      setPrefs(updateSecurityPreferences(name, { delay }));
-      await refreshDeviceSession();
-      setError('');
-    } catch (e: any) {
-      setPrefs(updateSecurityPreferences(name, { delay: 0 }));
-      setError(e.message || 'ذخیره تنظیمات ممکن نشد');
-    } finally {
-      setSaving(false);
+      D(updateSecurityPreferences(key, { delay: value }).delay);
+      if (!enabled) await refreshDeviceSession();
+    } catch {
+      D(updateSecurityPreferences(key, { delay: 0 }).delay);
+      E('ذخیره زمان قفل ممکن نشد.');
     }
   };
-  if (connection().automatic) return <PersonalSecurity onLock={onLock} />;
-  const cloud = connection().cloud || connection().paused;
   return (
     <section className="security-panel mb-box">
-      {cloud ? <CloudLock access={access} onLock={onLock} /> : <RemovePersonalLock />}
-      {access !== 'auto' && (
+      <div className="mb-row">
+        <b>قفل همهٔ حساب‌ها روی این دستگاه</b>
+        <button
+          type="button"
+          className="dashboard-section-switch"
+          aria-label="قفل برنامه"
+          role="switch"
+          aria-checked={enabled}
+          disabled={!access}
+          onClick={() => M(enabled ? 'off' : 'start')}
+        >
+          <span />
+        </button>
+      </div>
+      {(enabled || legacy) && (
         <>
           <div className="security-setting">
-            <div>
-              <b>قفل خودکار</b>
-            </div>
+            <b>{enabled ? 'قفل خودکار' : 'قفل خودکار حساب'}</b>
             <AnchoredSelect
+              key={key}
               aria-label="زمان قفل خودکار"
-              disabled={saving}
-              value={prefs.delay}
+              value={delay}
               onChange={(e) => change(Number(e.target.value))}
             >
-              {delayOptions.map(([value, label]) => (
-                <option key={value} value={value}>
+              {delays.map(([v, label]) => (
+                <option key={v} value={v}>
                   {label}
                 </option>
               ))}
             </AnchoredSelect>
           </div>
-          <BiometricControl name={name} />
+          <BiometricControl name={key} />
         </>
       )}
-      {!connection().paused && (
+
+      {!info.automatic && !info.cloud && !info.paused && (
         <details className="access-options">
-          <summary>{cloud ? 'رمز حساب و بازیابی' : 'رمز برنامه و بازیابی'}</summary>
-          <div className="security-action-group">
-            <div className="security-setting">
-              <div>
-                <b>{cloud ? 'تغییر رمز حساب' : 'تغییر رمز برنامه'}</b>
-              </div>
-              <button
-                type="button"
-                className="ghost"
-                onClick={() => setAction(action === 'change' ? null : 'change')}
-              >
-                <KeyRound size={16} /> تغییر
-              </button>
-            </div>
-            {action === 'change' && (
-              <PasswordRecoveryForm
-                key="change"
-                mode="change"
-                name={name}
-                onDone={onLock}
-                onCancel={() => setAction(null)}
-              />
-            )}
+          <summary>رمز حساب و بازیابی</summary>
+          <div className="security-setting">
+            <b>رمز حساب</b>
+            <button onClick={() => M('account')}>تغییر</button>
           </div>
-          <div className="security-action-group">
-            <div className="security-setting">
-              <div>
-                <b>کد بازیابی اضطراری</b>
-              </div>
-              <button
-                type="button"
-                className="ghost"
-                onClick={() => setAction(action === 'replace' ? null : 'replace')}
-              >
-                {recovery ? 'جایگزینی' : 'ایجاد کد'}
-              </button>
-            </div>
-            {action === 'replace' && (
-              <PasswordRecoveryForm
-                key="replace"
-                mode="replace"
-                name={name}
-                onDone={onLock}
-                onCancel={() => setAction(null)}
-              />
-            )}
-          </div>
+          <button onClick={() => M('replace')}>کد بازیابی اضطراری</button>
         </details>
       )}
-      {error && (
-        <p className="message bad" role="alert">
-          {error}
-        </p>
-      )}
-      {access !== 'auto' && (
-        <button type="button" className="ghost" data-tone="neutral" onClick={onLock}>
-          <LockKeyhole size={17} /> قفل کردن برنامه
-        </button>
-      )}
-    </section>
-  );
-}
-function CloudLock({ access, onLock }: { access: string; onLock: () => void }) {
-  const [mode, setMode] = useState(''),
-    [current, C] = useState(''),
-    [next, N] = useState(''),
-    [repeat, R] = useState(''),
-    [busy, B] = useState(false),
-    [error, E] = useState('');
-  function edit(m: string) {
-    setMode(m);
-    C('');
-    N('');
-    R('');
-    E('');
-  }
-  const off = mode === 'off';
-  const save = async () => {
-    if (!off && next !== repeat) return E('تکرار رمز یکسان نیست.');
-    B(true);
-    try {
-      await setCloudAppLock(current, off ? null : next);
-      if (off) location.reload();
-      else onLock();
-    } catch (e: any) {
-      E(e.message);
-      B(false);
-    }
-  };
-  return (
-    <>
-      <div className="mb-row">
-        <b>قفل با رمز</b>
-        <button
-          className="dashboard-section-switch"
-          role="switch"
-          aria-label="قفل برنامه"
-          aria-checked={access !== 'auto'}
-          disabled={busy}
-          onClick={() => edit(mode ? '' : access === 'auto' ? 'set' : 'off')}
-        >
-          <span />
-        </button>
-      </div>
-      {!mode && access !== 'auto' && (
-        <button className="ghost" onClick={() => edit('set')}>
-          {access === 'app' ? 'تغییر رمز برنامه' : 'تعیین رمز جداگانه برای برنامه'}
-        </button>
-      )}
-      {mode && (
-        <div className="mb-form">
-          {off && <p>برنامه روی این دستگاه بدون رمز باز می‌شود.</p>}
-          <label>
-            {access === 'app' ? 'رمز فعلی برنامه' : 'رمز حساب'}
-            <input
-              dir="ltr"
-              type="password"
-              autoComplete="current-password"
-              value={current}
-              onChange={(e) => C(e.target.value)}
-            />
-          </label>
-          {!off && (
-            <div className="mb-fields">
-              <label>
-                رمز جدید برنامه
-                <input
-                  type="password"
-                  dir="ltr"
-                  autoComplete="new-password"
-                  value={next}
-                  onChange={(e) => N(e.target.value)}
-                />
-              </label>
-              <label>
-                تکرار رمز برنامه
-                <input
-                  type="password"
-                  dir="ltr"
-                  autoComplete="new-password"
-                  value={repeat}
-                  onChange={(e) => R(e.target.value)}
-                />
-              </label>
-            </div>
+      {(enabled || legacy) && (
+        <div className="lock-now">
+          {enabled && (
+            <button className="ghost" onClick={() => M('change')}>
+              <KeyRound size={16} />
+              تغییر رمز برنامه
+            </button>
           )}
-          {error && <p role="alert">{error}</p>}
-          <div className="mb-access-actions">
-            <button
-              disabled={busy || !current || (!off && (!next || !repeat))}
-              className="primary"
-              onClick={save}
-            >
-              {off ? 'غیرفعال کردن قفل' : 'ذخیره و قفل برنامه'}
-            </button>
-            <button disabled={busy} onClick={() => edit('')}>
-              انصراف
-            </button>
-          </div>
+          <button type="button" className="ghost" onClick={onLock}>
+            <LockKeyhole size={17} />
+            قفل کردن برنامه
+          </button>
         </div>
       )}
-    </>
+      {mode &&
+        (['account', 'replace'].includes(mode) ? (
+          <AccessDialog title="رمز حساب" close={() => M('')}>
+            <PasswordRecoveryForm
+              mode={mode === 'account' ? 'change' : 'replace'}
+              name={name}
+              onCancel={() => M('')}
+              onDone={onLock}
+            />
+          </AccessDialog>
+        ) : (
+          <DevicePassword
+            mode={mode}
+            close={() => M('')}
+            credential={legacy ? (access === 'app' ? 'رمز قبلی این دستگاه' : 'رمز فعلی حساب') : ''}
+            done={() => {
+              M('');
+              if (mode === 'off') location.reload();
+              else window.dispatchEvent(new Event('mb-lock-now'));
+            }}
+          />
+        ))}
+      {error && <p role="alert">{error}</p>}
+    </section>
   );
 }

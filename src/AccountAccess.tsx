@@ -1,13 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Fingerprint, LockKeyhole, RefreshCw } from 'lucide-react';
+import { Fingerprint, RefreshCw } from 'lucide-react';
 import {
   connection,
-  removePersonalLock,
-  personalLockActive,
   connectBook,
   pauseCloud,
   continueCloud,
-  protectPersonal,
   biometricRecord,
   deleteCloud,
   sync,
@@ -19,190 +16,12 @@ import {
   historyRestore,
 } from './storage.mjs';
 import { RegistrationCheck } from './RegistrationCheck';
-import { recoveryCode } from './credentials.mjs';
+import { AccessDialog } from './AccessDialog';
+import { PasswordRecoveryForm } from './PasswordRecoveryForm';
 import { biometricAvailable, biometricTitle, enroll, forgetBiometric } from './device-access';
 
 import { localTimestampText } from './calendar.mjs';
 
-export function PersonalSecurity({ onLock }: { onLock: () => void }) {
-  const [active, A] = useState(false),
-    [pass, P] = useState(''),
-    [repeat, R] = useState(''),
-    [code, C] = useState(''),
-    [saved, S] = useState(false),
-    [error, E] = useState(''),
-    [busy, B] = useState(false);
-  const submit = async () => {
-    E('');
-    if (pass.length < 4 || pass.length > 256 || pass !== repeat)
-      return E('رمز باید ۴ تا ۲۵۶ کاراکتر باشد و با تکرار آن یکسان باشد.');
-    if (!code) return C(recoveryCode());
-    B(true);
-    try {
-      await protectPersonal(pass, code);
-      onLock();
-    } catch (e: any) {
-      E(e.message);
-    } finally {
-      B(false);
-    }
-  };
-  return (
-    <section className="mb-box security-panel">
-      <div className="mb-row">
-        <div>
-          <b>قفل با رمز</b>
-        </div>
-        <button
-          type="button"
-          className="dashboard-section-switch"
-          role="switch"
-          aria-label="قفل برنامه"
-          aria-checked={active}
-          disabled={busy}
-          onClick={() => {
-            A(!active);
-            C('');
-            P('');
-            R('');
-            S(false);
-            E('');
-          }}
-        >
-          <span />
-        </button>
-      </div>
-      {active && (
-        <div className="mb-form">
-          {!code ? (
-            <div className="mb-fields">
-              <label>
-                رمز برنامه
-                <input
-                  type="password"
-                  dir="ltr"
-                  autoComplete="new-password"
-                  value={pass}
-                  onChange={(e) => P(e.target.value)}
-                />
-              </label>
-              <label>
-                تکرار رمز برنامه
-                <input
-                  type="password"
-                  dir="ltr"
-                  autoComplete="new-password"
-                  value={repeat}
-                  onChange={(e) => R(e.target.value)}
-                />
-              </label>
-            </div>
-          ) : (
-            <>
-              <b>کد بازیابی اضطراری</b>
-              <p>اگر رمز را فراموش کردید، به این کد نیاز دارید. آن را در جای امن ذخیره کنید.</p>
-              <div className="recovery-code" dir="ltr">
-                {code}
-              </div>
-              <button
-                onClick={() =>
-                  navigator.clipboard
-                    .writeText(code)
-                    .then(() => E('کد کپی شد.'))
-                    .catch(() => E('کد را انتخاب و کپی کنید.'))
-                }
-              >
-                کپی کد
-              </button>
-              <label className="mb-check">
-                <input type="checkbox" checked={saved} onChange={(e) => S(e.target.checked)} />
-                کد را در جای امن ذخیره کردم.
-              </label>
-            </>
-          )}
-          <div className="mb-access-actions">
-            <button className="primary" disabled={busy || (!!code && !saved)} onClick={submit}>
-              <LockKeyhole size={17} />
-              {code ? 'فعال‌سازی و قفل برنامه' : 'دریافت کد بازیابی'}
-            </button>
-          </div>
-          {error && <p role="status">{error}</p>}
-        </div>
-      )}
-    </section>
-  );
-}
-
-export function RemovePersonalLock() {
-  const [active, A] = useState(false),
-    [pass, P] = useState(''),
-    [error, E] = useState(''),
-    [busy, B] = useState(false);
-  if (!personalLockActive()) return null;
-  const submit = async () => {
-    B(true);
-    E('');
-    try {
-      await removePersonalLock(pass);
-      location.reload();
-    } catch (e: any) {
-      E(e.message);
-      B(false);
-    }
-  };
-  return (
-    <div className="mb-form">
-      <div className="mb-row">
-        <b>قفل با رمز</b>
-        <button
-          className="dashboard-section-switch"
-          role="switch"
-          aria-label="قفل برنامه"
-          aria-checked={!active}
-          disabled={busy}
-          onClick={() => {
-            A(!active);
-            P('');
-            E('');
-          }}
-        >
-          <span />
-        </button>
-      </div>
-      {active && (
-        <>
-          <p>برنامه بدون رمز باز می‌شود. کد بازیابی و ورود با تأیید دستگاه غیرفعال می‌شوند. </p>
-          <label>
-            رمز فعلی
-            <input
-              type="password"
-              dir="ltr"
-              autoComplete="current-password"
-              value={pass}
-              onChange={(e) => P(e.target.value)}
-            />
-          </label>
-          <div className="mb-access-actions">
-            <button data-tone="danger" disabled={busy || !pass} onClick={submit}>
-              غیرفعال کردن قفل
-            </button>
-            <button
-              disabled={busy}
-              onClick={() => {
-                A(false);
-                P('');
-                E('');
-              }}
-            >
-              انصراف
-            </button>
-          </div>
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </div>
-  );
-}
 export function BiometricControl({ name }: { name: string }) {
   const [ready, A] = useState(false),
     [enabled, D] = useState(false),
@@ -260,33 +79,40 @@ export function BiometricControl({ name }: { name: string }) {
     </div>
   );
 }
+export type Profile = { name: string; url: string; openRestored?: () => Promise<any> };
+export type CloudProps = {
+  url: string;
+  onConnected: (name: string, url: string) => void;
+  onSwitch: (p?: Profile) => Promise<void>;
+  beforeSwitch: () => Promise<void>;
+};
 export function CloudPanel({
   url,
   onSwitch,
   beforeSwitch,
   onConnected,
-}: {
-  url: string;
-  onConnected: (name: string, url: string) => void;
-  onSwitch: () => void;
-  beforeSwitch: () => Promise<void>;
-}) {
-  const info = connection();
-  const [mode, M] = useState(info.cloud || info.paused ? '' : 'login'),
+  pick,
+  onLock,
+}: CloudProps & { pick: () => void; onLock: () => void }) {
+  const info = connection(),
+    active = info.cloud;
+  const [mode, M] = useState(''),
     [name, N] = useState(''),
     [pass, P] = useState(''),
     [repeat, R] = useState(''),
     [verification, V] = useState(''),
-    [merge, G] = useState(false),
     [error, E] = useState(''),
     [busy, B] = useState(false),
     [retry, K] = useState(0);
-
   const [status, Z] = useState(syncStatus);
+  const answer = React.useRef<((choice: boolean | null) => void) | null>(null);
   useEffect(() => {
     const update = () => Z(syncStatus());
     window.addEventListener('sba-sync', update);
-    return () => window.removeEventListener('sba-sync', update);
+    return () => {
+      window.removeEventListener('sba-sync', update);
+      answer.current?.(null);
+    };
   }, []);
   const choose = (task: string) => {
     M(task);
@@ -294,7 +120,6 @@ export function CloudPanel({
     N('');
     P('');
     R('');
-    G(false);
     V('');
   };
   const create = mode === 'create';
@@ -314,28 +139,31 @@ export function CloudPanel({
       B(false);
     }
   };
+  const resolve = (choice: boolean | null) => {
+    answer.current?.(choice);
+    answer.current = null;
+    if (choice === null) choose('');
+    else B(true);
+  };
   const link = () =>
     act(async () => {
-      if (!name.trim() || pass.length < 4) throw Error('نام کاربری و رمز عبور را وارد کنید.');
+      if (!name.trim() || pass.length < 4) throw Error('نام کاربری و رمز حساب را وارد کنید.');
       if (create && pass !== repeat) throw Error('تکرار رمز یکسان نیست.');
-      if (
-        !confirm(
-          create
-            ? 'اطلاعات و پیوست‌ها به‌صورت رمزگذاری‌شده در حساب جدید ذخیره شوند؟'
-            : merge
-              ? 'بعد از پشتیبان‌گیری، اطلاعات، پیوست‌ها و پیامک‌های در انتظار به حساب اضافه شوند؟'
-              : 'حساب جداگانه باز شود؟ اطلاعات فعلی روی دستگاه می‌ماند.',
-        )
-      )
-        return;
       const target = await connectBook({
         name,
         password: pass,
         url,
         verification,
         create,
-        merge: create || merge,
+        merge: create,
+        chooseMerge: () =>
+          new Promise((resolve) => {
+            answer.current = resolve;
+            M('merge');
+            B(false);
+          }),
       });
+      if (!target) return;
       await beforeSwitch();
       await lock();
       try {
@@ -345,35 +173,108 @@ export function CloudPanel({
         location.reload();
       }
     });
-  const active = info.cloud;
+  const titles: Record<string, string> = {
+    login: 'ورود به حساب ابری',
+    create: 'ایجاد حساب ابری',
+    merge: 'ادغام اطلاعات',
+    manage: 'مدیریت حساب',
+    pause: 'توقف همگام‌سازی',
+    resume: 'ادامهٔ همگام‌سازی',
+    delete: 'حذف حساب ابری',
+    change: 'تغییر رمز حساب ابری',
+    replace: 'کد بازیابی حساب ابری',
+  };
+  const close = () => {
+    if (answer.current) resolve(null);
+    else choose('');
+  };
   return (
     <section className="mb-box mb-sync">
-      {!active && !info.paused && (
+      {!active && !info.paused ? (
+        <div className="mb-access-actions">
+          <button className="primary" onClick={() => choose('login')}>
+            {titles.login}
+          </button>
+          <button onClick={() => choose('create')}>{titles.create}</button>
+        </div>
+      ) : (
         <>
+          <div className="mb-row">
+            <b dir="auto">{info.name}</b>
+            <button
+              className="dashboard-section-switch"
+              role="switch"
+              aria-checked={active}
+              aria-label="همگام‌سازی"
+              disabled={busy}
+              onClick={() => choose(active ? 'pause' : 'resume')}
+            >
+              <span />
+            </button>
+          </div>
+          {active ? (
+            <>
+              <p className="subtle" role="status">
+                {status.status === 'error'
+                  ? status.detail
+                  : status.status === 'pending'
+                    ? 'در انتظار همگام‌سازی'
+                    : status.status === 'syncing'
+                      ? 'در حال همگام‌سازی…'
+                      : status.lastSuccess
+                        ? 'آخرین همگام‌سازی ' + localTimestampText(status.lastSuccess)
+                        : 'در انتظار اتصال به اینترنت'}
+              </p>
+              <div className="mb-access-actions">
+                <button
+                  className="primary"
+                  disabled={busy || status.status === 'syncing'}
+                  onClick={() => act(sync)}
+                >
+                  <RefreshCw size={16} />
+                  همگام‌سازی
+                </button>
+                <button onClick={() => choose('manage')}>مدیریت حساب</button>
+              </div>
+            </>
+          ) : (
+            <p className="subtle">همگام‌سازی روی این دستگاه متوقف است.</p>
+          )}
+        </>
+      )}
+      {mode && (
+        <AccessDialog key={mode} title={titles[mode]} close={close} busy={busy}>
           {(create || mode === 'login') && (
-            <div className="mb-form">
-              <div className="mb-fields">
-                <label>
-                  نام کاربری
-                  <input
-                    dir="ltr"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    value={name}
-                    onChange={(e) => N(e.target.value)}
-                  />
-                </label>
-                <label>
-                  رمز حساب
-                  <input
-                    type="password"
-                    dir="ltr"
-                    autoComplete={create ? 'new-password' : 'current-password'}
-                    value={pass}
-                    onChange={(e) => P(e.target.value)}
-                  />
-                </label>
-                {create && (
+            <form
+              className="mb-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void link();
+              }}
+            >
+              <label>
+                نام کاربری
+                <input
+                  dir="ltr"
+                  autoComplete="username"
+                  value={name}
+                  onChange={(e) => N(e.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                رمز حساب
+                <input
+                  type="password"
+                  dir="ltr"
+                  autoComplete={create ? 'new-password' : 'current-password'}
+                  value={pass}
+                  onChange={(e) => P(e.target.value)}
+                  required
+                />
+              </label>
+              {create && (
+                <>
                   <label>
                     تکرار رمز حساب
                     <input
@@ -382,112 +283,116 @@ export function CloudPanel({
                       autoComplete="new-password"
                       value={repeat}
                       onChange={(e) => R(e.target.value)}
+                      required
                     />
                   </label>
-                )}
-              </div>
-              {create ? (
-                <>
                   <RegistrationCheck key={retry} url={url} onToken={V} />
-                </>
-              ) : (
-                <>
-                  <label className="mb-check">
-                    <input type="checkbox" checked={merge} onChange={(e) => G(e.target.checked)} />
-                    افزودن اطلاعات این دستگاه به حساب
-                  </label>
+                  <p className="subtle">اطلاعات فعلی این دستگاه در حساب جدید هم ذخیره می‌شود.</p>
                 </>
               )}
-              <div className="mb-access-actions">
-                <button className="primary" disabled={busy || (create && !verification)} onClick={link}>
-                  {busy ? 'در حال بررسی' : create ? 'ثبت‌نام و همگام‌سازی' : merge ? 'ورود و ادغام' : 'ورود'}
+              <button className="primary" disabled={busy || (create && !verification)}>
+                {busy ? 'در حال بررسی…' : create ? 'ایجاد حساب و همگام‌سازی' : 'ورود'}
+              </button>
+              {!create && (
+                <button type="button" className="text-action" disabled={busy} onClick={() => onSwitch()}>
+                  بازیابی رمز یا ورود به حساب دیگر
                 </button>
-                <button disabled={busy} onClick={() => choose(create ? 'login' : 'create')}>
-                  {create ? 'ورود' : 'ثبت‌نام'}
-                </button>
-              </div>
-            </div>
+              )}
+            </form>
           )}
-        </>
-      )}
-      {(active || info.paused) && (
-        <div className="mb-row">
-          <b dir="auto">{info.name}</b>
-          <button
-            className="dashboard-section-switch"
-            role="switch"
-            aria-checked={active}
-            aria-label="همگام‌سازی"
-            disabled={busy}
-            onClick={() => choose(mode ? '' : active ? 'pause' : 'resume')}
-          >
-            <span />
-          </button>
-        </div>
-      )}
-      {active && (
-        <>
-          <p className="subtle">
-            {status.status === 'error'
-              ? status.detail
-              : status.status === 'pending'
-                ? 'در انتظار همگام‌سازی'
-                : status.status === 'syncing'
-                  ? 'در حال همگام‌سازی…'
-                  : status.lastSuccess
-                    ? 'آخرین همگام‌سازی ' + localTimestampText(status.lastSuccess)
-                    : 'تغییرات هنگام اتصال به اینترنت همگام می‌شوند.'}
-          </p>
-          {!mode && (
+          {mode === 'merge' && (
             <>
-              <div className="mb-access-actions">
-                <button className="primary" disabled={busy} onClick={() => act(sync)}>
-                  <RefreshCw size={16} />
-                  همگام‌سازی اکنون
+              <p>اطلاعات فعلی این دستگاه با اطلاعات حساب ابری ادغام شود؟</p>
+              <p className="subtle">اگر بدون ادغام وارد شوید، اطلاعات قبلی در حساب محلی می‌ماند.</p>
+              {answer.current ? (
+                <div className="mb-access-actions">
+                  <button className="primary" disabled={busy} onClick={() => resolve(true)}>
+                    ورود و ادغام
+                  </button>
+                  <button disabled={busy} onClick={() => resolve(false)}>
+                    ورود بدون ادغام
+                  </button>
+                </div>
+              ) : (
+                <button disabled={busy} onClick={close}>
+                  {busy ? 'در حال ورود…' : 'بازگشت'}
                 </button>
-                <button disabled={busy} onClick={() => choose('manage')}>
-                  مدیریت حساب
+              )}
+            </>
+          )}
+          {mode === 'manage' && (
+            <>
+              <button onClick={() => choose('change')}>{titles.change}</button>
+              <button onClick={() => choose('replace')}>{titles.replace}</button>
+              <button
+                onClick={() => {
+                  close();
+                  pick();
+                }}
+              >
+                تغییر حساب
+              </button>
+              <button data-tone="danger" onClick={() => choose('delete')}>
+                {titles.delete}
+              </button>
+            </>
+          )}
+          {(mode === 'change' || mode === 'replace') && (
+            <PasswordRecoveryForm
+              name={info.name}
+              url={url}
+              mode={mode}
+              onCancel={() => choose('manage')}
+              onDone={onLock}
+            />
+          )}
+          {(mode === 'pause' || mode === 'resume') && (
+            <>
+              <p>
+                {active
+                  ? 'همگام‌سازی روی این دستگاه متوقف شود؟'
+                  : 'همگام‌سازی روی این دستگاه ادامه پیدا کند؟'}
+              </p>
+              <p className="subtle">
+                {active
+                  ? 'اطلاعات دستگاه و حساب ابری حفظ می‌شوند.'
+                  : 'تغییرات این دستگاه با حساب ابری ادغام می‌شوند. در صورت نیاز، اعلانات را دوباره روشن کنید.'}
+              </p>
+              <div className="mb-access-actions">
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() =>
+                    act(async () => {
+                      if (active) await beforeSwitch();
+                      const next = active ? await pauseCloud().then(() => '') : await continueCloud();
+                      choose('');
+                      onConnected(info.name, next);
+                    })
+                  }
+                >
+                  {active ? 'توقف' : 'ادامه'}
+                </button>
+                <button disabled={busy} onClick={close}>
+                  انصراف
                 </button>
               </div>
             </>
           )}
-          {mode === 'manage' && (
-            <div className="mb-form">
-              <button onClick={onSwitch}>تغییر حساب</button>
-              <button data-tone="danger" onClick={() => choose('delete')}>
-                حذف از سرور
-              </button>
-              <button onClick={() => choose('')}>بازگشت</button>
-            </div>
-          )}
-          {mode === 'pause' && (
-            <div className="mb-form">
-              <p>اطلاعات شما حفظ می‌شود. بعد از اتصال مجدد، اعلان‌ها را دوباره فعال کنید. </p>
-              <div className="mb-access-actions">
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    act(async () => {
-                      await beforeSwitch();
-                      await pauseCloud();
-                      location.reload();
-                    })
-                  }
-                >
-                  توقف همگام‌سازی
-                </button>
-                <button disabled={busy} onClick={() => choose('')}>
-                  انصراف
-                </button>
-              </div>
-            </div>
-          )}
           {mode === 'delete' && (
-            <div className="mb-form">
-              <p>اطلاعات و پشتیبان‌ها از سرور برای همیشه حذف می‌شوند. اطلاعات این دستگاه باقی می‌ماند. </p>
+            <>
+              <p>
+                حساب ابری، پیوست‌ها و نسخه‌های پشتیبان ابری برای همیشه حذف می‌شوند. اطلاعات این دستگاه باقی
+                می‌ماند.
+              </p>
               <label>
-                رمز فعلی حساب
-                <input type="password" value={pass} onChange={(e) => P(e.target.value)} />
+                رمز حساب ابری
+                <input
+                  type="password"
+                  value={pass}
+                  autoComplete="current-password"
+                  onChange={(e) => P(e.target.value)}
+                />
               </label>
               <label>
                 برای تأیید، «حذف» را بنویسید
@@ -499,63 +404,37 @@ export function CloudPanel({
                   disabled={busy || !pass || repeat !== 'حذف'}
                   onClick={() =>
                     act(async () => {
-                      if (confirm('حذف قطعی نسخه‌های سرور؟')) {
-                        await beforeSwitch();
-                        await deleteCloud(pass);
-                        location.reload();
-                      }
+                      await beforeSwitch();
+                      await deleteCloud(pass);
+                      location.reload();
                     })
                   }
                 >
                   حذف قطعی
                 </button>
-                <button disabled={busy} onClick={() => choose('')}>
+                <button disabled={busy} onClick={close}>
                   انصراف
                 </button>
               </div>
-            </div>
+            </>
           )}
-        </>
+          {error && (
+            <p role="alert" className="message bad">
+              {error}
+            </p>
+          )}
+        </AccessDialog>
       )}
-      {info.paused && mode === 'resume' && (
-        <>
-          <p>تغییرات این دستگاه با حساب ادغام می‌شوند.</p>
-          <div className="mb-access-actions">
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() =>
-                act(async () => {
-                  {
-                    await beforeSwitch();
-                    await continueCloud();
-                    location.reload();
-                  }
-                })
-              }
-            >
-              ادامهٔ همگام‌سازی
-            </button>
-            <button disabled={busy} onClick={() => choose('')}>
-              انصراف
-            </button>
-          </div>
-        </>
-      )}
-      {error && (
-        <p role="alert" className="message bad">
-          {error}
-        </p>
-      )}
+      {!mode && error && <p role="alert">{error}</p>}
     </section>
   );
 }
-
 export function CloudHistory() {
   const [mode, choose] = useState(''),
     [busy, B] = useState(false),
     [history, H] = useState<number[]>([]),
     [error, E] = useState('');
+  const [selected, select] = useState(0);
   if (!connection().cloud) return null;
   const act = async (fn: () => Promise<void>) => {
     B(true);
@@ -587,22 +466,29 @@ export function CloudHistory() {
         <div className="mb-form">
           <b>نسخه‌های ابری</b>
           {!history.length && <p>هنوز نسخه‌ای ذخیره نشده است.</p>}
-          {history.map((x) => (
-            <div className="mb-row" key={x}>
-              <span>{localTimestampText(Number(x))}</span>
+          {selected > 0 && (
+            <AccessDialog busy={busy} title="بازیابی نسخهٔ ابری" close={() => select(0)}>
+              <p>اطلاعات این نسخه به حساب اضافه و همگام شود؟</p>
               <button
                 disabled={busy}
                 onClick={() =>
                   act(async () => {
-                    if (confirm('اطلاعات این نسخه به حساب اضافه و همگام شود؟')) {
-                      await historyRestore(x);
+                    if (selected) {
+                      await historyRestore(selected);
                       location.reload();
                     }
                   })
                 }
               >
-                بازیابی
+                تأیید
               </button>
+              {error && <p role="alert">{error}</p>}
+            </AccessDialog>
+          )}
+          {history.map((x) => (
+            <div className="mb-row" key={x}>
+              <span>{localTimestampText(Number(x))}</span>
+              <button onClick={() => select(x)}>بازیابی</button>
             </div>
           ))}
           <div className="mb-access-actions">

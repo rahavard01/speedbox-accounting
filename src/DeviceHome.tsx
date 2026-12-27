@@ -1,3 +1,4 @@
+import { AccessDialog } from './AccessDialog';
 import React, { useEffect, useState } from 'react';
 import { Share, SquarePlus, Check, Download, ArchiveRestore } from 'lucide-react';
 import {
@@ -8,6 +9,8 @@ import {
   deviceProfile,
   connection,
   mergePortable,
+  restoreSeparate,
+  profile,
   readLocalBackup,
   encryptedBackup,
 } from './storage.mjs';
@@ -149,7 +152,7 @@ export function FileExport({
   };
   return (
     <div className="mb-form">
-      <b>ذخیره فایل پشتیبان</b>
+      {legacy && <b>ذخیره فایل پشتیبان</b>}
       {ready ? (
         <p role="status" className="mb-ok">
           فایل آماده شد. ذخیره شدن آن را در محل انتخابی بررسی کنید.
@@ -166,7 +169,7 @@ export function FileExport({
           {!connection().automatic && (
             <label className="mb-check">
               <input type="checkbox" checked={reuse} onChange={(e) => U(e.target.checked)} />
-              {connection().cloud || connection().paused ? 'استفاده از رمز حساب' : 'استفاده از رمز برنامه'}
+              استفاده از رمز حساب
             </label>
           )}
           {!reuse && (
@@ -215,119 +218,165 @@ export function FileExport({
     </div>
   );
 }
-export function FileImport({ close, onSwitch }: { close: () => void; onSwitch: () => void }) {
-  const [canRecover, setRecover] = useState(false);
-  const select = async (f?: File) => {
-    F(undefined);
-    P('');
-    C(false);
-    E('');
-    setRecover(false);
+export function FileImport({
+  close,
+  onSwitch,
+}: {
+  close: () => void;
+  onSwitch: (p: { name: string; url: string }) => Promise<void>;
+}) {
+  const [data, F] = useState<any>(),
+    [file, L] = useState(''),
+    [dest, T] = useState(''),
+    [password, P] = useState(''),
+    [code, C] = useState(false),
+    [busy, B] = useState(false),
+    [error, E] = useState(''),
+    [existing, H] = useState(false),
+    [next, N] = useState(''),
+    [again, A] = useState('');
+  async function select(f?: File) {
     if (!f) return;
     B(true);
+    E('');
+    P('');
+    C(false);
+    F(null);
+    T('');
+    L('');
+    N('');
+    A('');
     try {
       if (f.size > MAX_BACKUP) throw Error();
-      const data = JSON.parse(await f.text());
-      if (data?.format !== 'sba-encrypted-v1' || !data.name || !data.payload) throw Error();
-      setRecover(!!data.credentials?.recovery);
-      F(f);
+      const raw = JSON.parse(await f.text());
+      if (raw?.format !== 'sba-encrypted-v1' || typeof raw.name !== 'string' || !raw.payload) throw Error();
+      H((await profile()).list.some((p) => p.name === raw.name));
+      F(raw);
+      L(f.name);
     } catch {
       E('فایل پشتیبان معتبر نیست.');
     } finally {
       B(false);
     }
-  };
-  const [file, F] = useState<File>(),
-    [password, P] = useState(''),
-    [code, C] = useState(false),
-    [busy, B] = useState(false),
-    [error, E] = useState('');
-  const submit = async () => {
-    if (!file || busy) return;
+  }
+  const separate = dest === 'new';
+  async function submit() {
+    if (!data || !password || !dest || busy) return;
     B(true);
     E('');
     try {
-      if (file.size > MAX_BACKUP) throw Error('حجم فایل بیش از سقف مجاز است.');
-      const data = JSON.parse(await file.text());
-      if (
-        !confirm(
-          'ابتدا پشتیبان می‌گیریم، سپس اطلاعات فایل را به اطلاعات فعلی اضافه می‌کنیم.' +
-            (connection().cloud ? ' تغییرات به فضای ابری هم ارسال می‌شوند.' : '') +
-            ' ادامه می‌دهید؟',
-        )
-      )
-        return;
-      await mergePortable(data, password, code);
-      location.reload();
+      if (separate) {
+        if (code && next !== again) throw Error('تکرار رمز یکسان نیست.');
+        const target = await restoreSeparate(data, password, code, next);
+        await onSwitch(target);
+      } else {
+        await mergePortable(data, password, code);
+        location.reload();
+      }
     } catch (e: any) {
       E(e.message);
     } finally {
       B(false);
     }
-  };
+  }
   return (
-    <div className="mb-form">
-      <label>
-        <span className="mb-picker">
-          <Download size={17} />
-          {file?.name || 'انتخاب فایل پشتیبان'}
-          <input
-            type="file"
-            accept=".json,application/json"
-            disabled={busy}
-            onChange={(e) => {
-              void select(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </span>
-      </label>
-      {file && (
-        <>
-          <label>
-            {code ? 'کد بازیابی' : 'رمز فایل'}
+    <AccessDialog title="بازیابی فایل پشتیبان" close={close} busy={busy}>
+      <div className="mb-form">
+        <label>
+          <span className="mb-picker">
+            <Download size={17} />
+            {file || 'انتخاب فایل پشتیبان'}
             <input
-              type="password"
-              dir="ltr"
-              autoComplete="off"
-              value={password}
-              onChange={(e) => P(e.target.value)}
+              type="file"
+              accept=".json,application/json"
+              disabled={busy}
+              onChange={(e) => {
+                void select(e.target.files?.[0]);
+                e.target.value = '';
+              }}
             />
-          </label>
-          {canRecover && (
-            <label className="mb-check">
+          </span>
+        </label>
+        {data && !dest && (
+          <>
+            <button className="primary" onClick={() => T('current')}>
+              بازیابی در حساب فعلی
+            </button>
+            {!existing ? (
+              <button onClick={() => T('new')}>بازیابی در حساب جدید</button>
+            ) : (
+              <p className="subtle">حساب این فایل از قبل روی دستگاه وجود دارد.</p>
+            )}
+          </>
+        )}
+        {dest && (
+          <>
+            <b>{separate ? 'بازیابی در حساب جدید' : 'بازیابی در حساب فعلی'}</b>
+            <p className="subtle">
+              {separate
+                ? 'اطلاعات در یک حساب محلی جدا باز می‌شود.'
+                : 'پس از پشتیبان‌گیری، اطلاعات فایل با این حساب ادغام می‌شود.' +
+                  (connection().cloud ? ' تغییرات با حساب ابری همگام می‌شوند.' : '')}
+            </p>
+            <label>
+              {code ? 'کد بازیابی' : 'رمز فایل'}
               <input
-                type="checkbox"
-                checked={code}
-                onChange={(e) => {
-                  C(e.target.checked);
-                  P('');
-                }}
+                type="password"
+                dir="ltr"
+                autoComplete="off"
+                value={password}
+                onChange={(e) => P(e.target.value)}
               />
-              استفاده از کد بازیابی
             </label>
-          )}
-        </>
-      )}
-      {!file && (
-        <button className="text-action" disabled={busy} onClick={onSwitch}>
-          بازیابی در حساب جداگانه
-        </button>
-      )}
-      {error && (
-        <p role="alert" className="message bad">
-          {error}
-        </p>
-      )}
-      <div className="mb-access-actions">
-        <button className="primary" disabled={busy || !file || !password} onClick={submit}>
-          بازیابی
-        </button>
-        <button disabled={busy} onClick={close}>
-          انصراف
-        </button>
+            {data.credentials?.recovery && (
+              <label className="mb-check">
+                <input
+                  type="checkbox"
+                  checked={code}
+                  onChange={(e) => {
+                    C(e.target.checked);
+                    P('');
+                  }}
+                />
+                استفاده از کد بازیابی
+              </label>
+            )}
+            {code && separate && (
+              <>
+                <label>
+                  رمز حساب جدید
+                  <input type="password" value={next} onChange={(e) => N(e.target.value)} />
+                </label>
+                <label>
+                  تکرار رمز
+                  <input type="password" value={again} onChange={(e) => A(e.target.value)} />
+                </label>
+              </>
+            )}
+            <div className="mb-access-actions">
+              <button className="primary" disabled={busy || !password} onClick={submit}>
+                بازیابی
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  T('');
+                  P('');
+                  E('');
+                }}
+              >
+                بازگشت
+              </button>
+            </div>
+          </>
+        )}
+        {error && (
+          <p className="message bad" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-    </div>
+    </AccessDialog>
   );
 }
 export function BackupActions({
@@ -335,12 +384,14 @@ export function BackupActions({
   mode,
   M,
 }: {
-  onSwitch: () => void;
+  onSwitch: (p: { name: string; url: string }) => Promise<void>;
   mode: string;
   M: (v: string) => void;
 }) {
   return mode === 'save' ? (
-    <FileExport close={() => M('')} />
+    <AccessDialog title="ذخیره فایل پشتیبان" close={() => M('')}>
+      <FileExport close={() => M('')} />
+    </AccessDialog>
   ) : mode === 'load' ? (
     <FileImport onSwitch={onSwitch} close={() => M('')} />
   ) : (
@@ -351,7 +402,7 @@ export function BackupActions({
       </button>
       <button onClick={() => M('load')}>
         <ArchiveRestore size={17} />
-        بازیابی از فایل
+        بازیابی فایل پشتیبان
       </button>
     </div>
   );

@@ -26,7 +26,7 @@ function serial(fn){const run=tail.then(fn,fn);tail=run.catch(()=>{});return run
 async function hold(){if(!navigator.locks)throw Error('این مرورگر از قفل امن دفتر پشتیبانی نمی‌کند؛ مرورگر را به‌روز کنید');return new Promise((resolve,reject)=>{navigator.locks.request('sba-exclusive',{ifAvailable:true},async lock=>{if(!lock){reject(Error('دفتر در پنجره دیگری باز است'));return}resolve();await new Promise(r=>releaseLock=r)}).catch(reject)})}
 async function cleanDrafts(v,book){const prefix='attachment:'+v.name+':',keep=new Set(attachmentRefs(book).map(a=>prefix+a.id)),d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state'),r=store.openCursor(IDBKeyRange.bound(prefix,prefix+'~'));r.onsuccess=()=>{const c=r.result;if(!c)return;if(!keep.has(c.key)&&!c.value.uploaded)c.delete();c.continue()};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
 async function persist(book){const payload=await seal(session,book);await write({name:session.name,url:session.url,payload,...(session.device?{device:session.device}:{}),...(session.pausedUrl?{pausedUrl:session.pausedUrl}:{}),...(session.credentials?{credentials:session.credentials}:{})});current=book}
-async function openVault(getSession,url,verification,mode='login'){if(session||opening||locking)throw Error('دفتر در حال باز یا بسته شدن است');opening=true;let held=false;try{await hold();held=true;const v=await getSession();const old=await read('vault');const local=(await read('vault:'+v.name))||(old?.name===v.name?old:null);v.url=endpoint(url);
+async function openVault(getSession,url,verification,mode='login'){if(session||opening||locking)throw Error('دفتر در حال باز یا بسته شدن است');opening=true;let held=false;try{await hold();held=true;if((await read(DEVICE_LOCK))?.generation!==gateGeneration)throw Error('ابتدا قفل برنامه را باز کنید.');const v=await getSession();const old=await read('vault');const local=(await read('vault:'+v.name))||(old?.name===v.name?old:null);v.url=endpoint(url);
  if(local?.url||local?.pausedUrl){
   const policy=await read(accessKey(v.name));
   if(matchesAccount(policy,local)&&policy.generation===(v.credentials?.generation||null))v.noAppLock=!!policy.device;
@@ -51,7 +51,7 @@ const tokenAad=(name,id,url,generation)=>new TextEncoder().encode(JSON.stringify
 async function revokeDeviceSession(name){if(!name)return;clearDeviceActivity(name);await deleteFile(resumeKey(name))}
 export async function refreshDeviceSession(){return serial(async()=>{
  const v=session;if(!v||locking)throw Error('دفتر قفل است');
- if(v.device||v.noAppLock)return;
+ if(gateKey||v.device||v.noAppLock)return;
  clearDeviceActivity(v.name);
  if(securityPreferences(v.name).delay===0){await deleteFile(resumeKey(v.name));return}
  try{const deviceKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),iv=crypto.getRandomValues(new Uint8Array(12)),generation=v.credentials?.generation||null;
@@ -62,7 +62,7 @@ export async function refreshDeviceSession(){return serial(async()=>{
  markDeviceActivity(v.name);
  }catch(e){await revokeDeviceSession(v.name).catch(()=>{});throw e}
 })}
-export async function unlock({name,password,url,verification,mode='login'}){const book=await openVault(()=>resolveLogin(name,password,url,mode),url,verification,mode);await refreshDeviceSession().catch(()=>{try{clearDeviceActivity(session?.name)}catch{}});return book}
+export async function unlock({name,password,url,verification,mode='login'}){const book=await openVault(()=>resolveLogin(name,password,url,mode),url,verification,mode);await cacheGateAccount(session,password).catch(()=>{});await refreshDeviceSession().catch(()=>{try{clearDeviceActivity(session?.name)}catch{}});return book}
 export async function resumeDeviceSession(name,url){
  name=canonicalName(name);url=endpoint(url);const row=await read(resumeKey(name));if(!row)return false;
  if(!resumeAllowed(name)){await revokeDeviceSession(name);return false}
@@ -97,7 +97,9 @@ async function commitCredentialRotation(v,local,oldMaterial,newPassword,newCode)
   }
   try{await write({name:v.name,url:v.url,payload,credentials:record})}
   catch(e){if(v.url){if(session===v){session=next;current=book;changed()}throw Error('رمز فضای ابری تغییر کرد اما ذخیره محلی انجام نشد؛ با رمز جدید وارد شوید و داده‌های دستگاه را حذف نکنید.')}throw e}
-  if(session===v){session=next;current=book;changed()}
+  if(session===v){session=next;current=book;changed();
+   if(gateKey)await putFile(gateSlot(v.name),await gateAccount(await localVault(v.name),material,gateKey)).catch(()=>{})
+  }
   return true
  }finally{material.fill(0)}
 }
@@ -313,7 +315,7 @@ async function wrapDeviceMaterial(name,material){
  const iv=crypto.getRandomValues(new Uint8Array(12));
  return {key,iv,cipher:await crypto.subtle.encrypt(deviceParams(name,iv),key,material)}
 }
-const deviceMaterial=async(name,d)=>new Uint8Array(await crypto.subtle.decrypt(deviceParams(name,d.iv),d.key,d.cipher));
+const deviceMaterial=async(name,d)=>new Uint8Array(await crypto.subtle.decrypt(deviceParams(name,d.iv),d.protected?gateKey:d.key,d.cipher));
 export const isAutomatic=()=>!!(session?.device||session?.noAppLock);
 const unencryptedLegacyId=':legacy-book:';
 export async function exportProfiles(){
@@ -402,7 +404,7 @@ export async function removePersonalLock(password){
 }
 export async function biometricRecord(name){return read('biometry:'+name)}
 export async function setBiometric(name,record){
- if(session?.name!==name||locking||session.device)throw Error('ابتدا قفل برنامه را فعال کنید');
+ if(name===DEVICE_LOCK?(!gateKey||!session||locking):(session?.name!==name||locking||session.device))throw Error('ابتدا قفل برنامه را فعال کنید');
  if(!record)return deleteFile('biometry:'+name);
  return putFile('biometry:'+name,record)
 }
@@ -463,14 +465,21 @@ export async function mergePortable(file,password,code=false){
 }
 // Keep the source profile intact. The destination is activated only after staging
 // a verified, encrypted copy of the merged ledger and all local attachments.
-export async function connectBook({name,password,url,verification,create,merge}){
+export async function connectBook({name,password,url,verification,create,merge,chooseMerge}){
  name=canonicalName(name);url=endpoint(url);
  if(!url||navigator.onLine===false)throw Error('اتصال به اینترنت لازم است');
  if(!session||session.url||session.pausedUrl||locking)throw Error('ابتدا دفتر محلی را باز کنید');
- if(!await createLocalBackup(true))throw Error('پشتیبان‌گیری در جریان است. دوباره تلاش کنید.');
+ const original=session;
+ if(!create&&chooseMerge){
+  const check=await resolveLogin(name,password,url,'login');check.url=url;
+  await unseal(check,(await request(check,'GET')).payload);
+  merge=await needsMerge()?await chooseMerge():false;
+  if(merge==null)return null
+ }
+ if(!original||original!==session||locking)throw Error('برنامه قفل است');
+ if(merge&&!await createLocalBackup(true))throw Error('پشتیبان‌گیری در جریان است. دوباره تلاش کنید.');
  return serial(async()=>{
-  const source=session;
-  if(!source||locking)throw Error('دفتر قفل است');
+  const source=session;if(!source||source!==original||locking)throw Error('برنامه قفل است');
   const existing=await localVault(name);
   if(existing&&(existing.url!==url||create))throw Error('این نام در دستگاه وجود دارد. نام دیگری انتخاب کنید یا از تغییر دفتر استفاده کنید.');
   const target=await resolveLogin(name,password,url,create?'register':'login');
@@ -504,6 +513,8 @@ export async function pauseCloud(){
   await revokeDeviceSession(v.name);
   const copy={...v,pausedUrl:v.url,url:''};
   await write({name:v.name,url:'',pausedUrl:v.url,payload:await seal(v,current),credentials:v.credentials});
+  clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;
+  window.removeEventListener('online',online);document.removeEventListener('visibilitychange',visible);
   session=copy;emit('local')
  })
 }
@@ -515,7 +526,11 @@ export async function continueCloud(){
   if(remoteInfo&&(remoteInfo.credentials?.generation||null)!==(v.credentials?.generation||null))throw Error('رمز حساب ابری تغییر کرده است. پیش از ورود مجدد، خروجی پشتیبان بگیرید.');
   const merged=mergeBooks(await withQueue(v,current),await unseal(remote,(await request(remote,'GET')).payload));
   await write({name:v.name,url:remote.url,payload:await seal(v,merged),credentials:v.credentials});
-  return v.name
+  delete remote.pausedUrl;
+  session=remote;current=merged;changed();emit('pending');
+  timer=setInterval(()=>autoSync(),300000);window.addEventListener('online',online);
+  document.addEventListener('visibilitychange',visible);void sync();
+  return remote.url
  })
 }
 
@@ -588,6 +603,7 @@ async function accessMaterial(local,secret,automatic=false) {
  return local.credentials?openCredentials(local.name,local.credentials,'password',secret):deriveMaterial(local.name,secret);
 }
 export async function verifyAppSecret(name,secret){
+ if(name===DEVICE_LOCK){if(!gateKey||!session||locking)throw Error('برنامه قفل است');const bytes=await openCredentials(name,await read(DEVICE_LOCK),'password',secret);bytes.fill(0);return}
  return serial(async()=>{
   const v=session;
   if(locking||v?.name!==name)throw Error('برنامه قفل است');
@@ -634,6 +650,156 @@ export async function openWithAppLock(name,url,password,automatic=false){
    return v
   }finally{bytes.fill(0)}
  },url,'','login');
+ if(!automatic&&gateKey){
+  const local=await localVault(name),bytes=await accessMaterial(local,password);
+  try{await putFile(gateSlot(name),await gateAccount(local,bytes,gateKey))}finally{bytes.fill(0)}
+ }
  if(!automatic)await refreshDeviceSession().catch(()=>clearDeviceActivity(name));
  return book;
+}
+
+// The device credential never enters the vault, sync payload or portable backup.
+// Enrolment and removal rewrap all auto-open keys in one IndexedDB transaction.
+export const DEVICE_LOCK = ':moneybox-device-lock-v1:';
+const gateSlot = name => DEVICE_LOCK + 'account:' + name;
+let gateKey,gateGeneration;
+export const gateOpen = () => !!gateKey;
+export async function gateEnabled(){return !!await read(DEVICE_LOCK)}
+const importGate = bytes => crypto.subtle.importKey('raw',bytes.subarray(0,32),'AES-GCM',false,['encrypt','decrypt']);
+async function gateWrap(name,bytes,key){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ return {protected:true,iv,cipher:await crypto.subtle.encrypt(deviceParams(name,iv),key,bytes)}
+}
+export async function enterDevice(secret){
+ const record=await read(DEVICE_LOCK);
+ const bytes=await openCredentials(DEVICE_LOCK,record,'password',secret);
+ try{
+  const key=await importGate(bytes);
+  if((await read(DEVICE_LOCK))?.generation!==record.generation)throw Error('رمز برنامه تغییر کرد.');
+  gateKey=key;gateGeneration=record.generation
+ }finally{bytes.fill(0)}
+}
+export function leaveDevice(){gateKey=undefined;gateGeneration=undefined}
+async function gateBatch(items,expected){
+ const database=await db();
+ await new Promise((resolve,reject)=>{
+  const tx=database.transaction('state','readwrite'),store=tx.objectStore('state');
+  const check=store.get(DEVICE_LOCK);
+  check.onsuccess=()=>{
+   if(check.result?.generation!==expected){tx.abort();return}
+   for(const [id,data] of items)data==null?store.delete(id):store.put(data,id)
+  };
+  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('تنظیمات قفل تغییر کرده است.'));
+ })
+}
+const binding=local=>JSON.stringify([local.name,local.url||local.pausedUrl||'',local.credentials?.generation||null]);
+async function gateAccount(local,bytes,key){
+ return {binding:binding(local),wrapped:await gateWrap(binding(local),bytes,key)}
+}
+async function cacheGateAccount(v,password){
+ if(!gateKey||!v||v.device||!password)return;
+ const local=await localVault(v.name);
+ const bytes=local.credentials?await openCredentials(v.name,local.credentials,'password',password):await deriveMaterial(v.name,password);
+ try{
+  if((await sessionFromMaterial(v.name,bytes)).token!==v.token)throw Error('رمز حساب معتبر نیست.');
+  const row=await gateAccount(local,bytes,gateKey);
+  if(session===v&&gateKey&&!locking)await putFile(gateSlot(v.name),row)
+ }finally{bytes.fill(0)}
+}
+export async function openKnownAccount(name,url){
+ if(!gateKey)return false;
+ const local=await localVault(name),row=await read(gateSlot(name));
+ if(!local||local.url!==url||!row||row.binding!==binding(local))return false;
+ try{
+  await openVault(async()=>{
+   const bytes=await deviceMaterial(binding(local),row.wrapped);
+   try{
+    if(url&&navigator.onLine!==false){
+     const remote=await descriptor(name,url);
+     if(remote&&(remote.credentials?.generation||null)!==(local.credentials?.generation||null))throw Error('رمز حساب تغییر کرده است.');
+    }
+    return await credentialSession(name,bytes,local.credentials)
+   }finally{bytes.fill(0)}
+  },url,'','login');
+  return true
+ }catch{return false}
+}
+export function configureDevice({secret,password,code,accountPassword,recover=false}){
+ return serial(async()=>{
+  const active=session,previous=await read(DEVICE_LOCK);
+  if(locking||(!recover&&!active)||(recover&&(!previous||!password||active)))throw Error('امکان تغییر قفل وجود ندارد.');
+  if(!recover&&previous?.generation!==gateGeneration)throw Error('برنامه را دوباره باز کنید.');
+  if(!previous&&(!password||gateKey))throw Error('رمز برنامه را وارد کنید.');
+  const bytes=previous?await openCredentials(DEVICE_LOCK,previous,recover?'recovery':'password',secret):crypto.getRandomValues(new Uint8Array(64));
+  try{
+   const key=await importGate(bytes);
+   const next=password?await makeCredentials(DEVICE_LOCK,password,code,bytes):null;
+   const items=[[DEVICE_LOCK,next],['biometry:'+DEVICE_LOCK,null]];
+   let activeDevice;
+   if(!previous||!next){
+    for(const p of (await profile()).list){
+     const local=await localVault(p.name);
+     if(!local)throw Error('اطلاعات حساب در دسترس نیست.');
+     const access=await read(accessKey(p.name));
+     items.push([resumeKey(p.name),null],[gateSlot(p.name),null]);
+     const d=local.device||access?.device;
+     if(d){
+      const raw=await deviceMaterial(p.name,d);
+      try{
+       const device=next?await gateWrap(p.name,raw,key):await wrapDeviceMaterial(p.name,raw);
+       if(local.device){
+        items.push(['vault:'+p.name,{...local,device}]);
+        if(p.name===active.name)activeDevice=device
+       }else items.push([accessKey(p.name),{...access,device}])
+      }finally{raw.fill(0)}
+     }else if(next&&active.name===p.name){
+      const raw=await accessMaterial(local,accountPassword);
+      try{
+       if((await sessionFromMaterial(p.name,raw)).token!==active.token)throw Error('رمز حساب درست نیست.');
+       items.push([gateSlot(p.name),await gateAccount(local,raw,key)])
+      }finally{raw.fill(0)}
+     }
+    }
+   }
+   if(locking||session!==active)throw Error('برنامه قفل است.');
+   await gateBatch(items,previous?.generation);
+   if(activeDevice)active.device=activeDevice;
+   gateKey=next&&!recover?key:undefined;gateGeneration=gateKey?next.generation:undefined;
+   window.dispatchEvent(new Event('mb-lock-policy'))
+  }finally{bytes.fill(0)}
+ })
+}
+export async function needsMerge(){
+ const book=await withQueue(session,current);
+ return !equalBooks(book,seedDefaultAccounts(validateBook(emptyBook())))||!!book.smsQueue?.length
+}
+// Restore a separate profile without signing out or writing over an existing vault.
+export async function restoreSeparate(file,secret,byCode,newPassword){
+ const active=session;
+ if(!active||locking)throw Error('برنامه قفل است.');
+ return serial(async()=>{
+  if(!active||active!==session||locking)throw Error('برنامه قفل است.');
+  if(file?.format!=='sba-encrypted-v1'||typeof file.name!=='string')throw Error('فایل معتبر نیست.');
+  const name=canonicalName(file.name);
+  if(!/^[a-z0-9._-]{3,64}$/.test(name)||name!==file.name)throw Error('نام حساب معتبر نیست.');
+  if(await localVault(name)||(await profile()).list.some(p=>p.name===name))throw Error('این حساب قبلاً روی دستگاه وجود دارد. از بازیابی در حساب فعلی استفاده کنید.');
+  let credentials=file.credentials;
+  if(byCode&&!credentials?.recovery)throw Error('این فایل کد بازیابی ندارد.');
+  const bytes=credentials?await openCredentials(name,credentials,byCode?'recovery':'password',secret):await deriveMaterial(name,secret);
+  try{
+   const v=await sessionFromMaterial(name,bytes),book=await unseal(v,file.payload),rows=[];
+   for(const a of attachmentRefs(book)){
+    const payload=file.files?.[a.id];if(!payload)throw Error('پیوست پیدا نشد.');
+    const data=await unsealAttachment(v,a,payload);data.fill(0);
+    rows.push({key:attachmentKey(v,a.id),row:{payload,uploaded:false}})
+   }
+   if(byCode)credentials=await makeCredentials(name,newPassword,secret,bytes);
+   const target={name,url:'',payload:file.payload,...(credentials?{credentials}:{})};
+   if(gateKey)rows.push({key:gateSlot(name),row:await gateAccount(target,bytes,gateKey)});
+   if(active!==session||locking)throw Error('برنامه قفل است.');
+   await write(target,rows);
+   const restored=await credentialSession(name,bytes,credentials);
+   return {name,url:'',openRestored:()=>openVault(async()=>restored,'','','login')}
+  }finally{bytes.fill(0)}
+ })
 }

@@ -1,3 +1,4 @@
+import { AccessDialog } from './AccessDialog';
 import { AnchoredSelect } from './AnchoredSelect';
 import React, { useEffect, useState } from 'react';
 import { Download, History, Trash2 } from 'lucide-react';
@@ -90,160 +91,167 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
           <span />
         </button>
       </div>
-      {prefs.enabled && (
+      <details className="access-options">
+        <summary>تنظیمات و نسخه‌های قبلی</summary>
+        {prefs.enabled && (
+          <div className="security-setting">
+            <div>
+              <b>تکرار</b>
+            </div>
+            <AnchoredSelect
+              aria-label="فاصله پشتیبان‌گیری"
+              value={prefs.interval}
+              disabled={!prefs.enabled}
+              onChange={(e) => update({ ...prefs, interval: Number(e.target.value) })}
+            >
+              {backupIntervals.map((n) => (
+                <option key={n} value={n}>
+                  {intervals[n]}
+                </option>
+              ))}
+            </AnchoredSelect>
+          </div>
+        )}
         <div className="security-setting">
           <div>
-            <b>تکرار</b>
+            <b>تعداد نسخه‌ها</b>
           </div>
           <AnchoredSelect
-            aria-label="فاصله پشتیبان‌گیری"
-            value={prefs.interval}
-            disabled={!prefs.enabled}
-            onChange={(e) => update({ ...prefs, interval: Number(e.target.value) })}
+            aria-label="تعداد نسخه‌های پشتیبان"
+            value={prefs.retention}
+            onChange={(e) => update({ ...prefs, retention: Number(e.target.value) })}
           >
-            {backupIntervals.map((n) => (
+            {backupRetention.map((n) => (
               <option key={n} value={n}>
-                {intervals[n]}
+                {n.toLocaleString('fa-IR')} نسخه
               </option>
             ))}
           </AnchoredSelect>
         </div>
-      )}
-      <div className="security-setting">
-        <div>
-          <b>تعداد نسخه‌ها</b>
+        <div className="security-setting">
+          <b>آخرین پشتیبان</b>
+          {status.rows[0] ? (
+            <bdi dir="ltr" className="date-stamp">
+              {date(status.rows[0].created)}
+            </bdi>
+          ) : (
+            '—'
+          )}
         </div>
-        <AnchoredSelect
-          aria-label="تعداد نسخه‌های پشتیبان"
-          value={prefs.retention}
-          onChange={(e) => update({ ...prefs, retention: Number(e.target.value) })}
-        >
-          {backupRetention.map((n) => (
-            <option key={n} value={n}>
-              {n.toLocaleString('fa-IR')} نسخه
-            </option>
-          ))}
-        </AnchoredSelect>
-      </div>
-      <div className="security-setting">
-        <b>آخرین پشتیبان</b>
-        {status.rows[0] ? (
-          <bdi dir="ltr" className="date-stamp">
-            {date(status.rows[0].created)}
-          </bdi>
-        ) : (
-          '—'
-        )}
-      </div>
-      <p className="subtle">نسخه‌های خودکار فقط روی همین دستگاه ذخیره می‌شوند.</p>
-      <div className="actions">
-        <button
-          type="button"
-          className="ghost"
-          disabled={busy || status.running}
-          onClick={() => act(() => createLocalBackup(true), 'نسخه پشتیبان ذخیره شد.')}
-        >
-          {status.running ? 'در حال پشتیبان‌گیری…' : 'پشتیبان‌گیری اکنون'}
-        </button>
-        <button
-          type="button"
-          className="ghost"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((v) => !v)}
-        >
-          <History size={17} /> نسخه‌های قبلی
-        </button>
-      </div>
-      {expanded && (
-        <div className="backup-list">
-          <CloudHistory />
-          <b>نسخه‌های این دستگاه</b>
-          {!status.rows.length && <p className="subtle">هنوز نسخه‌ای ذخیره نشده است.</p>}
-          {status.rows.map((row: any) => (
-            <div className="backup-row" key={row.id}>
-              <b>
-                <span className="date-stamp" dir="ltr">
-                  {date(row.created)}
-                </span>
-              </b>
-              <small>
-                {(row.size / 1048576).toLocaleString('fa-IR', { maximumFractionDigits: 2 })} مگابایت
-              </small>
-              <div className="actions">
-                <button className="ghost" disabled={busy} onClick={() => setSnapshot(row.id)}>
-                  <Download size={15} /> خروجی
-                </button>
-                <button
-                  className="ghost"
-                  disabled={busy}
-                  onClick={() => setConfirm({ id: row.id, action: 'restore' })}
-                >
-                  بازیابی
-                </button>
-                <button
-                  className="ghost"
-                  data-tone="danger"
-                  disabled={busy}
-                  aria-label={'حذف نسخه ' + date(row.created)}
-                  onClick={() => setConfirm({ id: row.id, action: 'delete' })}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {snapshot && <FileExport snapshot={snapshot} close={() => setSnapshot('')} />}
-      {confirm && (
-        <div className="backup-confirm">
-          <p>
-            {confirm.action === 'restore'
-              ? 'اطلاعات این نسخه را به اطلاعات فعلی اضافه کنیم؟'
-              : 'این نسخه محلی حذف شود؟'}
-          </p>
-          <div className="actions">
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() =>
-                act(
-                  async () => {
-                    if (confirm.action === 'delete') return deleteLocalBackup(confirm.id);
-                    const data = JSON.parse(await readLocalBackup(confirm.id));
-                    if (!(await createLocalBackup(true))) throw Error('کمی صبر کنید و دوباره تلاش کنید.');
-                    await importBackup(data);
-                    location.reload();
-                  },
-                  confirm.action === 'restore' ? 'بازیابی انجام شد.' : 'نسخه حذف شد.',
-                )
-              }
-            >
-              تأیید
-            </button>
-            <button className="ghost" disabled={busy} onClick={() => setConfirm(null)}>
-              انصراف
-            </button>
-          </div>
-        </div>
-      )}
-      <details className="access-options">
-        <summary>یادآوری ذخیره فایل</summary>
-        <div className="mb-row">
-          <b>یادآوری هفتگی</b>
+        <p className="subtle">نسخه‌های خودکار فقط روی همین دستگاه ذخیره می‌شوند.</p>
+        <div className="actions">
           <button
-            role="switch"
-            aria-label="یادآوری هفتگی"
-            className="dashboard-section-switch"
-            aria-checked={remind}
-            onClick={() => {
-              localStorage.setItem(reminderKey, remind ? 'no' : 'yes');
-              setRemind(!remind);
-            }}
+            type="button"
+            className="ghost"
+            disabled={busy || status.running}
+            onClick={() => act(() => createLocalBackup(true), 'نسخه پشتیبان ذخیره شد.')}
           >
-            <span />
+            {status.running ? 'در حال پشتیبان‌گیری…' : 'پشتیبان‌گیری اکنون'}
+          </button>
+          <button
+            type="button"
+            className="ghost"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((v) => !v)}
+          >
+            <History size={17} /> نسخه‌های قبلی
           </button>
         </div>
+        {expanded && (
+          <div className="backup-list">
+            <CloudHistory />
+            <b>نسخه‌های این دستگاه</b>
+            {!status.rows.length && <p className="subtle">هنوز نسخه‌ای ذخیره نشده است.</p>}
+            {status.rows.map((row: any) => (
+              <div className="backup-row" key={row.id}>
+                <b>
+                  <span className="date-stamp" dir="ltr">
+                    {date(row.created)}
+                  </span>
+                </b>
+                <small>
+                  {(row.size / 1048576).toLocaleString('fa-IR', { maximumFractionDigits: 2 })} مگابایت
+                </small>
+                <div className="actions">
+                  <button className="ghost" disabled={busy} onClick={() => setSnapshot(row.id)}>
+                    <Download size={15} /> خروجی
+                  </button>
+                  <button
+                    className="ghost"
+                    disabled={busy}
+                    onClick={() => setConfirm({ id: row.id, action: 'restore' })}
+                  >
+                    بازیابی
+                  </button>
+                  <button
+                    className="ghost"
+                    data-tone="danger"
+                    disabled={busy}
+                    aria-label={'حذف نسخه ' + date(row.created)}
+                    onClick={() => setConfirm({ id: row.id, action: 'delete' })}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {snapshot && (
+          <AccessDialog title="ذخیره فایل پشتیبان" close={() => setSnapshot('')}>
+            <FileExport snapshot={snapshot} close={() => setSnapshot('')} />
+          </AccessDialog>
+        )}
+        {confirm && (
+          <AccessDialog title="نسخهٔ پشتیبان" close={() => setConfirm(null)} busy={busy}>
+            <p>
+              {confirm.action === 'restore'
+                ? 'اطلاعات این نسخه را به اطلاعات فعلی اضافه کنیم؟'
+                : 'این نسخه محلی حذف شود؟'}
+            </p>
+            <div className="actions">
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() =>
+                  act(
+                    async () => {
+                      if (confirm.action === 'delete') return deleteLocalBackup(confirm.id);
+                      const data = JSON.parse(await readLocalBackup(confirm.id));
+                      if (!(await createLocalBackup(true))) throw Error('کمی صبر کنید و دوباره تلاش کنید.');
+                      await importBackup(data);
+                      location.reload();
+                    },
+                    confirm.action === 'restore' ? 'بازیابی انجام شد.' : 'نسخه حذف شد.',
+                  )
+                }
+              >
+                تأیید
+              </button>
+              <button className="ghost" disabled={busy} onClick={() => setConfirm(null)}>
+                انصراف
+              </button>
+            </div>
+          </AccessDialog>
+        )}
+        <details className="access-options">
+          <summary>یادآوری ذخیره فایل</summary>
+          <div className="mb-row">
+            <b>یادآوری هفتگی</b>
+            <button
+              role="switch"
+              aria-label="یادآوری هفتگی"
+              className="dashboard-section-switch"
+              aria-checked={remind}
+              onClick={() => {
+                localStorage.setItem(reminderKey, remind ? 'no' : 'yes');
+                setRemind(!remind);
+              }}
+            >
+              <span />
+            </button>
+          </div>
+        </details>
       </details>
       {(error || status.error) && (
         <p role="alert" className="message bad">

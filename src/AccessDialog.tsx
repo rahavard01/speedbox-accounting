@@ -1,0 +1,44 @@
+import React, { useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
+export function AccessDialog({
+  title,
+  close,
+  busy,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  busy?: boolean;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = ref.current!;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    node.showModal();
+    return () => {
+      node.close();
+      document.body.style.overflow = previous;
+    };
+  }, []);
+  return (
+    <dialog
+      className="access-modal"
+      aria-label={title}
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close();
+      }}
+    >
+      <div className="access-title">
+        <b>{title}</b>
+        <button type="button" aria-label="بستن پنجره" disabled={busy} onClick={close}>
+          <X size={18} />
+        </button>
+      </div>
+      <div className="access-content">{children}</div>
+    </dialog>
+  );
+}

@@ -59,7 +59,7 @@ for(const [device,ua] of [
   await period.selectOption('month');await expect(period).toHaveValue('month');
   await page.getByRole('button',{name:'تنظیمات',exact:true}).click();await page.getByRole('button',{name:'قفل برنامه',exact:true}).click();
   await expect(page.getByLabel('زمان قفل خودکار')).toHaveAttribute('data-select-mode','native');
-  await page.getByRole('button',{name:'پشتیبان‌گیری',exact:true}).click();
+  await page.getByRole('button',{name:'پشتیبان‌گیری و بازیابی',exact:true}).click();
   const row=page.locator('.auto-backup-panel .security-setting').first();await expect(row).toHaveClass(/security-setting/);
   const label=row.locator('b'),toggle=row.getByRole('switch');await toggle.scrollIntoViewIfNeeded();const a=(await label.boundingBox())!,b=(await toggle.boundingBox())!;expect(b.x+b.width).toBeLessThan(a.x);expect(Math.abs(a.y+a.height/2-b.y-b.height/2)).toBeLessThan(3);
   const before=await toggle.getAttribute('aria-checked');await toggle.click();await expect(toggle).toHaveAttribute('aria-checked',before==='true'?'false':'true');
