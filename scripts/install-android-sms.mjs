@@ -58,3 +58,12 @@ xml=await readFile(manifest,'utf8');
 for(const permission of ['POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','SCHEDULE_EXACT_ALARM'])if(!xml.includes('android.permission.'+permission))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.'+permission+'" />\n</manifest>');
 if(!xml.includes('MoneyboxReminders$AlarmReceiver'))xml=xml.replace('</application>','    <receiver android:name=".MoneyboxReminders$AlarmReceiver" android:exported="false" />\n    <receiver android:name=".MoneyboxReminders$BootReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/></intent-filter></receiver>\n</application>');
 await writeFile(manifest,xml);
+
+await copyFile('native/android/LedgerUnlock.java',dir+'/LedgerUnlock.java');
+const currentActivity=await readFile(activity,'utf8');
+if(!currentActivity.includes('registerPlugin(LedgerUnlock.class)')){
+ if(!currentActivity.includes('super.onCreate(savedInstanceState);'))throw Error('Missing activity hook');
+ await writeFile(activity,currentActivity.replace('super.onCreate(savedInstanceState);','registerPlugin(LedgerUnlock.class);\n        super.onCreate(savedInstanceState);'));
+}
+const unlockManifest=await readFile(manifest,'utf8');
+if(!unlockManifest.includes('android.permission.USE_BIOMETRIC'))await writeFile(manifest,unlockManifest.replace('</manifest>','    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n</manifest>'));

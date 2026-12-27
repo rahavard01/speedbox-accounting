@@ -1,6 +1,7 @@
-import {test,expect} from '@playwright/test';test('dashboard headings and icons remain readable without mobile overflow',async({page})=>{await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('dashboard-size');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await expect(page.locator('.ledger-metric-label')).toHaveCount(4);for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});for(const label of await page.locator('.ledger-metric-label').all()){expect(await label.evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(width===320?13:14);expect((await label.locator('svg').boundingBox())!.width).toBeGreaterThanOrEqual(18)}await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)}});
+import {openAccounts} from './open-accounts';
+import {test,expect} from '@playwright/test';test('dashboard headings and icons remain readable without mobile overflow',async({page})=>{await page.setViewportSize({width:390,height:844});await openAccounts(page,'/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('dashboard-size');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await expect(page.locator('.ledger-metric-label')).toHaveCount(4);for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});for(const label of await page.locator('.ledger-metric-label').all()){expect(await label.evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBe(width<=720?12:13);expect((await label.locator('svg').boundingBox())!.width).toBeGreaterThanOrEqual(18)}await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)}});
 test('large rial amounts fit on one line in all dashboard cards and resize correctly',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('dashboard-large-amount');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
+ await page.setViewportSize({width:390,height:844});await openAccounts(page,'/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('dashboard-large-amount');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  await page.getByRole('button',{name:'ثبت درآمد',exact:true}).click();await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('15000000000');await page.getByRole('button',{name:'ثبت دریافت',exact:true}).click();
  await expect(page.locator('.ledger-metric').first().locator('.dashboard-amount-text')).toHaveText('۱۵٬۰۰۰٬۰۰۰٬۰۰۰');
  await page.getByRole('button',{name:'ثبت هزینه',exact:true}).click();await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('1000000000');await page.getByRole('button',{name:'ثبت پرداخت',exact:true}).click();
@@ -17,7 +18,7 @@ test('large rial amounts fit on one line in all dashboard cards and resize corre
 });
 
 test('dashboard sections toggle independently and save preferences',async({page})=>{
- await page.setViewportSize({width:1280,height:844});await page.goto('/');
+ await page.setViewportSize({width:1280,height:844});await openAccounts(page,'/');
  await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('dashboard-prefs');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  await page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();
  const bank=page.getByRole('switch',{name:'بانک‌ها',exact:true});const agenda=page.getByRole('switch',{name:'سررسیدها',exact:true});
@@ -30,7 +31,7 @@ test('dashboard sections toggle independently and save preferences',async({page}
 });
 
 test('dashboard remembers the selected period and only stores an applied custom range',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.goto('/');
+ await page.setViewportSize({width:390,height:844});await openAccounts(page,'/');
  await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('dashboard-period');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  const period=page.getByLabel('بازه وضعیت مالی');
  await expect(period).toHaveAttribute('data-select-mode','anchored');
@@ -41,7 +42,7 @@ test('dashboard remembers the selected period and only stores an applied custom 
 });
 
 test('operations and SMS share one dashboard section and saved toggle',async({page})=>{
- await page.setViewportSize({width:1280,height:844});await page.goto('/');
+ await page.setViewportSize({width:1280,height:844});await openAccounts(page,'/');
  await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('operations-prefs');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  const operations=page.locator('.dashboard-operations'),sms=page.locator('.dashboard-sms-card');
  await expect(operations.getByRole('heading',{name:'عملیات',exact:true})).toBeVisible();await expect(operations.getByRole('heading',{name:'عملیات',exact:true}).locator('svg')).toHaveCount(0);await expect(operations.locator('.dashboard-sms-card')).toBeVisible();
@@ -52,7 +53,7 @@ test('operations and SMS share one dashboard section and saved toggle',async({pa
   expect(boxes).toHaveLength(4);expect(Math.max(...boxes.map(b=>b.y))-Math.min(...boxes.map(b=>b.y))).toBeLessThan(1);
   expect(boxes.every(b=>b.w>40)).toBe(true);
   const grid=(await operations.locator('.quick-strip').boundingBox())!,row=(await sms.boundingBox())!;
-  expect(Math.abs(grid.x-row.x)).toBeLessThanOrEqual(1);expect(Math.abs(grid.width-row.width)).toBeLessThanOrEqual(1);expect(Math.abs(row.y-(grid.y+grid.height)-16)).toBeLessThanOrEqual(1);
+  expect(Math.abs(grid.x-row.x)).toBeLessThanOrEqual(1);expect(Math.abs(grid.width-row.width)).toBeLessThanOrEqual(1);expect(Math.abs(row.y-(grid.y+grid.height)-10)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
  const settings=()=>page.locator('.nav-groups').getByRole('button',{name:'تنظیمات',exact:true}).click();

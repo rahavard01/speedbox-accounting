@@ -1,0 +1,331 @@
+.mb-install {
+  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 32px 22px;
+  background:
+    radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--accent) 8%, transparent), transparent 54%), var(--bg);
+  color: var(--text);
+}
+.mb-guide {
+  width: 100%;
+  max-width: 448px;
+}
+.mb-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  letter-spacing: 0.01em;
+  font-size: 27px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 28px;
+}
+.mb-brand img {
+  border-radius: 15px;
+}
+.mb-guide h1 {
+  text-align: center;
+  font-size: clamp(17px, 4.7vw, 22px);
+  line-height: 1.75;
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+.mb-guide p {
+  font-size: 14px;
+  line-height: 1.95;
+  color: var(--muted);
+  margin: 0;
+}
+.mb-guide > p {
+  text-align: center;
+  text-wrap: pretty;
+}
+.mb-guide ol {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  margin: 26px 0 20px;
+  list-style: none;
+  padding: 0 18px;
+}
+.mb-guide li {
+  display: flex;
+  padding: 19px 0;
+  gap: 14px;
+  align-items: flex-start;
+}
+.mb-guide li + li {
+  border-top: 1px solid var(--line);
+}
+.mb-guide li > span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--accent);
+}
+.mb-guide li b {
+  font-size: 15px;
+}
+.mb-guide li p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.mb-guide > .mb-safe {
+  display: flex;
+  gap: 10px;
+  text-align: right;
+  font-size: 13px;
+}
+.mb-safe svg {
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.mb-box h2,
+.mb-row b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mb-box h2 svg {
+  color: var(--accent);
+}
+.app .mb-box h2 {
+  margin-bottom: 10px;
+}
+.mb-box .subtle,
+.mb-form p {
+  line-height: 1.9;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 4px 0;
+}
+.mb-row,
+.mb-access-actions,
+.mb-profiles button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.mb-row {
+  padding: 9px 0;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.mb-row + .mb-row {
+  border-top: 1px solid var(--line);
+}
+.mb-row > button,
+.mb-tag {
+  flex: none;
+}
+.mb-row strong,
+.mb-ok,
+.mb-tag {
+  font-size: 13px;
+}
+.mb-ok,
+.mb-form .mb-ok {
+  color: var(--positive);
+}
+.mb-tag {
+  font-weight: 500;
+  line-height: 1.7;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  border-radius: 7px;
+  padding: 2px 9px;
+}
+.mb-form,
+.mb-profiles {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 14px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  font-size: 14px;
+}
+.mb-profiles {
+  margin: 0 0 20px;
+  border: 0;
+  padding: 0;
+  gap: 8px;
+}
+.mb-profiles button {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.mb-profiles small {
+  color: var(--muted);
+  flex: none;
+}
+.mb-form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+.mb-form input:not([type='checkbox']),
+.mb-form select {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding-inline: 12px;
+  color: var(--text);
+  font-size: 16px;
+}
+.mb-form input::placeholder {
+  font-size: 13px;
+  text-align: right;
+}
+.mb-form label.mb-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.mb-check input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.mb-access-actions {
+  margin-top: 12px;
+  gap: 9px;
+}
+.mb-access-actions button,
+.mb-form button,
+.mb-box > button.text-action {
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.mb-access-actions button {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.7;
+}
+.mb-box > button.text-action {
+  padding-inline: 0;
+  color: var(--accent);
+  margin-top: 5px;
+}
+.mb-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.mb-fields label:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.mb-hint {
+  margin-bottom: 16px;
+}
+.mb-hint p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.mb-form .registration-check {
+  max-width: 100%;
+  overflow: hidden;
+}
+#backup-area {
+  scroll-margin: 20px;
+}
+@media (min-width: 721px) {
+  .mb-access-actions {
+    max-width: 450px;
+    margin-inline-start: auto;
+  }
+  .mb-form .registration-check {
+    justify-self: center;
+  }
+}
+@media (max-width: 540px) {
+  .mb-access-actions button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .mb-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mb-tag {
+    font-size: 11px;
+  }
+  .mb-row {
+    font-size: 13px;
+  }
+}
+.mb-form .mb-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 8px;
+  min-height: 44px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+  padding: 8px 12px;
+}
+.mb-form .mb-picker:focus-within {
+  outline: 2px solid var(--accent);
+}
+.mb-form .mb-picker input[type='file'] {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  height: 100%;
+}
+.mb-form label.mb-check {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
+.mb-form label.mb-check input[type='checkbox'] {
+  width: 19px !important;
+  min-height: 19px;
+  height: 19px;
+  margin: 0;
+}
+.mb-form > .mb-access-actions {
+  width: 100%;
+  margin-top: 2px;
+}
+.mb-access-actions > button {
+  white-space: normal;
+}
+@media(min-width: 721px) {
+  .mb-form > .mb-access-actions {
+    justify-self: end;
+    width: min(100%, 450px);
+  }
+  .mb-access-actions > button {
+    white-space: nowrap;
+  }
+}

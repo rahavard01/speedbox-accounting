@@ -18,8 +18,10 @@ async function limitedJson(req){if(Number(req.headers.get('Content-Length')||0)>
 export async function pushDeviceRoute(req,env,vault,device,json){
  if(req.method!=='PUT')return json({error:'method'},405);
  const a=req.headers.get('Authorization')||'';if(!/^Bearer [a-f0-9]{64}$/.test(a))return json({error:'auth'},401);
- const token=await hash(a.slice(7)),row=await env.DB.prepare('SELECT token_hash FROM vaults WHERE id=?').bind(vault).first();
- if(!row||!eq(row.token_hash,token))return json({error:'auth'},401);
+ const token=await hash(a.slice(7)),local=vault===null;
+ if(local)vault='local-push:'+await hash('reminders:'+token+device);
+ const row=local?null:await env.DB.prepare('SELECT token_hash FROM vaults WHERE id=?').bind(vault).first();
+ if(!local&&(!row||!eq(row.token_hash,token)))return json({error:'auth'},401);
  let body;try{body=await limitedJson(req)}catch{return json({error:'body'},400)}
  if(body?.enabled===false){await env.DB.prepare('DELETE FROM reminder_push_devices WHERE vault_id=? AND device=?').bind(vault,device).run();return json({enabled:false})}
  if(!vapidConfig(env))return json({error:'push not configured'},503);
@@ -28,6 +30,10 @@ export async function pushDeviceRoute(req,env,vault,device,json){
  const alarms=[...new Map(body.alarms.filter(t=>alarmAt(t)>now).map(t=>[typeof t==='number'?String(t):t.id,t])).values()].sort((a,b)=>alarmAt(a)-alarmAt(b));
  const current=await env.DB.prepare('SELECT vault_id,device FROM reminder_push_devices WHERE endpoint=?').bind(sub.endpoint).first();
  if(current&&(current.vault_id!==vault||current.device!==device))return json({error:'subscription already registered'},409);
+ if(local&&env.REGISTRATION_LIMIT&&!current){
+  const limit=await env.REGISTRATION_LIMIT.limit({key:'web-push:'+String(req.headers.get('CF-Connecting-IP')||'unknown')});
+  if(!limit.success)return json({error:'rate limit'},429)
+ }
  const existing=await env.DB.prepare('SELECT endpoint FROM reminder_push_devices WHERE vault_id=? AND device=?').bind(vault,device).first();
  if(!existing){if(env.REGISTRATION_LIMIT){const rate=await env.REGISTRATION_LIMIT.limit({key:'push:'+vault});if(!rate.success)return json({error:'rate limit'},429)}const n=await env.DB.prepare('SELECT count(*) AS n FROM reminder_push_devices WHERE vault_id=?').bind(vault).first();if(Number(n?.n)>=8)return json({error:'device limit'},429)}
  await env.DB.prepare('INSERT INTO reminder_push_devices(vault_id,device,token_hash,endpoint,p256dh,auth,alarms,next_at,revision) VALUES(?,?,?,?,?,?,?,?,1) ON CONFLICT(vault_id,device) DO UPDATE SET token_hash=excluded.token_hash,endpoint=excluded.endpoint,p256dh=excluded.p256dh,auth=excluded.auth,alarms=excluded.alarms,next_at=excluded.next_at,revision=revision+1').bind(vault,device,token,sub.endpoint,sub.keys.p256dh,sub.keys.auth,JSON.stringify(alarms),alarms.length?alarmAt(alarms[0]):0).run();
@@ -58,7 +64,7 @@ async function send(row,v,at){
 }
 export async function dispatchReminderPush(env){
  const v=vapidConfig(env);if(!v)return;
- const now=Date.now();const result=await env.DB.prepare('SELECT d.* FROM reminder_push_devices d JOIN vaults v ON v.id=d.vault_id AND v.token_hash=d.token_hash WHERE d.next_at>0 AND d.next_at<=? ORDER BY d.next_at LIMIT 20').bind(now).all();
+ const now=Date.now();const result=await env.DB.prepare(`SELECT d.* FROM reminder_push_devices d LEFT JOIN vaults v ON v.id=d.vault_id AND v.token_hash=d.token_hash WHERE (v.id IS NOT NULL OR d.vault_id LIKE 'local-push:%') AND d.next_at>0 AND d.next_at<=? ORDER BY d.next_at LIMIT 20`).bind(now).all();
  // Bound network subrequests; leave the remainder for the next Cron.
  let budget=30;
  for(const row of result.results||[]){

@@ -1,6 +1,7 @@
+import {openAccounts} from './open-accounts';
 import {test,expect} from '@playwright/test';
 test('mobile Persian dates, drawer, branding and themes',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.goto('/');
+ await page.setViewportSize({width:390,height:844});await openAccounts(page,'/');
  await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('mobile-layout');
  await page.getByLabel('رمز عبور',{exact:true}).fill('1234');
  await page.getByLabel('تکرار رمز عبور',{exact:true}).fill(await page.getByLabel('رمز عبور',{exact:true}).inputValue());await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
@@ -27,7 +28,7 @@ test('mobile Persian dates, drawer, branding and themes',async({page})=>{
 });
 
 test('mobile workspace navigation and fast expense workflow',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('workspace-test');await page.getByLabel('رمز عبور',{exact:true}).fill('long secure test password');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill(await page.getByLabel('رمز عبور',{exact:true}).inputValue());await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
+ await page.setViewportSize({width:390,height:844});await openAccounts(page,'/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('workspace-test');await page.getByLabel('رمز عبور',{exact:true}).fill('long secure test password');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill(await page.getByLabel('رمز عبور',{exact:true}).inputValue());await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  await expect(page.getByRole('region',{name:'خلاصه مالی'})).toBeVisible();await page.getByRole('button',{name:'ثبت هزینه',exact:true}).click();await expect(page.getByRole('button',{name:'پرداخت',exact:true})).toHaveAttribute('aria-pressed','true');await page.getByRole('button',{name:'بستن',exact:true}).click();
  await page.getByRole('button',{name:'منو',exact:true}).click();await expect(page.locator('.nav-group')).toHaveCount(3);await expect(page.locator('.nav-groups [data-section=settings]')).toHaveCount(0);await page.getByRole('textbox',{name:'جستجوی منو'}).fill('بودجه');await expect(page.locator('.nav-group')).toHaveCount(1);await page.getByRole('button',{name:'بودجه‌بندی',exact:true}).click();await expect(page.getByRole('heading',{name:'بودجه‌بندی',exact:true})).toBeVisible();await expect(page.locator('#app-sidebar')).not.toHaveClass(/open/);
  await page.getByRole('button',{name:'رفتن به داشبورد'}).click();await expect(page.getByRole('heading',{name:'داشبورد',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'رفتن به داشبورد'})).toHaveAttribute('aria-current','page');await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);

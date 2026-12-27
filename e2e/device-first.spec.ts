@@ -1,0 +1,66 @@
+import {test, expect} from '@playwright/test';
+const ua='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1';
+test.use({userAgent:ua,viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+
+test('Safari only shows installation, installed mode reopens the same vault offline',async({page,context})=>{
+  const posted:string[]=[];
+  page.on('request',r=>{if(r.url().includes('/api/v1/vault/'))posted.push(r.url())});
+  await page.goto('/');
+  await expect(page.locator('.mb-guide')).toBeVisible();
+  await expect(page.locator('.app, .signin-form')).toHaveCount(0);
+  await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+  await page.reload();
+  await expect(page.locator('.app')).toBeVisible();
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready});
+  const profile=()=>page.evaluate(async()=>new Promise<string>((resolve,reject)=>{
+    const db=indexedDB.open('speedbox-accounting');
+    db.onsuccess=()=>{const r=db.result.transaction('state').objectStore('state').get('lastProfile');
+      r.onsuccess=()=>{resolve(r.result);db.result.close()};r.onerror=()=>reject(r.error)};
+    db.onerror=()=>reject(db.error);
+  }));
+  const name=await profile();
+  expect(name).toMatch(/^local-/);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('.app')).toBeVisible();
+  expect(await profile()).toBe(name);
+  await context.setOffline(false);
+  await page.close();
+  const safari=await context.newPage();
+  await safari.goto('/');
+  await safari.getByRole('button',{name:'انتقال دفتر قبلی'}).click();
+  await safari.getByRole('button',{name:'آماده‌سازی فایل پشتیبان'}).click();
+  await expect(safari.getByRole('button',{name:'ذخیره فایل'})).toBeVisible();
+  await expect(safari.locator('.app')).toHaveCount(0);
+  expect(posted).toEqual([]);
+});
+
+test('optional personal lock protects restarts and requires password to disable',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+  await page.goto('/');
+  const button=(name:string)=>page.getByRole('button',{name,exact:true}).first();
+  const toggle=page.getByRole('switch',{name:'قفل برنامه',exact:true});
+  await button('تنظیمات').click();
+  await toggle.click();
+  const fields=page.locator('.mb-form input[type=password]');
+  await fields.first().fill('Test-only-pass');await fields.last().fill('Test-only-pass');
+  await button('دریافت کد بازیابی').click();
+  await expect(button('فعال‌سازی و قفل برنامه')).toBeDisabled();
+  await page.locator('.mb-check input').first().check();
+  await button('فعال‌سازی و قفل برنامه').click();
+  await expect(page.locator('.signin-returning')).toBeVisible();
+  await page.reload();
+  await page.locator('.signin-input input').fill('Test-only-pass');
+  await button('ورود').click();
+  await button('تنظیمات').click();
+  await toggle.click();
+  await fields.first().fill('wrong-password');
+  await button('غیرفعال کردن قفل').click();
+  await expect(page.locator('.security-panel [role=alert]')).toBeVisible();
+  await fields.first().fill('Test-only-pass');
+  await button('غیرفعال کردن قفل').click();
+  await expect(page.locator('.mb-form')).toHaveCount(0);
+  await expect(page.locator('.app')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.app')).toBeVisible();
+});

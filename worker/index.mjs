@@ -1,3 +1,4 @@
+import {ledgerHistory} from './ledger-history.mjs';
 import {registrationPage,verifyRegistration} from './registration.mjs';
 import {windowsUpdate} from './windows-update.mjs';
 import {pushKeyRoute,pushDeviceRoute,dispatchReminderPush} from './reminder-push.mjs';
@@ -45,6 +46,18 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPu
  if(u.pathname.startsWith('/api/v1/windows-update/'))return windowsUpdate(req,env);
  if(origin&&!cors)return json({error:'origin'},403);
  if(u.pathname==='/api/v1/reminder-push/key'&&req.method==='GET')return pushKeyRoute(env,json);
+ const anonymous=/^\/api\/v1\/reminder-push\/local\/([a-f0-9]{32})$/.exec(u.pathname);
+ if(anonymous){
+  if(origin!==u.origin)return json({error:'origin'},403);
+  try{return await pushDeviceRoute(req,env,null,anonymous[1],json)}catch{return json({error:'push unavailable'},503)}
+ }
+ const history=/^\/api\/v1\/vault\/([a-f0-9]{64})\/(history|erase)(?:\/(\d{13}))?$/.exec(u.pathname);
+ if(history){
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+  const auth=req.headers.get('Authorization')||'';
+  if(!/^Bearer [a-f0-9]{64}$/.test(auth))return json({error:'auth'},401);
+  try{return await ledgerHistory(req,env,history[1],history[2],history[3],await hash(auth.slice(7)),json)}catch{return json({error:'storage unavailable'},503)}
+ }
  const push=/^\/api\/v1\/vault\/([a-f0-9]{64})\/reminder-push\/([a-f0-9]{32})$/.exec(u.pathname);
  if(push){if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==u.origin)return json({error:'origin'},403);try{return await pushDeviceRoute(req,env,push[1],push[2],json)}catch{return json({error:'push unavailable'},503)}}
  if(u.pathname==='/api/v1/registration/check'&&req.method==='GET')return registrationPage(req,env);

@@ -1,6 +1,7 @@
+import {openAccounts} from './open-accounts';
 import {test,expect} from '@playwright/test';
 test('dashboard-only semantic tints in all palettes without changing geometry',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('satin-theme');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
+ await page.setViewportSize({width:390,height:844});await openAccounts(page,'/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('satin-theme');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();
  const overview=page.locator('.ledger-overview'),metric=page.locator('.ledger-metric').first();await expect(overview).toBeVisible();const initial=await overview.boundingBox();
 
  for(const theme of ['midnight','dark','light','emerald','gold','violet','graphite','paper','sand','ocean','sage','obsidian']){
@@ -9,7 +10,7 @@ test('dashboard-only semantic tints in all palettes without changing geometry',a
   const light=['light','emerald','paper','sand','sage'].includes(theme);
   const metrics=await page.locator('.ledger-metric').all(),quick=await page.locator('.quick-strip>button').all();
   expect(metrics).toHaveLength(4);expect(quick).toHaveLength(4);
-  const sms=page.locator('.dashboard-sms-card');await expect(sms).toHaveCSS('background-image','none');await expect(sms).toHaveCSS('box-shadow','none');await expect(sms).toHaveCSS('margin-top','16px');expect(await sms.evaluate(e=>getComputedStyle(e).backgroundColor)).toBe(await overview.evaluate(e=>getComputedStyle(e).backgroundColor));
+  const sms=page.locator('.dashboard-sms-card');await expect(sms).toHaveCSS('background-image','none');await expect(sms).toHaveCSS('box-shadow','none');await expect(sms).toHaveCSS('margin-top','10px');expect(await sms.evaluate(e=>getComputedStyle(e).backgroundColor)).toBe(await overview.evaluate(e=>getComputedStyle(e).backgroundColor));
   const metricFills=await Promise.all(metrics.map(card=>card.evaluate(e=>getComputedStyle(e).backgroundImage)));
   expect(new Set(metricFills).size).toBe(4);
   const expected=light?['#00a875','#df416b','#008bc9','#9350d4']:['#0e3629','#36202a','#04324b','#301e47'];
@@ -44,7 +45,7 @@ test('dashboard-only semantic tints in all palettes without changing geometry',a
 });
 
 test('original graphite, obsidian and light backgrounds survive theme switches and reload',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.goto('/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('theme-persistence');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await page.getByRole('button',{name:'تنظیمات',exact:true}).click();
+ await page.setViewportSize({width:390,height:844});await openAccounts(page,'/');await page.getByRole('button',{name:'ساخت حساب جدید'}).click();await page.getByLabel('نام کاربری').fill('theme-persistence');await page.getByLabel('رمز عبور',{exact:true}).fill('1234');await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('1234');await page.getByRole('button',{name:'ساخت حساب',exact:true}).click();await page.getByRole('button',{name:'تنظیمات',exact:true}).click();
  for(const [name,id,bg] of [['مشکی مطلق و نقره‌ای','obsidian','rgb(8, 9, 11)'],['روشن کلاسیک','light','rgb(244, 246, 251)'],['گرافیت مینیمال','graphite','rgb(24, 25, 28)']]){
   await page.locator('.theme-option').filter({hasText:name}).click();await expect(page.locator('html')).toHaveAttribute('data-theme',id);await expect(page.locator('body')).toHaveCSS('background-color',bg);await expect(page.locator('body')).toHaveCSS('background-image','none');await expect.poll(()=>page.evaluate(()=>localStorage.getItem('sba-theme'))).toBe(id);
  }

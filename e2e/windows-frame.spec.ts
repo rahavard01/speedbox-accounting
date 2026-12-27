@@ -62,7 +62,7 @@ test('older Windows host retains native frame if permission is denied',async({pa
   (window as any).__TAURI_INTERNALS__={metadata:{currentWindow:{label:'main'}},invoke:async()=>{throw Error('not allowed')}};
  });
  await page.goto('/');
- await expect(page.locator('.signin-screen, .startup-screen').first()).toBeVisible();
+ await expect(page.locator('.app').first()).toBeVisible();
  await expect(page.getByRole('group',{name:'کنترل پنجره'})).toHaveCount(0);
  await expect(page.locator('html')).not.toHaveClass(/moneybox-windows-frame/);
 });
