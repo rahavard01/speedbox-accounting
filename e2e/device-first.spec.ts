@@ -40,7 +40,7 @@ test('optional personal lock protects restarts and requires password to disable'
   await page.goto('/');
   const button=(name:string)=>page.getByRole('button',{name,exact:true}).first();
   const toggle=page.getByRole('switch',{name:'قفل برنامه',exact:true});
-  await button('تنظیمات').click();await page.getByRole('button',{name:'قفل برنامه',exact:true}).click();
+  await button('تنظیمات').click();
   await toggle.click();
   const fields=page.locator('.mb-form input[type=password]');
   await fields.first().fill('Test-only-pass');await fields.last().fill('Test-only-pass');
@@ -52,7 +52,7 @@ test('optional personal lock protects restarts and requires password to disable'
   await page.reload();
   await page.locator('.signin-input input').fill('Test-only-pass');
   await button('ورود').click();
-  await button('تنظیمات').click();await page.getByRole('button',{name:'قفل برنامه',exact:true}).click();
+  await button('تنظیمات').click();
   await toggle.click();
   await fields.first().fill('wrong-password');
   await button('غیرفعال کردن قفل').click();

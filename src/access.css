@@ -460,10 +460,6 @@
   height: 50px;
 }
 @media (min-width: 721px) {
-  .access-body {
-    max-width: 720px;
-    margin-inline: auto;
-  }
   .access-body .auto-backup-panel > .actions {
     max-width: 450px;
     margin-inline-start: auto;
@@ -701,4 +697,129 @@ dialog.access-modal {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.app .access-link > .dashboard-section-switch,
+.app .access-link > span[dir='auto'] {
+  margin-left: 0;
+  margin-right: auto;
+}
+.access-modal .access-content .password-recovery-form {
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+.access-modal .access-content .profile-choice {
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0;
+  padding-inline: 14px;
+}
+.profile-choice b {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.profile-choice span {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.access-modal .profile-choice:disabled {
+  opacity: 1;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.profile-choice:disabled span {
+  color: var(--accent);
+}
+.app .access-settings .mb-sync > p {
+  margin: 0;
+  line-height: 1.9;
+}
+.mb-sync bdi {
+  white-space: nowrap;
+}
+.app .access-settings .security-setting {
+  border-bottom: 0;
+}
+.app .access-settings .access-body {
+  max-width: none;
+  margin: 0 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface2) 47%, transparent);
+  padding: 12px;
+}
+.app .access-settings .mb-sync {
+  display: grid;
+  gap: 10px;
+}
+.app .access-settings .access-body .mb-access-actions {
+  width: 100%;
+  margin: 0;
+}
+.app #backup-area .access-body {
+  display: grid;
+  gap: 12px;
+}
+.app .access-settings .access-options {
+  margin-block: 4px;
+}
+@media (min-width: 1000px) {
+  .app .access-settings :is(.mb-sync, .lock-tools),
+  .app #backup-area .access-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(330px, 43%);
+    align-items: center;
+    gap: 6px 32px;
+  }
+  .app .access-settings .access-body {
+    padding: 14px 18px;
+  }
+  .app .access-settings .access-body :is(.mb-access-actions, .lock-now) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    align-self: center;
+  }
+  .app .access-settings .access-body .lock-now button:only-child {
+    grid-column: 1/-1;
+  }
+  .app .access-settings .access-body :is(.mb-row, .security-setting, .access-options, .auto-backup-panel) {
+    grid-column: 1;
+  }
+  .app .access-settings .mb-sync > p {
+    grid-column: 1;
+  }
+  .app #backup-area .access-body:has(.access-options[open]) > .mb-access-actions {
+    align-self: start;
+    margin-top: 6px;
+  }
+  .app #backup-area .auto-backup-panel > .access-options[open] > .security-setting {
+    padding-block: 5px;
+    margin-top: 4px;
+  }
+  .app #backup-area .auto-backup-panel:has(.backup-list) {
+    display: contents;
+  }
+  .app #backup-area .auto-backup-panel:has(.backup-list) > .access-options {
+    grid-column: 1 / -1;
+  }
+  .app #backup-area .access-body:has(.backup-list) > .mb-access-actions {
+    grid-row: 1;
+    align-self: center;
+    margin-top: 0;
+  }
+}
+@media (max-width: 540px) {
+  .app .access-settings .access-body {
+    padding: 10px;
+  }
+  .app .access-settings .access-body :is(.mb-access-actions, .lock-now) button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
 }

@@ -1,11 +1,11 @@
 import { AccessDialog } from './AccessDialog';
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, LockKeyhole, RefreshCw, HardDrive, ArrowLeftRight } from 'lucide-react';
+import { ChevronLeft, Plus, RefreshCw, HardDrive, ArrowLeftRight } from 'lucide-react';
 import { CloudPanel } from './AccountAccess';
 import { SecurityPanel } from './SecurityPanel';
 import { AutoBackupPanel } from './AutoBackupPanel';
 import { displayName, BackupActions } from './DeviceHome';
-import { gateOpen, appAccess, connection, profile } from './storage.mjs';
+import { createDeviceProfile, appAccess, connection, profile } from './storage.mjs';
 import { backupPreferences } from './backup-prefs.mjs';
 
 export function PrivacySettings({
@@ -18,7 +18,6 @@ export function PrivacySettings({
       sessionStorage.removeItem('mb-reopen-sync');
       return section ? 'sync' : '';
     }),
-    [multiple, setMultiple] = useState(false),
     [access, setAccess] = useState(''),
     [auto, setAuto] = useState(() => backupPreferences(name).enabled);
   const info = connection();
@@ -30,16 +29,41 @@ export function PrivacySettings({
   };
   const [fileMode, setFileMode] = useState('');
   useEffect(() => {
-    profile().then((p) => setMultiple(p.list.length > 1));
     appAccess(name).then(setAccess);
   }, [name]);
+  const [adding, setAdding] = useState(false),
+    [label, setLabel] = useState(''),
+    [error, setError] = useState(''),
+    [busy, setBusy] = useState(false);
+  const create = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const target = await createDeviceProfile(label);
+      await cloud.onSwitch(target);
+    } catch (e: any) {
+      setError(e.message);
+      setBusy(false);
+    }
+  };
   const rows = [
-    ['lock', 'قفل برنامه', gateOpen() ? 'روشن' : 'خاموش', LockKeyhole],
     ['sync', 'همگام‌سازی بین دستگاه‌ها', info.cloud ? 'روشن' : 'خاموش', RefreshCw],
     ['backup', 'پشتیبان‌گیری و بازیابی', auto ? 'خودکار' : 'دستی', HardDrive],
   ] as const;
   return (
     <section className="panel access-settings">
+      <div className="access-section">
+        <button aria-label="حساب‌های من" className="access-link" onClick={show}>
+          <ArrowLeftRight size={19} />
+          <b>حساب‌های من</b>
+          <span dir="auto">{displayName(name)}</span>
+          <ChevronLeft size={16} />
+        </button>
+      </div>
+      <div className="access-section" id="lock-area">
+        <SecurityPanel name={name} onLock={onLock} access={access} />
+      </div>
       {rows.map(([key, title, value, Icon]) => (
         <div key={key} className="access-section" id={key + '-area'}>
           <button
@@ -64,16 +88,14 @@ export function PrivacySettings({
           </button>
           {open === key && (
             <div className="access-body">
-              {key === 'lock' ? (
-                <SecurityPanel name={name} onLock={onLock} access={access} />
-              ) : key === 'sync' ? (
+              {key === 'sync' ? (
                 <CloudPanel
                   {...cloud}
                   onConnected={(target, url) => {
                     sessionStorage.setItem('mb-reopen-sync', '1');
                     cloud.onConnected(target, url);
                   }}
-                  pick={show}
+
                   onLock={onLock}
                 />
               ) : (
@@ -86,27 +108,66 @@ export function PrivacySettings({
           )}
         </div>
       ))}
-      {multiple && !(open === 'sync' && info.cloud) && (
-        <button aria-label="تغییر حساب" className="access-link" onClick={show}>
-          <ArrowLeftRight size={19} />
-          <b>تغییر حساب</b>
-          <span dir="auto">{info.cloud || info.paused ? name : ''}</span>
-          <ChevronLeft size={16} />
-        </button>
+      {adding && (
+        <AccessDialog title="افزودن حساب" close={() => setAdding(false)} busy={busy}>
+          <form
+            className="mb-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void create();
+            }}
+          >
+            <label>
+              نام حساب
+              <input
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                maxLength={40}
+                placeholder="مثلاً فروشگاه"
+                required
+              />
+            </label>
+            <p className="subtle">حساب جدید خالی است و روی همین دستگاه ساخته می‌شود.</p>
+            {error && (
+              <p role="alert" className="message bad">
+                {error}
+              </p>
+            )}
+            <div className="mb-access-actions">
+              <button className="primary" disabled={busy || !label.trim()}>
+                ایجاد حساب
+              </button>
+              <button type="button" disabled={busy} onClick={() => setAdding(false)}>
+                بازگشت
+              </button>
+            </div>
+          </form>
+        </AccessDialog>
       )}
-      {picker && (
-        <AccessDialog title="تغییر حساب" close={() => pick(false)}>
+      {picker && !adding && (
+        <AccessDialog title="حساب‌های من" close={() => pick(false)}>
           {rowsList.map((p) => (
             <button
               key={p.name}
-              className="mb-row"
+              className="mb-row profile-choice"
               disabled={p.name === name}
               onClick={() => cloud.onSwitch(p)}
             >
               <b dir="auto">{displayName(p.name)}</b>
-              <span>{p.name === name ? 'فعال' : p.url ? 'ابری' : 'محلی'}</span>
+              <span>{p.name === name ? 'فعال' : p.url ? 'ابری' : 'روی این دستگاه'}</span>
             </button>
           ))}
+          <button
+            className="primary"
+            onClick={() => {
+              setLabel('');
+              setError('');
+              setAdding(true);
+            }}
+          >
+            <Plus size={16} />
+            افزودن حساب
+          </button>
           <button onClick={() => cloud.onSwitch()}>ورود به حساب دیگر</button>
         </AccessDialog>
       )}

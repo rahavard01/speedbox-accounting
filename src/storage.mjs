@@ -17,7 +17,10 @@ async function deleteFile(key){const d=await db();return new Promise((resolve,re
 const attachmentKey=(v,id)=>'attachment:'+v.name+':'+id;
 async function write(value,files=[]){const d=await db();const directory=(await read('directory'))||[];const next=[...directory.filter(p=>p.name!==value.name),{name:value.name,url:value.url}].sort((a,b)=>a.name.localeCompare(b.name));return new Promise((resolve,reject)=>{const t=d.transaction('state','readwrite');const s=t.objectStore('state');s.put(value,'vault:'+value.name);for(const file of files)s.put(file.row,file.key);s.put(next,'directory');s.put(value.name,'lastProfile');s.delete('book');s.delete('vault');t.oncomplete=()=>resolve();t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}
 async function removeLegacyQuickUnlocks(){const d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state'),r=store.openCursor(IDBKeyRange.bound('quick-unlock:','quick-unlock:~'));r.onsuccess=()=>{const c=r.result;if(!c)return;c.delete();c.continue()};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
-export async function profile(){await removeLegacyQuickUnlocks();const list=(await read('directory'))||[];const legacy=await read('vault');if(legacy&&!list.some(p=>p.name===legacy.name))list.push({name:legacy.name,url:legacy.url});const last=(await read('lastProfile'))||legacy?.name;return {list,last:list.find(p=>p.name===last)||list[0]||null}}
+export async function profile(){await removeLegacyQuickUnlocks();const list=(await read('directory'))||[];const legacy=await read('vault');if(legacy&&!list.some(p=>p.name===legacy.name))list.push({name:legacy.name,url:legacy.url});await Promise.all(list.filter(p=>/^local-[a-f0-9-]{36}$/.test(p.name)).map(async p=>{
+ const label=await read('profile-label:'+p.name);
+ if(typeof label==='string')profileLabels.set(p.name,label)
+}));const last=(await read('lastProfile'))||legacy?.name;return {list,last:list.find(p=>p.name===last)||list[0]||null}}
 let lastAttempt=0,lastSuccess=0,pendingSince=0;
 function emit(status,detail=''){lastStatus={status,detail,lastSuccess};window.dispatchEvent(new CustomEvent('sba-sync',{detail:lastStatus}))}
 export function syncStatus(){return lastStatus}
@@ -352,6 +355,28 @@ export async function openForExport(name,password){
  }catch(e){if(held){releaseLock?.();releaseLock=undefined}throw e}
  finally{material?.fill(0);opening=false}
 }
+const profileLabels=new Map();
+export const profileTitle=id=>profileLabels.get(id);
+export function createDeviceProfile(title){
+ const active=session;
+ return serial(async()=>{
+  const label=title.trim().normalize('NFC');
+  if(!label||label.length>40||/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(label))throw Error('نام حساب معتبر نیست.');
+  const known=(await profile()).list.map(p=>(profileTitle(p.name)||p.name).toLowerCase());
+  if(['اطلاعات من','اطلاعات بازیابی‌شده',...known].includes(label.toLowerCase()))throw Error('این نام قبلاً استفاده شده است.');
+  const name='local-'+crypto.randomUUID(), bytes=crypto.getRandomValues(new Uint8Array(64));
+  try{
+   if(!active||session!==active||locking||(await read(DEVICE_LOCK))?.generation!==gateGeneration)throw Error('ابتدا قفل برنامه را باز کنید.');
+   const device=gateKey?await gateWrap(name,bytes,gateKey):await wrapDeviceMaterial(name,bytes);
+   const v=await sessionFromMaterial(name,bytes);
+   const payload=await seal(v,validateBook(seedDefaultAccounts(emptyBook())));
+   if(session!==active||locking)throw Error('ابتدا قفل برنامه را باز کنید.');
+   await write({name,url:'',device,payload},[{key:'profile-label:'+name,row:label}]);
+   profileLabels.set(name,label);
+   return {name,url:''}
+  }finally{bytes.fill(0)}
+ })
+}
 export async function openPersonal(name){
  const create=!name;
  name=name||'local-'+crypto.randomUUID();
@@ -481,7 +506,7 @@ export async function connectBook({name,password,url,verification,create,merge,c
  return serial(async()=>{
   const source=session;if(!source||source!==original||locking)throw Error('برنامه قفل است');
   const existing=await localVault(name);
-  if(existing&&(existing.url!==url||create))throw Error('این نام در دستگاه وجود دارد. نام دیگری انتخاب کنید یا از تغییر دفتر استفاده کنید.');
+  if(existing&&(existing.url!==url||create))throw Error('این نام در دستگاه وجود دارد. نام دیگری انتخاب کنید یا حساب را از «حساب‌های من» باز کنید.');
   const target=await resolveLogin(name,password,url,create?'register':'login');
   target.url=url;
   let book=emptyBook();

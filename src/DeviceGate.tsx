@@ -42,7 +42,7 @@ export function DevicePassword({
     try {
       if (!off && !code) {
         validateNewPassword(next);
-        if (next !== again) throw Error('تکرار رمز یکسان نیست.');
+        if (next !== again) throw Error('رمز عبور و تکرار آن یکسان نیستند.');
         C(recoveryCode());
         return;
       }
@@ -71,10 +71,10 @@ export function DevicePassword({
           : off
             ? 'خاموش کردن قفل'
             : start
-              ? 'تعیین رمز برنامه'
+              ? 'رمز عبور برنامه'
               : recover
-                ? 'بازیابی رمز برنامه'
-                : 'تغییر رمز برنامه'
+                ? 'بازیابی رمز عبور برنامه'
+                : 'تغییر رمز عبور برنامه'
       }
       close={close}
       busy={busy}
@@ -89,7 +89,7 @@ export function DevicePassword({
         {code ? (
           <>
             <p>
-              این کد را برای بازیابی رمز برنامه در جای امن نگه دارید.
+              این کد را برای بازیابی رمز عبور برنامه در جای امن نگه دارید.
               {!start && ' کد قبلی پس از ذخیره غیرفعال می‌شود.'}
             </p>
             <div className="recovery-code" dir="ltr">
@@ -116,10 +116,10 @@ export function DevicePassword({
           </>
         ) : (
           <>
-            {off && <p>برای باز کردن برنامه روی این دستگاه دیگر رمز برنامه لازم نیست.</p>}
+            {off && <p>برای باز کردن برنامه روی این دستگاه دیگر رمز عبور برنامه لازم نیست.</p>}
             {(!start || credential) && (
               <label>
-                {recover ? 'کد بازیابی برنامه' : start ? credential : 'رمز فعلی برنامه'}
+                {recover ? 'کد بازیابی برنامه' : start ? credential : 'رمز عبور فعلی'}
                 <input
                   dir="ltr"
                   type={recover ? 'text' : 'password'}
@@ -133,7 +133,7 @@ export function DevicePassword({
             {!off && (
               <>
                 <label>
-                  {start ? 'رمز برنامه' : 'رمز جدید برنامه'}
+                  {start ? 'رمز عبور' : 'رمز عبور جدید'}
                   <input
                     dir="ltr"
                     type="password"
@@ -144,7 +144,7 @@ export function DevicePassword({
                   />
                 </label>
                 <label>
-                  تکرار رمز برنامه
+                  تکرار رمز عبور
                   <input
                     dir="ltr"
                     type="password"
@@ -177,7 +177,7 @@ export function DevicePassword({
                 ? 'دریافت کد بازیابی'
                 : start
                   ? 'فعال‌سازی و قفل برنامه'
-                  : 'ذخیره رمز جدید'}
+                  : 'ذخیره رمز عبور جدید'}
         </button>
       </form>
     </AccessDialog>
@@ -209,7 +209,7 @@ function Locked({ enter }: { enter: () => void }) {
       }
       enter();
     } catch {
-      E(useBio ? 'تأیید انجام نشد. با رمز برنامه وارد شوید.' : 'رمز برنامه درست نیست.');
+      E(useBio ? 'تأیید انجام نشد. با رمز عبور برنامه وارد شوید.' : 'رمز عبور برنامه درست نیست.');
     } finally {
       B(false);
     }
@@ -233,10 +233,10 @@ function Locked({ enter }: { enter: () => void }) {
               برنامه قفل است
             </div>
             <label className="signin-field">
-              رمز برنامه
+              رمز عبور برنامه
               <div className="signin-input">
                 <input
-                  aria-label="رمز برنامه"
+                  aria-label="رمز عبور برنامه"
                   type={show ? 'text' : 'password'}
                   dir="ltr"
                   value={pass}
@@ -246,6 +246,7 @@ function Locked({ enter }: { enter: () => void }) {
                 />
                 <button
                   type="button"
+                  className="signin-reveal"
                   aria-label={show ? 'پنهان کردن رمز' : 'نمایش رمز'}
                   onClick={() => S(!show)}
                 >
@@ -267,7 +268,7 @@ function Locked({ enter }: { enter: () => void }) {
               </button>
             )}
             <button type="button" disabled={busy} className="signin-mode" onClick={() => R(true)}>
-              رمز برنامه را فراموش کرده‌ام
+              رمز عبور برنامه را فراموش کرده‌ام
             </button>
           </form>
         </section>

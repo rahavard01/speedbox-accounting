@@ -1,3 +1,4 @@
+import { displayName } from './DeviceHome';
 import React, { useEffect, useState } from 'react';
 import { Fingerprint, RefreshCw } from 'lucide-react';
 import {
@@ -62,7 +63,7 @@ export function BiometricControl({ name }: { name: string }) {
       {editing && (
         <>
           <label>
-            رمز فعلی
+            رمز عبور فعلی
             <input
               type="password"
               autoComplete="current-password"
@@ -91,9 +92,9 @@ export function CloudPanel({
   onSwitch,
   beforeSwitch,
   onConnected,
-  pick,
+
   onLock,
-}: CloudProps & { pick: () => void; onLock: () => void }) {
+}: CloudProps & { onLock: () => void }) {
   const info = connection(),
     active = info.cloud;
   const [mode, M] = useState(''),
@@ -147,7 +148,7 @@ export function CloudPanel({
   };
   const link = () =>
     act(async () => {
-      if (!name.trim() || pass.length < 4) throw Error('نام کاربری و رمز حساب را وارد کنید.');
+      if (!name.trim() || pass.length < 4) throw Error('نام کاربری و رمز عبور را وارد کنید.');
       if (create && pass !== repeat) throw Error('تکرار رمز یکسان نیست.');
       const target = await connectBook({
         name,
@@ -181,7 +182,7 @@ export function CloudPanel({
     pause: 'توقف همگام‌سازی',
     resume: 'ادامهٔ همگام‌سازی',
     delete: 'حذف حساب ابری',
-    change: 'تغییر رمز حساب ابری',
+    change: 'تغییر رمز عبور حساب ابری',
     replace: 'کد بازیابی حساب ابری',
   };
   const close = () => {
@@ -191,12 +192,15 @@ export function CloudPanel({
   return (
     <section className="mb-box mb-sync">
       {!active && !info.paused ? (
-        <div className="mb-access-actions">
-          <button className="primary" onClick={() => choose('login')}>
-            {titles.login}
-          </button>
-          <button onClick={() => choose('create')}>{titles.create}</button>
-        </div>
+        <>
+          <p className="subtle">برای همگام‌سازی، در همهٔ دستگاه‌ها با یک حساب ابری وارد شوید.</p>
+          <div className="mb-access-actions">
+            <button className="primary" onClick={() => choose('login')}>
+              {titles.login}
+            </button>
+            <button onClick={() => choose('create')}>{titles.create}</button>
+          </div>
+        </>
       ) : (
         <>
           <div className="mb-row">
@@ -215,15 +219,19 @@ export function CloudPanel({
           {active ? (
             <>
               <p className="subtle" role="status">
-                {status.status === 'error'
-                  ? status.detail
-                  : status.status === 'pending'
-                    ? 'در انتظار همگام‌سازی'
-                    : status.status === 'syncing'
-                      ? 'در حال همگام‌سازی…'
-                      : status.lastSuccess
-                        ? 'آخرین همگام‌سازی ' + localTimestampText(status.lastSuccess)
-                        : 'در انتظار اتصال به اینترنت'}
+                {status.status === 'error' ? (
+                  status.detail
+                ) : status.status === 'pending' ? (
+                  'در انتظار همگام‌سازی'
+                ) : status.status === 'syncing' ? (
+                  'در حال همگام‌سازی…'
+                ) : status.lastSuccess ? (
+                  <>
+                    آخرین همگام‌سازی <bdi dir="ltr">{localTimestampText(status.lastSuccess)}</bdi>
+                  </>
+                ) : (
+                  'در انتظار اتصال به اینترنت'
+                )}
               </p>
               <div className="mb-access-actions">
                 <button
@@ -237,9 +245,7 @@ export function CloudPanel({
                 <button onClick={() => choose('manage')}>مدیریت حساب</button>
               </div>
             </>
-          ) : (
-            <p className="subtle">همگام‌سازی روی این دستگاه متوقف است.</p>
-          )}
+          ) : null}
         </>
       )}
       {mode && (
@@ -263,7 +269,7 @@ export function CloudPanel({
                 />
               </label>
               <label>
-                رمز حساب
+                رمز عبور
                 <input
                   type="password"
                   dir="ltr"
@@ -276,7 +282,7 @@ export function CloudPanel({
               {create && (
                 <>
                   <label>
-                    تکرار رمز حساب
+                    تکرار رمز عبور
                     <input
                       dir="ltr"
                       type="password"
@@ -287,7 +293,7 @@ export function CloudPanel({
                     />
                   </label>
                   <RegistrationCheck key={retry} url={url} onToken={V} />
-                  <p className="subtle">اطلاعات فعلی این دستگاه در حساب جدید هم ذخیره می‌شود.</p>
+                  <p className="subtle">اطلاعات حساب فعلی به حساب ابری جدید کپی می‌شود.</p>
                 </>
               )}
               <button className="primary" disabled={busy || (create && !verification)}>
@@ -295,15 +301,19 @@ export function CloudPanel({
               </button>
               {!create && (
                 <button type="button" className="text-action" disabled={busy} onClick={() => onSwitch()}>
-                  بازیابی رمز یا ورود به حساب دیگر
+                  بازیابی رمز عبور یا ورود به حساب دیگر
                 </button>
               )}
             </form>
           )}
           {mode === 'merge' && (
             <>
-              <p>اطلاعات فعلی این دستگاه با اطلاعات حساب ابری ادغام شود؟</p>
-              <p className="subtle">اگر بدون ادغام وارد شوید، اطلاعات قبلی در حساب محلی می‌ماند.</p>
+              <p>
+                اطلاعات حساب «{displayName(info.name)}» را با حساب ابری «<bdi>{name}</bdi>» ادغام می‌کنید؟
+              </p>
+              <p className="subtle">
+                بدون ادغام، فقط اطلاعات حساب ابری باز می‌شود. حساب قبلی در «حساب‌های من» باقی می‌ماند.
+              </p>
               {answer.current ? (
                 <div className="mb-access-actions">
                   <button className="primary" disabled={busy} onClick={() => resolve(true)}>
@@ -324,14 +334,6 @@ export function CloudPanel({
             <>
               <button onClick={() => choose('change')}>{titles.change}</button>
               <button onClick={() => choose('replace')}>{titles.replace}</button>
-              <button
-                onClick={() => {
-                  close();
-                  pick();
-                }}
-              >
-                تغییر حساب
-              </button>
               <button data-tone="danger" onClick={() => choose('delete')}>
                 {titles.delete}
               </button>
@@ -348,15 +350,11 @@ export function CloudPanel({
           )}
           {(mode === 'pause' || mode === 'resume') && (
             <>
-              <p>
-                {active
-                  ? 'همگام‌سازی روی این دستگاه متوقف شود؟'
-                  : 'همگام‌سازی روی این دستگاه ادامه پیدا کند؟'}
-              </p>
+              <p>{active ? 'همگام‌سازی فقط روی این دستگاه متوقف شود؟' : 'همگام‌سازی دوباره فعال شود؟'}</p>
               <p className="subtle">
                 {active
                   ? 'اطلاعات دستگاه و حساب ابری حفظ می‌شوند.'
-                  : 'تغییرات این دستگاه با حساب ابری ادغام می‌شوند. در صورت نیاز، اعلانات را دوباره روشن کنید.'}
+                  : 'تغییرات این دستگاه با حساب ابری ادغام می‌شوند.'}
               </p>
               <div className="mb-access-actions">
                 <button
@@ -386,7 +384,7 @@ export function CloudPanel({
                 می‌ماند.
               </p>
               <label>
-                رمز حساب ابری
+                رمز عبور حساب ابری
                 <input
                   type="password"
                   value={pass}
@@ -410,7 +408,7 @@ export function CloudPanel({
                     })
                   }
                 >
-                  حذف قطعی
+                  حذف
                 </button>
                 <button disabled={busy} onClick={close}>
                   انصراف

@@ -27,7 +27,7 @@ test('local vault, postings, invoice and password rejection',async({page})=>{
  await page.getByRole('button',{name:'ثبت فاکتور',exact:true}).click();
  await expect(page.getByRole('cell',{name:'INV-1',exact:true})).toBeVisible({timeout:20000});
  await test.step('lock and reopen vault',async()=>{await page.getByRole('button',{name:'تنظیمات',exact:true}).click({timeout:20000});
- await page.getByRole('button',{name:'قفل برنامه',exact:true}).click();await page.getByRole('button',{name:'قفل کردن برنامه'}).click({timeout:20000});
+ await page.getByRole('button',{name:'قفل کردن برنامه'}).click({timeout:20000});
  await expect(page.getByRole('button',{name:'ورود',exact:true})).toBeVisible();
  await page.getByLabel('رمز عبور',{exact:true}).fill('wrong test password 1234');
  await page.getByRole('button',{name:'ورود',exact:true}).click();

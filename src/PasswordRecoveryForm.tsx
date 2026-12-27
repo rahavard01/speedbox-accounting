@@ -10,8 +10,8 @@ export function PasswordRecoveryForm({mode,name,url='',restoreFile,onDone,onCanc
  return <div className="password-recovery-form">
  <b>{mode==='recover'?'تعیین رمز جدید با کد بازیابی':mode==='replace'?'ایجاد یا جایگزینی کد بازیابی':'تغییر رمز عبور'}</b>
  {!code?<><label>{mode==='recover'?'کد بازیابی فعلی':'رمز عبور فعلی'}<input type={mode==='recover'?'text':'password'} dir="ltr" autoComplete={mode==='recover'?'off':'current-password'} autoCapitalize="none" spellCheck={false} aria-label={mode==='recover'?'کد بازیابی فعلی':'رمز عبور فعلی'} value={old} disabled={busy} onChange={e=>setOld(e.target.value)}/></label>
- {mode!=='replace'&&<><label>رمز عبور جدید<input type="password" dir="ltr" autoComplete="new-password" aria-label="رمز عبور جدید" value={next} disabled={busy} onChange={e=>setNext(e.target.value)}/></label><label>تکرار رمز جدید<input type="password" dir="ltr" autoComplete="new-password" aria-label="تکرار رمز جدید" value={confirm} disabled={busy} onChange={e=>setConfirm(e.target.value)}/></label></>}
- {mode!=='replace'&&<p className="subtle">رمز جدید باید حداقل ۴ کاراکتر باشد.</p>}
+ {mode!=='replace'&&<><label>رمز عبور جدید<input type="password" dir="ltr" autoComplete="new-password" aria-label="رمز عبور جدید" value={next} disabled={busy} onChange={e=>setNext(e.target.value)}/></label><label>تکرار رمز عبور جدید<input type="password" dir="ltr" autoComplete="new-password" aria-label="تکرار رمز عبور جدید" value={confirm} disabled={busy} onChange={e=>setConfirm(e.target.value)}/></label></>}
+ {mode!=='replace'&&<p className="subtle">رمز عبور جدید باید حداقل ۴ کاراکتر باشد.</p>}
  <button type="button" className="primary" disabled={busy} onClick={prepare}>{busy?'در حال بررسی…':mode==='replace'?'ایجاد کد بازیابی جدید':'ادامه'}</button></>:<>
  <p>کد جدید را در جای امن ذخیره کنید. پس از ثبت، کد قبلی نامعتبر می‌شود. اگر رمز و کد را گم کنید، بازیابی ممکن نیست.</p>
  <div className="recovery-code" dir="ltr" data-testid="new-recovery-code">{code}</div>

@@ -26,12 +26,12 @@ test('two devices synchronize encrypted independent transactions',async({browser
  const row=db.prepare('SELECT revision,payload FROM vaults WHERE length(id)=64').get() as any;expect(row.revision).toBeGreaterThan(1);expect(row.payload).not.toContain('device A income');expect(row.payload).not.toContain('device B offline income');
  // This device can use its own unlock password without changing the other device.
  const press = (title:string)=>a.getByRole('button',{name:title,exact:true}).first().click();
- await press('تنظیمات');await press('قفل برنامه');await a.getByRole('switch',{name:'قفل برنامه'}).click();
+ await press('تنظیمات');await a.getByRole('switch',{name:'قفل برنامه'}).click();
  const fields=a.locator('#lock-area .mb-form input[type=password]');
  await fields.nth(0).fill('strong sync test passphrase');
  await fields.nth(1).fill('only-on-device-a');await fields.nth(2).fill('only-on-device-a');
  await press('دریافت کد بازیابی');await a.locator('dialog .mb-check input').check();await press('فعال‌سازی و قفل برنامه');
- await expect(a.locator('.signin-returning')).toBeVisible();await expect(a.getByRole('button',{name:'ورود با رمز حساب'})).toHaveCount(0);
+ await expect(a.locator('.signin-returning')).toBeVisible();await expect(a.getByRole('button',{name:'ورود با رمز عبور حساب'})).toHaveCount(0);
  await a.locator('.signin-input input').fill('wrong-password');await press('ورود');
  await expect(a.locator('.signin-error')).toBeVisible();
  await a.locator('.signin-input input').fill('only-on-device-a');await press('ورود');

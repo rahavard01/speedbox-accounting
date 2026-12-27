@@ -2,6 +2,7 @@ import { AccessDialog } from './AccessDialog';
 import React, { useEffect, useState } from 'react';
 import { Share, SquarePlus, Check, Download, ArchiveRestore } from 'lucide-react';
 import {
+  profileTitle,
   exportProfiles,
   openForExport,
   lock,
@@ -26,11 +27,12 @@ export const appleMobile = () =>
   (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const installOnly = () => webApp() && appleMobile() && !standalone();
 export const displayName = (id: string) =>
-  /^local-[0-9a-f-]{36}$/.test(id)
+  profileTitle(id) ||
+  (/^local-[0-9a-f-]{36}$/.test(id)
     ? 'اطلاعات من'
     : /^backup-[0-9a-f-]{36}$/.test(id)
       ? 'اطلاعات بازیابی‌شده'
-      : id;
+      : id);
 export function requestDurability() {
   if (!webApp() || !navigator.storage?.persist) return;
   return navigator.storage.persist().catch(() => false);
@@ -163,13 +165,13 @@ export function FileExport({
           <p className="subtle">
             {appleMobile()
               ? 'فایل را در Files یا iCloud Drive ذخیره کنید.'
-              : 'فایل را در جای امن ذخیره کنید.'}{' '}
+              : 'فایل را در یک پوشهٔ امن یا روی حافظهٔ جانبی ذخیره کنید.'}{' '}
             برای بازیابی، رمز فایل لازم است.
           </p>
           {!connection().automatic && (
             <label className="mb-check">
               <input type="checkbox" checked={reuse} onChange={(e) => U(e.target.checked)} />
-              استفاده از رمز حساب
+              استفاده از رمز عبور حساب
             </label>
           )}
           {!reuse && (
@@ -314,7 +316,7 @@ export function FileImport({
             <b>{separate ? 'بازیابی در حساب جدید' : 'بازیابی در حساب فعلی'}</b>
             <p className="subtle">
               {separate
-                ? 'اطلاعات در یک حساب محلی جدا باز می‌شود.'
+                ? 'حساب فعلی تغییر نمی‌کند. حساب جدید را در «حساب‌های من» می‌بینید.'
                 : 'پس از پشتیبان‌گیری، اطلاعات فایل با این حساب ادغام می‌شود.' +
                   (connection().cloud ? ' تغییرات با حساب ابری همگام می‌شوند.' : '')}
             </p>
@@ -344,11 +346,11 @@ export function FileImport({
             {code && separate && (
               <>
                 <label>
-                  رمز حساب جدید
+                  رمز عبور جدید
                   <input type="password" value={next} onChange={(e) => N(e.target.value)} />
                 </label>
                 <label>
-                  تکرار رمز
+                  تکرار رمز عبور
                   <input type="password" value={again} onChange={(e) => A(e.target.value)} />
                 </label>
               </>

@@ -42,9 +42,10 @@ export function SecurityPanel({
     }
   };
   return (
-    <section className="security-panel mb-box">
-      <div className="mb-row">
-        <b>قفل همهٔ حساب‌ها روی این دستگاه</b>
+    <section className="security-panel">
+      <div className="access-link">
+        <LockKeyhole size={19} />
+        <b>قفل برنامه</b>
         <button
           type="button"
           className="dashboard-section-switch"
@@ -58,7 +59,7 @@ export function SecurityPanel({
         </button>
       </div>
       {(enabled || legacy) && (
-        <>
+        <div className="access-body lock-tools">
           <div className="security-setting">
             <b>{enabled ? 'قفل خودکار' : 'قفل خودکار حساب'}</b>
             <AnchoredSelect
@@ -75,36 +76,34 @@ export function SecurityPanel({
             </AnchoredSelect>
           </div>
           <BiometricControl name={key} />
-        </>
-      )}
 
-      {!info.automatic && !info.cloud && !info.paused && (
-        <details className="access-options">
-          <summary>رمز حساب و بازیابی</summary>
-          <div className="security-setting">
-            <b>رمز حساب</b>
-            <button onClick={() => M('account')}>تغییر</button>
-          </div>
-          <button onClick={() => M('replace')}>کد بازیابی اضطراری</button>
-        </details>
-      )}
-      {(enabled || legacy) && (
-        <div className="lock-now">
-          {enabled && (
-            <button className="ghost" onClick={() => M('change')}>
-              <KeyRound size={16} />
-              تغییر رمز برنامه
-            </button>
+          {!info.automatic && !info.cloud && !info.paused && (
+            <details className="access-options">
+              <summary>رمز عبور حساب و بازیابی</summary>
+              <div className="security-setting">
+                <b>رمز عبور حساب</b>
+                <button onClick={() => M('account')}>تغییر</button>
+              </div>
+              <button onClick={() => M('replace')}>کد بازیابی اضطراری</button>
+            </details>
           )}
-          <button type="button" className="ghost" onClick={onLock}>
-            <LockKeyhole size={17} />
-            قفل کردن برنامه
-          </button>
+          <div className="lock-now">
+            {enabled && (
+              <button className="ghost" onClick={() => M('change')}>
+                <KeyRound size={16} />
+                تغییر رمز عبور برنامه
+              </button>
+            )}
+            <button type="button" className="ghost" onClick={onLock}>
+              <LockKeyhole size={17} />
+              قفل کردن برنامه
+            </button>
+          </div>
         </div>
       )}
       {mode &&
         (['account', 'replace'].includes(mode) ? (
-          <AccessDialog title="رمز حساب" close={() => M('')}>
+          <AccessDialog title="رمز عبور حساب" close={() => M('')}>
             <PasswordRecoveryForm
               mode={mode === 'account' ? 'change' : 'replace'}
               name={name}
@@ -116,7 +115,7 @@ export function SecurityPanel({
           <DevicePassword
             mode={mode}
             close={() => M('')}
-            credential={legacy ? (access === 'app' ? 'رمز قبلی این دستگاه' : 'رمز فعلی حساب') : ''}
+            credential={legacy ? (access === 'app' ? 'رمز قبلی این دستگاه' : 'رمز عبور فعلی حساب') : ''}
             done={() => {
               M('');
               if (mode === 'off') location.reload();
