@@ -28,7 +28,7 @@ test('Safari only shows installation, installed mode reopens the same vault offl
   await page.close();
   const safari=await context.newPage();
   await safari.goto('/');
-  await safari.getByRole('button',{name:'انتقال دفتر قبلی'}).click();
+  await safari.getByRole('button',{name:'انتقال اطلاعات قبلی'}).click();
   await safari.getByRole('button',{name:'آماده‌سازی فایل پشتیبان'}).click();
   await expect(safari.getByRole('button',{name:'ذخیره فایل'})).toBeVisible();
   await expect(safari.locator('.app')).toHaveCount(0);
@@ -40,7 +40,7 @@ test('optional personal lock protects restarts and requires password to disable'
   await page.goto('/');
   const button=(name:string)=>page.getByRole('button',{name,exact:true}).first();
   const toggle=page.getByRole('switch',{name:'قفل برنامه',exact:true});
-  await button('تنظیمات').click();
+  await button('تنظیمات').click();await page.getByRole('button',{name:'قفل برنامه',exact:true}).click();
   await toggle.click();
   const fields=page.locator('.mb-form input[type=password]');
   await fields.first().fill('Test-only-pass');await fields.last().fill('Test-only-pass');
@@ -52,7 +52,7 @@ test('optional personal lock protects restarts and requires password to disable'
   await page.reload();
   await page.locator('.signin-input input').fill('Test-only-pass');
   await button('ورود').click();
-  await button('تنظیمات').click();
+  await button('تنظیمات').click();await page.getByRole('button',{name:'قفل برنامه',exact:true}).click();
   await toggle.click();
   await fields.first().fill('wrong-password');
   await button('غیرفعال کردن قفل').click();

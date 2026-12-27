@@ -7,7 +7,8 @@
   min-height: 100dvh;
   padding: 32px 22px;
   background:
-    radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--accent) 8%, transparent), transparent 54%), var(--bg);
+    radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--accent) 8%, transparent), transparent 54%),
+    var(--bg);
   color: var(--text);
 }
 .mb-guide {
@@ -320,7 +321,7 @@
 .mb-access-actions > button {
   white-space: normal;
 }
-@media(min-width: 721px) {
+@media (min-width: 721px) {
   .mb-form > .mb-access-actions {
     justify-self: end;
     width: min(100%, 450px);
@@ -328,4 +329,177 @@
   .mb-access-actions > button {
     white-space: nowrap;
   }
+}
+.app .access-settings {
+  padding-block: 2px;
+}
+.app .access-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-start;
+  padding: 13px 0;
+  min-height: 58px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font-size: 14px;
+  color: var(--text);
+  text-align: start;
+  border-radius: 0;
+}
+.app .access-link > svg:first-child {
+  color: var(--accent);
+  flex: none;
+}
+.access-link > span {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.access-link > span.mb-ok {
+  color: var(--positive);
+}
+.access-link svg:last-child {
+  color: var(--muted);
+  flex: none;
+}
+.access-link[aria-expanded='true'] svg:last-child {
+  transform: rotate(-90deg);
+}
+.access-section + .access-section,
+.app .access-section + .access-link {
+  border-top: 1px solid var(--line);
+}
+.access-body {
+  padding: 0 0 16px;
+  font-size: 14px;
+}
+.access-body .mb-box > .mb-form:first-child {
+  border: 0;
+  margin: 0;
+  padding: 4px 0;
+}
+.access-body .security-panel,
+.access-body .mb-sync {
+  min-width: 0;
+}
+.access-body .security-setting {
+  min-height: 48px;
+}
+.access-body .security-setting b {
+  font-size: 13px;
+}
+.access-body .access-options {
+  border-top: 1px solid var(--line);
+  margin: 8px 0;
+}
+.access-options > summary {
+  cursor: pointer;
+  padding: 13px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.access-options[open] > summary {
+  color: var(--text);
+}
+.access-body .mb-row {
+  min-height: 46px;
+}
+.access-body .mb-form .mb-check {
+  margin: 0;
+}
+.access-body .security-panel > button {
+  margin-block: 6px;
+}
+.access-body .mb-sync > .mb-form .mb-fields {
+  gap: 10px;
+}
+.access-body .auto-backup-panel > .actions {
+  display: flex;
+  gap: 9px;
+}
+.access-body .auto-backup-panel > .actions button {
+  min-height: 44px;
+  flex: 1;
+  white-space: normal;
+  padding: 6px;
+  font-size: 13px;
+}
+.access-body .auto-backup-panel > .subtle {
+  font-size: 12px;
+}
+.access-body .backup-list {
+  display: grid;
+  gap: 10px;
+}
+.mb-guide li {
+  align-items: center;
+}
+.mb-guide li b {
+  font-size: 14px;
+}
+.mb-guide select[hidden] {
+  display: none;
+}
+.mb-guide .mb-form {
+  border-top: 0;
+  padding: 0;
+}
+.mb-guide .mb-form > button {
+  width: 100%;
+}
+.mb-guide .mb-brand {
+  color: var(--accent);
+}
+.mb-guide .mb-brand img {
+  width: 50px;
+  height: 50px;
+}
+@media (min-width: 721px) {
+  .access-body {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+  .access-body .auto-backup-panel > .actions {
+    max-width: 450px;
+    margin-inline-start: auto;
+  }
+}
+@media (max-width: 460px) {
+  .app .access-link {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .access-link > span {
+    font-size: 12px;
+  }
+  .mb-guide ol {
+    padding-inline: 14px;
+  }
+  .mb-guide li {
+    gap: 10px;
+  }
+  .mb-guide li b {
+    font-size: 13px;
+  }
+  .access-body .auto-backup-panel > .actions button {
+    font-size: 12px;
+  }
+}
+.access-body .backup-list > b {
+  font-size: 13px;
+  margin-top: 6px;
+}
+.app .access-body .auto-backup-panel > .actions {
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+}
+.app .access-body .auto-backup-panel > .actions button {
+  width: auto;
+  min-width: 0;
+  max-width: none;
 }

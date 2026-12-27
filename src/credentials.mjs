@@ -44,3 +44,10 @@ export async function remoteCredentialMaterial(name,url,descriptor,kind,secret){
  return {record,material:await openCredentials(name,record,kind,secret,keys)}
 }
 export async function credentialSession(name,material,record){const v=await sessionFromMaterial(name,material);v.credentials=record;return v}
+
+// An app password on this device does not replace the account recovery code.
+export async function makeAppCredentials(name,password,material){
+ validateNewPassword(password);
+ const generation=crypto.randomUUID();
+ return {v:1,generation,password:await wrap(name,generation,'password',password,material)};
+}

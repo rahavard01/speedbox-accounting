@@ -7,7 +7,7 @@ import {syncErrorText} from './sync-errors.mjs';
 import {makeAttachment,sealAttachment,unsealAttachment,attachmentRefs,attachmentRequest,MAX_BACKUP} from './attachments.mjs';
 import {emptyBook,validateBook} from './core.mjs';
 import {sessionFromMaterial,derive,deriveMaterial,canonicalName,seal,unseal,mergeBooks,equalBooks,synchronize,request,endpoint} from './vault.mjs';
-import {makeCredentials,openCredentials,rotateMaterial,credentialRequest,remoteCredentialMaterial,credentialSession,validateNewPassword} from './credentials.mjs';
+import {makeAppCredentials,makeCredentials,openCredentials,rotateMaterial,credentialRequest,remoteCredentialMaterial,credentialSession,validateNewPassword} from './credentials.mjs';
 let locking=false,opening=false,backupTimer,backupRunning=false,backupAttempt=0,backupFailure='';
 let dbPromise,session,current,tail=Promise.resolve(),timer,flushTimer,releaseLock,lastStatus={status:'local',detail:''};
 function db(){return dbPromise??=new Promise((resolve,reject)=>{const r=indexedDB.open('speedbox-accounting',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -27,6 +27,11 @@ async function hold(){if(!navigator.locks)throw Error('این مرورگر از 
 async function cleanDrafts(v,book){const prefix='attachment:'+v.name+':',keep=new Set(attachmentRefs(book).map(a=>prefix+a.id)),d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state'),r=store.openCursor(IDBKeyRange.bound(prefix,prefix+'~'));r.onsuccess=()=>{const c=r.result;if(!c)return;if(!keep.has(c.key)&&!c.value.uploaded)c.delete();c.continue()};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
 async function persist(book){const payload=await seal(session,book);await write({name:session.name,url:session.url,payload,...(session.device?{device:session.device}:{}),...(session.pausedUrl?{pausedUrl:session.pausedUrl}:{}),...(session.credentials?{credentials:session.credentials}:{})});current=book}
 async function openVault(getSession,url,verification,mode='login'){if(session||opening||locking)throw Error('دفتر در حال باز یا بسته شدن است');opening=true;let held=false;try{await hold();held=true;const v=await getSession();const old=await read('vault');const local=(await read('vault:'+v.name))||(old?.name===v.name?old:null);v.url=endpoint(url);
+ if(local?.url||local?.pausedUrl){
+  const policy=await read(accessKey(v.name));
+  if(matchesAccount(policy,local)&&policy.generation===(v.credentials?.generation||null))v.noAppLock=!!policy.device;
+  else if(policy){await deleteFile(accessKey(v.name));await deleteFile('biometry:'+v.name)}
+ }
  if(local?.pausedUrl){if(v.url)throw Error('همگام‌سازی این دفتر متوقف است');v.pausedUrl=local.pausedUrl}
  if(local?.device&&!v.device)throw Error('از گزینه باز کردن دفتر محلی استفاده کنید');
  if(mode==='register'&&local)throw Error('این نام کاربری روی دستگاه وجود دارد؛ از بخش ورود استفاده کنید');if(mode==='login'&&!local&&!v.url)throw Error('حساب محلی پیدا نشد؛ برای ساخت حساب جدید اقدام کنید');if(local&&(local.name!==v.name||(local.url&&local.url!==v.url)))throw Error('نام دفتر و آدرس ابری باید با تنظیم اولیه یکسان باشند');let book=local?await unseal(v,local.payload):null;if(!book){const legacy=await read('book');if(legacy&&!(await read('directory'))?.length&&!old)book=validateBook(legacy);else book=emptyBook();}if(v.url&&(!local||!local.url)){try{const r=await request(v,'GET');if(mode==='register')throw Error('این حساب از قبل وجود دارد؛ وارد شوید');book=mergeBooks(book,await unseal(v,r.payload))}catch(e){if(e.status!==404||!verification||mode!=='register')throw e;await request(v,'POST',{payload:await seal(v,book)},verification)}}book=validateBook(seedDefaultAccounts(book));session=v;lastAttempt=0;lastSuccess=0;pendingSince=0;await persist(book);await cleanDrafts(v,book);backupAttempt=0;backupFailure='';backupTimer=setInterval(()=>void autoBackup(),60000);document.addEventListener('visibilitychange',backupVisible);void autoBackup();emit(v.url?'pending':'local');if(v.url){timer=setInterval(()=>autoSync(),300000);window.addEventListener('online',online);document.addEventListener('visibilitychange',visible);void sync()}return current}catch(e){session=undefined;current=undefined;if(held){releaseLock?.();releaseLock=undefined}throw e}finally{opening=false}}
@@ -46,7 +51,7 @@ const tokenAad=(name,id,url,generation)=>new TextEncoder().encode(JSON.stringify
 async function revokeDeviceSession(name){if(!name)return;clearDeviceActivity(name);await deleteFile(resumeKey(name))}
 export async function refreshDeviceSession(){return serial(async()=>{
  const v=session;if(!v||locking)throw Error('دفتر قفل است');
- if(v.device)return;
+ if(v.device||v.noAppLock)return;
  clearDeviceActivity(v.name);
  if(securityPreferences(v.name).delay===0){await deleteFile(resumeKey(v.name));return}
  try{const deviceKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),iv=crypto.getRandomValues(new Uint8Array(12)),generation=v.credentials?.generation||null;
@@ -75,6 +80,7 @@ async function commitCredentialRotation(v,local,oldMaterial,newPassword,newCode)
  if(local.pausedUrl)throw Error('ابتدا همگام‌سازی را ادامه دهید');
  validateNewPassword(newPassword);await revokeDeviceSession(v.name);
  await deleteFile('biometry:'+v.name);
+ if(v.url)await deleteFile(accessKey(v.name));
  const material=rotateMaterial(oldMaterial);let next;
  try{
   const record=await makeCredentials(v.name,newPassword,newCode,material);next=await credentialSession(v.name,material,record);next.url=v.url;
@@ -145,7 +151,11 @@ export async function restoreLocalBackupFile({file,password,code,newPassword,new
  await write({name,url:'',payload,...(record?{credentials:record}:{})},files);return name
  }finally{material?.fill(0);nextMaterial?.fill(0);if(held){releaseLock?.();releaseLock=undefined}opening=false}
 }
-export async function signOut(){await lock()}
+export async function signOut(){
+ const v=session;
+ await lock();
+ if(v?.noAppLock)await deleteFile(accessKey(v.name))
+}
 function autoSync(){if(!session?.url||navigator.onLine===false)return;if(pendingSince&&Date.now()-pendingSince>=60000||Date.now()-lastAttempt>=300000)void sync()}
 function visible(){if(document.visibilityState==='visible')autoSync()}
 function online(){if(pendingSince||Date.now()-lastAttempt>=300000||lastStatus.status==='error')void sync()}
@@ -304,7 +314,7 @@ async function wrapDeviceMaterial(name,material){
  return {key,iv,cipher:await crypto.subtle.encrypt(deviceParams(name,iv),key,material)}
 }
 const deviceMaterial=async(name,d)=>new Uint8Array(await crypto.subtle.decrypt(deviceParams(name,d.iv),d.key,d.cipher));
-export const isAutomatic=()=>!!session?.device;
+export const isAutomatic=()=>!!(session?.device||session?.noAppLock);
 const unencryptedLegacyId=':legacy-book:';
 export async function exportProfiles(){
  const p=await profile();
@@ -552,6 +562,78 @@ export async function deleteCloud(password){
   session={...v,url:'',pausedUrl:v.url};current=book;emit('local');changed();
   try{await remoteStorage(v,'erase','POST',remote.revision)}
   catch(e){throw Error('حذف سرور تأیید نشد. دفتر محلی حفظ و همگام‌سازی متوقف شد.')}
-  await write(local);delete session.pausedUrl
+  await deleteFile(accessKey(v.name));await deleteFile("biometry:"+v.name);await write(local);delete session.pausedUrl;delete session.noAppLock
  })
+}
+
+// Device-only access policy for a synced account. Never included in backups or sync.
+const accessKey = name => 'app-access-v1:'+name;
+function matchesAccount(policy, local) {
+ return !!policy && !!local && policy.url === (local.url || local.pausedUrl) &&
+   policy.generation === (local.credentials?.generation || null);
+}
+export async function appAccess(name) {
+ const local=await localVault(name);
+ if(!local?.url&&!local?.pausedUrl)return local?.device?'auto':'local';
+ const policy=await read(accessKey(name));
+ return !matchesAccount(policy,local)?'account':policy.device?'auto':'app';
+}
+async function accessMaterial(local,secret,automatic=false) {
+ const policy=await read(accessKey(local.name));
+ if(matchesAccount(policy,local)){
+   if(policy.device && automatic)return deviceMaterial(local.name,policy.device);
+   if(policy.record)return openCredentials(local.name,policy.record,'password',secret);
+ }
+ if(automatic)throw Error('با رمز حساب وارد شوید.');
+ return local.credentials?openCredentials(local.name,local.credentials,'password',secret):deriveMaterial(local.name,secret);
+}
+export async function verifyAppSecret(name,secret){
+ return serial(async()=>{
+  const v=session;
+  if(locking||v?.name!==name)throw Error('برنامه قفل است');
+  const local=await localVault(name);
+  const bytes=await accessMaterial(local,secret);
+  try{
+   const check=await credentialSession(name,bytes,local.credentials);
+   if(check.token!==v.token)throw Error('رمز اشتباه است.');
+   await unseal(check,local.payload);
+   if(locking||session!==v)throw Error('برنامه قفل است');
+  }finally{bytes.fill(0)}
+ })
+}
+export async function setCloudAppLock(currentSecret,nextSecret){
+ return serial(async()=>{
+  const v=session;
+  if(locking||!(v?.url||v?.pausedUrl))throw Error('حساب در دسترس نیست.');
+  const local=await localVault(v.name);
+  const bytes=await accessMaterial(local,currentSecret);
+  try{
+   const check=await credentialSession(v.name,bytes,local.credentials);
+   if(check.token!==v.token)throw Error('رمز اشتباه است.');
+   await unseal(check,local.payload);
+   const policy={url:local.url||local.pausedUrl,generation:local.credentials?.generation||null};
+   if(nextSecret===null)policy.device=await wrapDeviceMaterial(v.name,bytes);
+   else policy.record=await makeAppCredentials(v.name,nextSecret,bytes);
+   if(locking||session!==v)throw Error('برنامه قفل است');
+   await revokeDeviceSession(v.name);
+   await deleteFile('biometry:'+v.name);
+   await putFile(accessKey(v.name),policy);
+   v.noAppLock=!!policy.device;
+  }finally{bytes.fill(0)}
+ })
+}
+export async function openWithAppLock(name,url,password,automatic=false){
+ name=canonicalName(name);url=endpoint(url);
+ const book=await openVault(async()=>{
+  const local=await localVault(name);
+  if(!local||local.url!==url||!(local.url||local.pausedUrl))throw Error('حساب در دسترس نیست.');
+  const bytes=await accessMaterial(local,password,automatic);
+  try{
+   const v=await credentialSession(name,bytes,local.credentials);
+   v.noAppLock=automatic;
+   return v
+  }finally{bytes.fill(0)}
+ },url,'','login');
+ if(!automatic)await refreshDeviceSession().catch(()=>clearDeviceActivity(name));
+ return book;
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Share, SquarePlus, Check, HardDrive, Download, ShieldCheck, ArchiveRestore } from 'lucide-react';
+import { Share, SquarePlus, Check, Download, ArchiveRestore } from 'lucide-react';
 import {
   exportProfiles,
   openForExport,
@@ -14,7 +14,8 @@ import {
 import { MAX_BACKUP } from './attachments.mjs';
 import { saveFile } from './files';
 
-export const webApp = () => !('__TAURI_INTERNALS__' in window) && !(window as any).Capacitor?.isNativePlatform?.();
+export const webApp = () =>
+  !('__TAURI_INTERNALS__' in window) && !(window as any).Capacitor?.isNativePlatform?.();
 export const standalone = () =>
   !!(navigator as any).standalone || window.matchMedia('(display-mode: standalone)').matches;
 export const appleMobile = () =>
@@ -22,7 +23,11 @@ export const appleMobile = () =>
   (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const installOnly = () => webApp() && appleMobile() && !standalone();
 export const displayName = (id: string) =>
-  /^local-[0-9a-f-]{36}$/.test(id) ? 'دفتر شخصی' : /^backup-[0-9a-f-]{36}$/.test(id) ? 'دفتر بازیابی‌شده' : id;
+  /^local-[0-9a-f-]{36}$/.test(id)
+    ? 'اطلاعات من'
+    : /^backup-[0-9a-f-]{36}$/.test(id)
+      ? 'اطلاعات بازیابی‌شده'
+      : id;
 export function requestDurability() {
   if (!webApp() || !navigator.storage?.persist) return;
   return navigator.storage.persist().catch(() => false);
@@ -36,16 +41,9 @@ function useStorage() {
     async function check() {
       const storage = navigator.storage;
       const estimate = await storage?.estimate?.().catch(() => null);
-      const persistent = await storage?.persisted?.().catch(() => undefined);
       const remaining = estimate?.quota != null ? estimate.quota - (estimate.usage || 0) : Infinity;
       const low = remaining < 50 * 1024 * 1024 || remaining < (estimate?.quota || 0) * 0.1;
-      let offline = false;
-      try {
-        const reg = await navigator.serviceWorker?.getRegistration();
-        const cache = await caches.match('/');
-        offline = !!(reg?.active && cache?.ok);
-      } catch {}
-      if (live) set({ persistent, low, offline });
+      if (live) set({ low });
     }
     void check();
     window.addEventListener('focus', check);
@@ -60,54 +58,6 @@ function useStorage() {
   }, []);
   return info;
 }
-export function StorageState() {
-  const { persistent, low, offline } = useStorage();
-  const [asked, set] = useState(false);
-  const [grant, granted] = useState(false);
-  return (
-    <section className="panel mb-box">
-      <h2>
-        <HardDrive size={19} />
-        ذخیره‌سازی دستگاه
-      </h2>
-      <div className="mb-row">
-        <span>اجرای آفلاین</span>
-        <strong className={offline ? 'mb-ok' : ''}>
-          {offline === undefined ? 'در حال بررسی' : offline ? 'آماده' : 'نیاز به بارگیری آنلاین'}
-        </strong>
-      </div>
-      <div className="mb-row">
-        <span>محافظت از حافظه</span>
-        <strong className={persistent || grant ? 'mb-ok' : ''}>
-          {persistent || grant ? 'فعال' : persistent === false ? 'عادی' : 'نامشخص'}
-        </strong>
-      </div>
-      {low && (
-        <p role="alert" className="message bad">
-          فضای ذخیره‌سازی رو به اتمام است. یک فایل پشتیبان مستقل بگیرید.
-        </p>
-      )}
-      {!offline && offline !== undefined && (
-        <p className="subtle">برای تکمیل بارگیری، یک بار برنامه را با اینترنت باز کنید.</p>
-      )}
-      {!grant && persistent === false && navigator.storage?.persist && (
-        <button
-          className="ghost"
-          onClick={async () => {
-            granted(!!(await requestDurability()));
-            set(true);
-          }}
-        >
-          درخواست محافظت از حافظه
-        </button>
-      )}
-      {asked && !grant && (
-        <p className="subtle">مرورگر درخواست را نپذیرفت. فایل پشتیبان را خارج از برنامه ذخیره کنید.</p>
-      )}
-      <p className="subtle">حذف داده‌های برنامه می‌تواند دفتر و نسخه‌های داخلی را پاک کند.</p>
-    </section>
-  );
-}
 export function BackupHint({ name, open }: { name: string; open: () => void }) {
   const { low } = useStorage();
   const [hidden, hide] = useState(false);
@@ -121,7 +71,11 @@ export function BackupHint({ name, open }: { name: string; open: () => void }) {
   let due = false;
   try {
     const base = Number(localStorage.getItem(lastExport(name)) || localStorage.getItem(key));
-    due = !!base && Date.now() - base >= 7 * day && Date.now() - Number(localStorage.getItem(key + ':later')) > day;
+    due =
+      localStorage.getItem(key + ':remind') === 'yes' &&
+      !!base &&
+      Date.now() - base >= 7 * day &&
+      Date.now() - Number(localStorage.getItem(key + ':later')) > day;
   } catch {}
   if (hidden || (!due && !low)) return null;
   return (
@@ -130,7 +84,7 @@ export function BackupHint({ name, open }: { name: string; open: () => void }) {
         <Download size={18} />
         {low ? 'فضای ذخیره‌سازی کم است' : 'زمان تهیهٔ فایل پشتیبان است'}
       </h2>
-      <p>برای بازیابی روی دستگاه دیگر، یک نسخه خارج از برنامه ذخیره کنید.</p>
+      <p>یک فایل پشتیبان خارج از برنامه ذخیره کنید.</p>
       <div className="mb-access-actions">
         <button className="primary" onClick={open}>
           پشتیبان‌گیری
@@ -195,7 +149,7 @@ export function FileExport({
   };
   return (
     <div className="mb-form">
-      <b>خروجی پشتیبان رمزدار</b>
+      <b>ذخیره فایل پشتیبان</b>
       {ready ? (
         <p role="status" className="mb-ok">
           فایل آماده شد. ذخیره شدن آن را در محل انتخابی بررسی کنید.
@@ -206,13 +160,13 @@ export function FileExport({
           <p className="subtle">
             {appleMobile()
               ? 'فایل را در Files یا iCloud Drive ذخیره کنید.'
-              : 'فایل را خارج از حافظهٔ برنامه ذخیره کنید.'}{' '}
+              : 'فایل را در جای امن ذخیره کنید.'}{' '}
             برای بازیابی، رمز فایل لازم است.
           </p>
           {!connection().automatic && (
             <label className="mb-check">
               <input type="checkbox" checked={reuse} onChange={(e) => U(e.target.checked)} />
-              استفاده از رمز فعلی دفتر
+              {connection().cloud || connection().paused ? 'استفاده از رمز حساب' : 'استفاده از رمز برنامه'}
             </label>
           )}
           {!reuse && (
@@ -261,7 +215,28 @@ export function FileExport({
     </div>
   );
 }
-export function FileImport({ close }: { close: () => void }) {
+export function FileImport({ close, onSwitch }: { close: () => void; onSwitch: () => void }) {
+  const [canRecover, setRecover] = useState(false);
+  const select = async (f?: File) => {
+    F(undefined);
+    P('');
+    C(false);
+    E('');
+    setRecover(false);
+    if (!f) return;
+    B(true);
+    try {
+      if (f.size > MAX_BACKUP) throw Error();
+      const data = JSON.parse(await f.text());
+      if (data?.format !== 'sba-encrypted-v1' || !data.name || !data.payload) throw Error();
+      setRecover(!!data.credentials?.recovery);
+      F(f);
+    } catch {
+      E('فایل پشتیبان معتبر نیست.');
+    } finally {
+      B(false);
+    }
+  };
   const [file, F] = useState<File>(),
     [password, P] = useState(''),
     [code, C] = useState(false),
@@ -276,7 +251,7 @@ export function FileImport({ close }: { close: () => void }) {
       const data = JSON.parse(await file.text());
       if (
         !confirm(
-          'یک نسخهٔ محلی از وضعیت فعلی ذخیره و اطلاعات فایل با همین دفتر ادغام می‌شود.' +
+          'ابتدا پشتیبان می‌گیریم، سپس اطلاعات فایل را به اطلاعات فعلی اضافه می‌کنیم.' +
             (connection().cloud ? ' تغییرات به فضای ابری هم ارسال می‌شوند.' : '') +
             ' ادامه می‌دهید؟',
         )
@@ -292,30 +267,53 @@ export function FileImport({ close }: { close: () => void }) {
   };
   return (
     <div className="mb-form">
-      <b>بازیابی در همین دفتر</b>
       <label>
-        فایل پشتیبان
         <span className="mb-picker">
           <Download size={17} />
           {file?.name || 'انتخاب فایل پشتیبان'}
-          <input type="file" accept=".json,application/json" onChange={(e) => F(e.target.files?.[0])} />
+          <input
+            type="file"
+            accept=".json,application/json"
+            disabled={busy}
+            onChange={(e) => {
+              void select(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
         </span>
       </label>
-      <label>
-        {code ? 'کد بازیابی' : 'رمز فایل'}
-        <input type="password" dir="ltr" autoComplete="off" value={password} onChange={(e) => P(e.target.value)} />
-      </label>
-      <label className="mb-check">
-        <input
-          type="checkbox"
-          checked={code}
-          onChange={(e) => {
-            C(e.target.checked);
-            P('');
-          }}
-        />
-        استفاده از کد بازیابی، در صورت فعال بودن در فایل
-      </label>
+      {file && (
+        <>
+          <label>
+            {code ? 'کد بازیابی' : 'رمز فایل'}
+            <input
+              type="password"
+              dir="ltr"
+              autoComplete="off"
+              value={password}
+              onChange={(e) => P(e.target.value)}
+            />
+          </label>
+          {canRecover && (
+            <label className="mb-check">
+              <input
+                type="checkbox"
+                checked={code}
+                onChange={(e) => {
+                  C(e.target.checked);
+                  P('');
+                }}
+              />
+              استفاده از کد بازیابی
+            </label>
+          )}
+        </>
+      )}
+      {!file && (
+        <button className="text-action" disabled={busy} onClick={onSwitch}>
+          بازیابی در حساب جداگانه
+        </button>
+      )}
       {error && (
         <p role="alert" className="message bad">
           {error}
@@ -323,7 +321,7 @@ export function FileImport({ close }: { close: () => void }) {
       )}
       <div className="mb-access-actions">
         <button className="primary" disabled={busy || !file || !password} onClick={submit}>
-          بررسی و ادغام
+          بازیابی
         </button>
         <button disabled={busy} onClick={close}>
           انصراف
@@ -332,21 +330,28 @@ export function FileImport({ close }: { close: () => void }) {
     </div>
   );
 }
-export function BackupActions() {
-  const [mode, M] = useState('');
+export function BackupActions({
+  onSwitch,
+  mode,
+  M,
+}: {
+  onSwitch: () => void;
+  mode: string;
+  M: (v: string) => void;
+}) {
   return mode === 'save' ? (
     <FileExport close={() => M('')} />
   ) : mode === 'load' ? (
-    <FileImport close={() => M('')} />
+    <FileImport onSwitch={onSwitch} close={() => M('')} />
   ) : (
     <div className="mb-access-actions">
       <button className="primary" onClick={() => M('save')}>
         <Download size={17} />
-        خروجی پشتیبان
+        ذخیره فایل پشتیبان
       </button>
       <button onClick={() => M('load')}>
         <ArchiveRestore size={17} />
-        بازیابی فایل
+        بازیابی از فایل
       </button>
     </div>
   );
@@ -364,7 +369,7 @@ export function InstallGuide() {
         L(p.list);
         N(p.last?.name || '');
       })
-      .catch(() => E('خواندن دفترهای قبلی ممکن نشد. از حالت عادی Safari استفاده کنید.'));
+      .catch(() => E('خواندن اطلاعات قبلی ممکن نشد. از حالت عادی Safari استفاده کنید.'));
   }, []);
   const [needsPass, Q] = useState(true);
   useEffect(() => {
@@ -414,13 +419,12 @@ export function InstallGuide() {
           <img width="54" height="54" src="/moneybox-header-mark.svg" alt="" />
           MONEYBOX
         </div>
-        <h1>مانی‌باکس را به صفحهٔ اصلی اضافه کنید</h1>
-        <p>برای اینکه دفترتان همیشه در یک جا باز شود، از آیکن برنامه روی صفحهٔ اصلی آیفون یا آیپد وارد شوید.</p>
+        <h1>برنامه را به صفحه اصلی اضافه کنید</h1>
         <ol>
           {[
-            [Share, 'اشتراک‌گذاری', 'در Safari روی دکمهٔ Share بزنید.'],
-            [SquarePlus, 'افزودن به صفحهٔ اصلی', 'گزینهٔ Add to Home Screen را انتخاب کنید.'],
-            [Check, 'افزودن برنامه', 'اگر Open as Web App را می‌بینید، آن را روشن کنید و Add را بزنید.'],
+            [Share, 'روی Share بزنید.', ''],
+            [SquarePlus, 'Add to Home Screen را انتخاب کنید.', ''],
+            [Check, 'روی Add بزنید.', 'اگر Open as Web App را می‌بینید، آن را روشن کنید.'],
           ].map(([Icon, title, body]: any, i) => (
             <li key={i}>
               <span>
@@ -428,27 +432,23 @@ export function InstallGuide() {
               </span>
               <div>
                 <b>{title}</b>
-                <p>{body}</p>
+                {body && <p>{body}</p>}
               </div>
             </li>
           ))}
         </ol>
-        <p className="mb-safe">
-          <ShieldCheck size={19} />
-          پس از نصب، برنامه را یک بار با اینترنت باز کنید تا برای استفادهٔ آفلاین آماده شود.
-        </p>
         {!!list.length && (
           <section className="mb-form">
-            <b>دفتر قبلی در مرورگر</b>
-            <p>اطلاعات Safari خودکار منتقل نمی‌شود. پیش از پاک کردن داده‌ها، خروجی بگیرید.</p>
             {!task ? (
-              <button onClick={() => T('transfer')}>انتقال دفتر قبلی</button>
+              <button onClick={() => T('transfer')}>انتقال اطلاعات قبلی</button>
             ) : task === 'file' ? (
               <FileExport legacy close={close} />
             ) : (
               <>
+                <p>فایل را ذخیره کنید و بعد از نصب، از بخش پشتیبان‌گیری آن را بازیابی کنید.</p>
                 <select
-                  aria-label="دفتر"
+                  aria-label="حساب"
+                  hidden={list.length === 1}
                   value={name}
                   onChange={(e) => {
                     N(e.target.value);
@@ -457,15 +457,15 @@ export function InstallGuide() {
                 >
                   {list.map((p) => (
                     <option key={p.name} value={p.name}>
-                      {p.name===':legacy-book:'?'دفتر قبلی':displayName(p.name)}
+                      {p.name === ':legacy-book:' ? 'حساب قبلی' : displayName(p.name)}
                     </option>
                   ))}
                 </select>
                 {needsPass && (
                   <input
-                    aria-label="رمز دفتر"
+                    aria-label="رمز قبلی"
                     type="password"
-                    placeholder="رمز دفتر قبلی"
+                    placeholder="رمز قبلی"
                     value={pass}
                     onChange={(e) => P(e.target.value)}
                   />

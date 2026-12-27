@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { biometricRecord, setBiometric, verifyRecoveryCredential, unlock } from './storage.mjs';
+import { biometricRecord, setBiometric, verifyAppSecret, appAccess, openWithAppLock, unlock } from './storage.mjs';
 
 const android = registerPlugin<any>('LedgerUnlock');
 const nativeAndroid = () => Capacitor.getPlatform() === 'android' && Capacitor.isNativePlatform();
@@ -30,11 +30,11 @@ async function prfKey(id: Uint8Array, salt: Uint8Array) {
     } as any,
   });
   const first = assertion?.getClientExtensionResults()?.prf?.results?.first;
-  if (!first) throw Error('این دستگاه از باز کردن امن دفتر با کلید عبور پشتیبانی نمی‌کند.');
+  if (!first) throw Error('این دستگاه از ورود امن با کلید عبور پشتیبانی نمی‌کند.');
   return crypto.subtle.importKey('raw', first, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 export async function enroll(name: string, password: string) {
-  await verifyRecoveryCredential({ mode: 'change', name, secret: password });
+  await verifyAppSecret(name,password);
   if (nativeAndroid()) {
     const data = await android.protect({ name, password });
     return setBiometric(name, { android: true, ...data });
@@ -60,7 +60,7 @@ export async function enroll(name: string, password: string) {
     } as any,
   });
   if (!credential?.getClientExtensionResults()?.prf?.enabled)
-    throw Error('کلید عبور این دستگاه از رمزگشایی دفتر پشتیبانی نمی‌کند. رمز فعلی معتبر است.');
+    throw Error('کلید عبور این دستگاه از ورود امن پشتیبانی نمی‌کند. رمز فعلی معتبر است.');
   const id = new Uint8Array(credential.rawId);
   const key = await prfKey(id, salt);
   const cipher = await crypto.subtle.encrypt(
@@ -86,5 +86,6 @@ export async function biometricOpen(name: string, url: string) {
           rec.cipher,
         ),
       );
-  await unlock({ name, url, password });
+  if(await appAccess(name)==='app')await openWithAppLock(name,url,password);
+  else await unlock({ name, url, password });
 }
