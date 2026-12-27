@@ -192,6 +192,16 @@
 }
 .app .dashboard-accounts .account-nav-row:nth-of-type(even),.app .account-browser .account-nav-row[data-account-group]:nth-child(even of [data-account-group]),.app .account-tree-node:nth-child(even)>.account-tree-row{background:var(--mb-alt)}
 .app .dashboard-accounts .account-nav-row>:is(.account-icon-art,.bank-mark){width:32px;height:32px;min-width:32px;flex-basis:32px!important}
+/* Keep the icons anchored and wrap the balance as a unit when space is tight. */
+.app .dashboard-accounts .account-nav-row{position:relative;padding-inline:52px 35px;flex-wrap:wrap;row-gap:0;align-items:center}
+.app .dashboard-accounts .account-nav-row>:first-child{position:absolute;inset-inline-start:10px}
+.app .dashboard-accounts .account-nav-row>svg:last-child{position:absolute;inset-inline-end:10px}
+.app .dashboard-accounts .account-nav-row>span:not(.bank-mark,.account-icon-art){flex:1 1 auto;white-space:normal}
+.app .dashboard-accounts .account-nav-row>strong{margin-inline-start:auto;max-width:100%;white-space:normal}
+.app .dashboard-accounts .report-row>strong{min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:960px){
+ .app .dashboard-accounts{grid-template-columns:minmax(0,1fr)}
+}
 .app .account-browser .account-tree-node{border:0}
 .app .account-browser .account-tree-row>.account-nav-row{min-height:44px;padding:2px 0}
 .app .account-browser .account-tree-row{padding-block:2px}
