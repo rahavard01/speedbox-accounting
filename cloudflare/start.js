@@ -22,6 +22,13 @@
       ready = true;
       clearTimeout(timer);
       observer.disconnect();
+      if ('serviceWorker' in navigator) {
+        const warm = () => navigator.serviceWorker.ready.then(reg =>
+          reg.active?.postMessage({type:'moneybox-cache-extras'})
+        ).catch(() => {});
+        warm();
+        window.addEventListener('online', warm);
+      }
       if (guide) {
         retry.hidden = true;
         first.querySelector('.steps').classList.remove('mb-guide');
@@ -55,7 +62,7 @@
       wait.hidden = false;
       const next = new URL(url);
       next.searchParams.set('mb-retry', String(Date.now()));
-      timer = setTimeout(() => fail('navigation'), 12000);
+      timer = setTimeout(() => fail('navigation'), 6000);
       location.replace(next.href);
     }
     retry.querySelector('a').addEventListener('click', event => {
@@ -81,7 +88,8 @@
       const controller = new AbortController();
       async function read(path) {
         const response = await fetch(path, {
-          mode:'same-origin', redirect:'error', signal:controller.signal
+          mode:'same-origin', redirect:'error', signal:controller.signal,
+          cache:path === style ? 'force-cache' : 'reload'
         });
         if (!response.ok || !/^text\/css\b/i.test(response.headers.get('content-type') || '')) {
           throw Error('Missing stylesheet');
@@ -92,7 +100,7 @@
       }
       // A slow connection can still finish the original while we try again.
       let backoff, wake;
-      const delay = new Promise(resolve => { wake = resolve; backoff = setTimeout(resolve, 8000); });
+      const delay = new Promise(resolve => { wake = resolve; backoff = setTimeout(resolve, 2400); });
       const primary = read(style);
       primary.catch(wake);
       const fallback = delay.then(() => read(style+'?mb-retry='+Date.now()));
@@ -106,33 +114,38 @@
       }
     }
 
-    // Direct imports start all static dependencies alongside CSS. No
-    // modulepreload and no dependency on a module script's load event.
+    // Fetch the entry in parallel, but never run it before CSS is ready.
+    // The module map deduplicates the preload and import in supporting engines.
     async function load() {
-      let styled = false, dependenciesReady = false;
-      const progress = () => !leaving && retry.hidden && watch(dependenciesReady && !styled ? 'style' : 'module', 25000);
-      progress();
-      const css = stylesheet().then(() => { styled = true; progress(); }, () => { throw 'style'; });
-      const modules = Promise.all(deps.split(' ').map(path => import(path).then(progress)))
-        .then(() => { dependenciesReady = true; progress(); });
+      const main = retried ? entry+'?mb-retry='+Date.now() : entry;
+      const preload = document.createElement('link');
+      preload.rel = 'modulepreload';
+      preload.href = main;
+      document.head.append(preload);
+      // A single deadline covers ALL downloads. Do not reset it for each file.
+      // One fresh document is allowed for a stalled Apple module map.
+      watch('module', apple && !guide && !retried ? 6000 : 9000);
+      let styled = false;
+      const css = stylesheet().then(() => { styled = true; }, () => { throw 'style'; });
+      const modules = Promise.all(deps.split(' ').map(path => import(path)))
+        .then(() => { if (!styled && retry.hidden && !leaving) first.dataset.stage = 'style'; });
       try {
         await Promise.all([css, modules]);
       } catch (error) {
-        if (leaving || ready) return;
+        if (leaving || ready || !retry.hidden) return;
         if (error === 'style') fail('style');
         else recover('module');
         return;
       }
       if (ready || leaving || !retry.hidden) return;
-      watch('module', 25000);
       try {
-        await import(retried ? entry+'?mb-retry='+Date.now() : entry);
+        await import(main);
       } catch (error) {
         recover(error instanceof TypeError ? 'module' : 'execution');
         return;
       }
-      // DeviceGate renders nothing until its initial IndexedDB read returns.
-      if (!ready && !leaving && retry.hidden) watch('startup', 10000);
+      // Never bypass the local lock while waiting for IndexedDB.
+      if (!ready && !leaving && retry.hidden) watch('startup', 5000);
     }
     void load();
   }

@@ -1,5 +1,5 @@
 // Keep the PWA shell on the canonical root; never serve a redirected navigation response.
-export function serviceWorkerMain(CACHE,ASSETS){
+export function serviceWorkerMain(CACHE,ASSETS,CORE){
  const PREFIX='sba-shell-v2-', SHELL='/';
  const appPath=p=>p==='/'||p==='/index.html';
  const owned=k=>k.startsWith('sba-');
@@ -10,8 +10,13 @@ export function serviceWorkerMain(CACHE,ASSETS){
   try{
    const shell=await fetch(new URL(SHELL,self.location.origin),{cache:'reload',redirect:'error'});
    if(!shell.ok||shell.redirected||!shell.headers.get('content-type')?.includes('text/html'))throw Error('Invalid app shell');
-   await c.put(SHELL,await fresh(shell));
-   await c.addAll(ASSETS);
+   const page=await fresh(shell);
+   if(CORE.length<ASSETS.length){
+    const html=await page.clone().text();
+    if(!CORE.every(path=>html.includes(path)))throw Error('Mismatched release');
+   }
+   await c.put(SHELL,page);
+   await c.addAll(CORE);
   }catch(err){await caches.delete(CACHE);throw err}
   // Rescue clients controlled by the previous broken navigation cache.
   // Normal subsequent releases wait for all windows to close.
@@ -24,6 +29,30 @@ export function serviceWorkerMain(CACHE,ASSETS){
   await Promise.all(keys.map(k=>caches.delete(k)));
   await self.clients.claim();
  })()));
+ // Keep optional downloads outside both install and activation. Retry just
+ // the missing files after the next launch or when connectivity returns.
+ let filling;
+ async function fill(){
+  const c=await caches.open(CACHE);
+  const cached=new Set((await c.keys()).map(req=>new URL(req.url).pathname));
+  const priority=p=>p==='/moneybox-header-mark.svg'||p.endsWith('.woff2')||p.endsWith('.webmanifest')?0:1;
+  const queue=ASSETS.filter(p=>!cached.has(p)).sort((a,b)=>priority(a)-priority(b));
+  async function worker(){
+   while(queue.length){
+    const path=queue.shift();
+    try{
+     const r=await fetch(path,{redirect:'error',signal:AbortSignal.timeout(12000)});
+     if(r.ok)await c.put(path,r);
+    }catch{} // Optional assets fail independently.
+   }
+  }
+  await Promise.all(Array.from({length:3},worker));
+ }
+ self.addEventListener('message',e=>{
+  if(e.data?.type!=='moneybox-cache-extras'||CORE.length===ASSETS.length)return;
+  filling??=fill().finally(()=>{filling=null});
+  e.waitUntil(filling);
+ });
  self.addEventListener('push',e=>{let item={};try{item=e.data?.json()||{}}catch{};if(!item||typeof item!=='object')item={};const target=typeof item.target==='string'?item.target.slice(0,200):'';e.waitUntil(self.registration.showNotification(typeof item.title==='string'?item.title.slice(0,100):'یادآوری سررسید',{body:typeof item.body==='string'?item.body.slice(0,400):'برای مشاهده یادآوری‌ها برنامه را باز کنید.',tag:typeof item.tag==='string'&&/^mbr-[a-f0-9]{12}$/.test(item.tag)?item.tag:'moneybox-reminders',data:{target}}))});
  self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const app=windows.find(c=>new URL(c.url).origin===self.location.origin);if(app){await app.focus();app.postMessage({type:'moneybox-open-reminders',target:e.notification.data?.target||''});return}await self.clients.openWindow('/?page=reminders#reminder='+encodeURIComponent(e.notification.data?.target||''))})())});
  self.addEventListener('fetch',e=>{
@@ -58,4 +87,4 @@ export function serviceWorkerMain(CACHE,ASSETS){
   }
  });
 }
-export function renderServiceWorker(cache,assets){return '('+serviceWorkerMain.toString()+')('+JSON.stringify(cache)+','+JSON.stringify(assets)+');\n'}
+export function renderServiceWorker(cache,assets,core=assets){return '('+serviceWorkerMain.toString()+')('+JSON.stringify(cache)+','+JSON.stringify(assets)+','+JSON.stringify(core)+');\n'}

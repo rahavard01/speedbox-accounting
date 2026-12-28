@@ -76,10 +76,10 @@ body:has(#mb-first.ready + #root .mb-install){
 }
 #mb-first .state{display:grid}
 #mb-first .state>*{grid-area:1/1}
-/* Only if the external launcher itself never arrives. Once JS starts it
+/* Only if the inline launcher could not run. Once JS starts it
    owns both states and there is a single retry action. */
-#mb-first:not([class]) #mb-retry{visibility:hidden;animation:mb-show 0s 20s forwards}
-#mb-first:not([class]) .wait{animation:mb-hide 0s 20s forwards}
+#mb-first:not([class]) #mb-retry{visibility:hidden;animation:mb-show 0s 9s forwards}
+#mb-first:not([class]) .wait{animation:mb-hide 0s 9s forwards}
 @keyframes mb-show{to{visibility:visible}}
 @keyframes mb-hide{to{visibility:hidden}}
 @supports (-webkit-touch-callout:none){@media (display-mode:browser) and (pointer:coarse){

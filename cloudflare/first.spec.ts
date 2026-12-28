@@ -119,7 +119,7 @@ test.describe('installed launch recovery',()=>{
     expect(await icon.boundingBox()).toEqual(before);
   });
 
-  test('slow launch never shows the old 14-second retry alongside the status',async({page})=>{
+  test('loading indicator and retry are mutually exclusive',async({page})=>{
     let release!:()=>void;
     const pause = new Promise<void>(resolve=>{ release=resolve; });
     await page.route('**/assets/index-*.js',async route=>{await pause;await route.continue()});
@@ -129,7 +129,7 @@ test.describe('installed launch recovery',()=>{
     await expect(first.locator('.pulse i')).toHaveCount(3);
     await expect(first.locator('.pulse i').first()).toHaveCSS('animation-name','mb-pulse');
     await expect(first.locator('a')).toHaveCount(1);
-    await page.waitForTimeout(14500);
+    await page.waitForTimeout(1000);
     await expect(first.locator('.wait p')).toBeVisible();
     await expect(first.locator('a')).toBeHidden();
     release();
@@ -216,7 +216,7 @@ test('an unresponsive module request recovers in a new document',async({page})=>
     Object.defineProperty(navigator,'standalone',{value:true});
     // Shorten only the module watchdog for this simulated network stall.
     const schedule=window.setTimeout.bind(window);
-    window.setTimeout=(fn,ms,...args)=>schedule(fn,ms===25000 ? 1200 : ms,...args);
+    window.setTimeout=(fn,ms,...args)=>schedule(fn,ms===6000 ? 1200 : ms,...args);
   });
   await page.route('**/assets/index-*.js',()=>{pending=true});
   await page.goto('/',{waitUntil:'commit'});
@@ -225,10 +225,11 @@ test('an unresponsive module request recovers in a new document',async({page})=>
   await expect(page.locator('#mb-first')).toHaveCount(0);
 });
 
-test('saved theme and responsive branding are ready even before the launcher', async ({page})=>{
+test('inline launcher preserves saved theme and responsive branding', async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem('sba-theme','light'));
-  await page.route('**/assets/launch-*.js', route=>route.abort());
+  await page.addInitScript(()=>Object.defineProperty(indexedDB,'databases',{value:async()=>[]}));
   await page.goto('/');
+  await expect(page.locator('script[data-entry][src]')).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content','#f4f6fb');
   const first=page.locator('#mb-first');
@@ -243,4 +244,18 @@ test('saved theme and responsive branding are ready even before the launcher', a
     await expect(first.locator('header')).toHaveCSS('margin-bottom',status+'px');
     await expect(first.locator('strong')).toHaveCSS('font-size',type+'px');
   }
+});
+
+test('a persistent network stall stops after one automatic retry',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+  let stalled=true, documents=0;
+  page.on('request',r=>{if(r.isNavigationRequest())documents++});
+  await page.route('**/assets/views-*.js*',route=>stalled ? undefined : route.continue());
+  await page.goto('/',{waitUntil:'commit'});
+  await expect(page.locator('#mb-retry a')).toBeVisible({timeout:18500});
+  expect(documents).toBe(2);
+  await expect(page.locator('#mb-first .wait')).toBeHidden();
+  stalled=false;
+  await page.locator('#mb-retry a').tap();
+  await expect(page.locator('.mobile-dock')).toBeVisible({timeout:8000});
 });
