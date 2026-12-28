@@ -840,6 +840,9 @@ dialog.access-modal {
   .signin-layout[data-mode="register"] {
     gap: clamp(14px, 2.5dvh, 26px);
   }
+  .signin-layout[data-mode="register"]:has(.saving-code) {
+    row-gap: clamp(24px, 2.5dvh + 10px, 36px);
+  }
   .signin-layout[data-mode="register"] .signin-form:not(.saving-code) {
     gap: 12px;
   }
