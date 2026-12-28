@@ -23,7 +23,7 @@ import org.json.JSONObject;
 /** Keeps the Capacitor local origin unchanged. Never loads remote URLs into the native WebView. */
 @CapacitorPlugin(name="MoneyboxOta")
 public final class MoneyboxOta extends Plugin {
- private static final String URL_STRING="https://speedbox-accounting.fc25.workers.dev/ota/release.json";
+ private static final String URL_STRING="https://accounting.speed-box.ir/ota/release.json";
  private static final int ABI=2,MAX_WIRE=24*1024*1024,MAX_PLAIN=48*1024*1024;
  private static final AtomicBoolean checking=new AtomicBoolean(false);
  private static volatile JSONObject base,active,pending;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {windowsUpdate} from '../worker/windows-update.mjs';
-const base='https://speedbox-accounting.fc25.workers.dev/api/v1/windows-update/';
+const base='https://accounting.speed-box.ir/api/v1/windows-update/';
 const env={MONEYBOX_RELEASE_READ_TOKEN:'test-secret'};
 const tag='v0.4.5-build.86.1';
 const release={tag_name:tag,draft:false,prerelease:false,assets:[{name:'MONEYBOX-Windows-0.4.5.exe',id:10,state:'uploaded',size:3},{name:'MONEYBOX-Windows-0.4.5.exe.sig',id:11,state:'uploaded',size:4},{name:'MONEYBOX-Android-0.4.5.apk',id:12,state:'uploaded',size:5}]};

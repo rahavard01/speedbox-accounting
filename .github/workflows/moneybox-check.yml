@@ -1,0 +1,51 @@
+name: Check MONEYBOX on Cloudflare
+on:
+  push:
+    branches: [setup/moneybox-cloudflare]
+permissions:
+  contents: read
+jobs:
+  connection:
+    if: github.repository == 'rahavard01/speedbox-accounting'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # No checkout or dependencies in the job that can access secrets.
+      - name: Check access and bindings without modifying Cloudflare
+        env:
+          CF_ACCOUNT: ${{ secrets.MONEYBOX_CF_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.MONEYBOX_CF_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const {CF_ACCOUNT, CF_TOKEN} = process.env;
+          if (!/^[a-f0-9]{32}$/i.test(CF_ACCOUNT || '')) throw Error('Check MONEYBOX_CF_ACCOUNT_ID');
+          if (!CF_TOKEN || /\s/.test(CF_TOKEN)) throw Error('Check MONEYBOX_CF_API_TOKEN');
+          const response = await fetch('https://api.cloudflare.com/client/v4/accounts/' + CF_ACCOUNT + '/workers/scripts/moneybox/settings', {
+            headers: { Authorization: 'Bearer ' + CF_TOKEN },
+            redirect: 'error', signal: AbortSignal.timeout(20000)
+          });
+          if (!response.ok) throw Error('Cloudflare Worker settings returned HTTP ' + response.status);
+          const {success, result} = await response.json();
+          if (!success || !Array.isArray(result?.bindings)) throw Error('Worker metadata unavailable');
+          const find = (name, type) => result.bindings.find(b => b.name === name && b.type === type);
+          if (find('DB','d1')?.id !== '0ccdf474-d3d9-4392-82a1-32c850792844') throw Error('Check moneybox D1 binding DB');
+          if (!find('TURNSTILE_SECRET_KEY', 'secret_text')) throw Error('Missing TURNSTILE_SECRET_KEY');
+          console.log('Worker settings readable, expected D1 and Turnstile bindings present.');
+          if (!find('MONEYBOX_PUSH_PRIVATE_JWK','secret_text')) console.log('::notice::iPhone Web Push key still needs initial setup.');
+          JS
+  build:
+    if: github.repository == 'rahavard01/speedbox-accounting'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Validate Worker bundle locally
+        run: ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.moneybox.jsonc
