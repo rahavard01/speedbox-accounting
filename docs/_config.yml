@@ -1,0 +1,3 @@
+# Only the public help and privacy pages belong on GitHub Pages.
+exclude:
+  - "*.md"
