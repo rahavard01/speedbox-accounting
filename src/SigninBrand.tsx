@@ -3,8 +3,27 @@ import React from 'react';
 export function SigninBrand() {
   return (
     <div className="signin-brand" dir="ltr">
-      <img src="/moneybox-signin.svg" width="140" height="140" alt="" />
+      <img src="/moneybox-header-mark.svg" width="96" height="96" alt="" />
       <b className="startup-wordmark moneybox-wordmark">MONEYBOX</b>
+    </div>
+  );
+}
+
+export function StartupScreen({status, failed = false}: {status: string; failed?: boolean}) {
+  return (
+    <div className="signin-screen startup-screen">
+      <div className="startup-brand">
+        <SigninBrand />
+        <div className="startup-status" role={failed ? 'alert' : 'status'}>
+          {failed ? <>
+            <span>بارگذاری انجام نشد</span>
+            <button className="startup-retry" onClick={() => location.reload()}>تلاش دوباره</button>
+          </> : <>
+            <span>{status}</span>
+            <span aria-hidden="true" className="startup-dots"><i/><i/><i/></span>
+          </>}
+        </div>
+      </div>
     </div>
   );
 }

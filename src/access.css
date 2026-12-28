@@ -6,31 +6,14 @@
   place-items: center;
   min-height: 100dvh;
   padding: 32px 22px;
-  background:
-    radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--accent) 8%, transparent), transparent 54%),
-    var(--bg);
+  background: var(--brand-backdrop);
   color: var(--text);
 }
 .mb-guide {
   width: 100%;
   max-width: 448px;
 }
-.mb-brand {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.3;
-  align-items: center;
-  gap: clamp(13px, 2.5dvh, 19px);
-  justify-content: center;
-  letter-spacing: 0.01em;
-  font-size: 27px;
-  font-weight: 800;
-  color: var(--accent);
-  margin-bottom: 28px;
-}
-.mb-brand img {
-  border-radius: 15px;
-}
+.mb-brand { margin-bottom: var(--brand-status-gap); }
 .mb-guide h1 {
   text-align: center;
   font-size: clamp(17px, 4.7vw, 22px);
@@ -454,14 +437,6 @@
 .mb-guide .mb-form > button {
   width: 100%;
 }
-.mb-guide .mb-brand {
-  color: var(--accent);
-}
-.mb-guide .mb-brand img {
-  width: clamp(66px, 13dvh, 90px);
-  height: auto;
-  border-radius: 24%;
-}
 @media (min-width: 721px) {
   .access-body .auto-backup-panel > .actions {
     max-width: 450px;
@@ -825,19 +800,9 @@ dialog.access-modal {
 .access-modal .access-content .registration-check.verified {
   display: none;
 }
-.signin-brand .moneybox-wordmark {
-  font-size: clamp(22px, 3.1dvh, 28px);
-  letter-spacing: 0.35px;
-  line-height: 1.12;
-}
 .signin-content .device-locked {
   margin-bottom: 18px;
   font-weight: 650;
-}
-@media (min-width: 850px) {
-  .signin-brand .moneybox-wordmark {
-    font-size: 32px;
-  }
 }
 @media (max-width: 849px) {
   .signin-layout[data-mode="register"] {
@@ -854,16 +819,6 @@ dialog.access-modal {
   }
   .signin-layout[data-mode="register"] + .signin-footer {
     margin-top: 10px;
-  }
-  .signin-layout[data-mode="register"] .signin-brand {
-    gap: clamp(10px, 1.6dvh, 15px);
-  }
-  .signin-layout[data-mode="register"] .signin-brand img {
-    width: clamp(76px, 11.5dvh, 114px);
-    height: auto;
-  }
-  .signin-layout[data-mode="register"] .moneybox-wordmark {
-    font-size: 21px;
   }
 }
 .signin-footer {

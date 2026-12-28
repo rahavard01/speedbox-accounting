@@ -1,37 +1,34 @@
 <style>
+/* shared-theme */
 /* Use the same local variable fonts as the application, without waiting for its CSS. */
 @font-face{font-family:MBGuide;src:url("<!--fa-font-->") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200D,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:MBGuide;src:url("<!--en-font-->") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF}
-html:has(#mb-first:not(.ready)){background:#111318}
+html:has(#mb-first:not(.ready)){background:var(--bg)}
 body:has(#mb-first){margin:0}
-#mb-first{box-sizing:border-box;background:radial-gradient(ellipse at 50% 0,#16312f,transparent 54%),#111318;color:#edf1f9;min-height:100vh;min-height:100dvh;padding:32px clamp(14px,5vw,22px);font:15px/1.8 -apple-system,system-ui,sans-serif;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);--mint:#58dfc4}
+#mb-first{box-sizing:border-box;background:var(--brand-backdrop);color:var(--text);min-height:100vh;min-height:100dvh;padding:32px clamp(14px,5vw,22px);font:15px/1.8 -apple-system,system-ui,sans-serif;display:grid;place-items:center;grid-template-columns:minmax(0,1fr)}
 #mb-first section{width:min(100%,448px);min-width:0;text-align:center}
-#mb-first header{display:flex;justify-content:center;align-items:center;flex-direction:column;gap:21px;margin-bottom:14px}
-#mb-first header svg{width:clamp(76px,10.5dvh,88px);height:auto;aspect-ratio:1;border-radius:24%}
-#mb-first strong{font:800 28px/1.3 MBGuide,-apple-system,system-ui,sans-serif;color:var(--mint);background:linear-gradient(135deg,#b8b5ff,#58e3c8);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#mb-first header{display:flex;justify-content:center;align-items:center;flex-direction:column;gap:var(--brand-gap);margin-bottom:var(--brand-status-gap)}
+#mb-first strong{font-family:MBGuide,-apple-system,system-ui,sans-serif}
 /* Keep installed mode on the launch layout even before the script arrives. */
 @media(display-mode:browser){
- #mb-first:not(.mb-loading){background:radial-gradient(ellipse at 50% 18%,#112b2c,transparent 54%),#0e1015;padding-bottom:clamp(32px,13dvh,128px)}
- #mb-first:not(.mb-loading) header{gap:19px;margin-bottom:20px}
- #mb-first:not(.mb-loading) header svg{width:clamp(70px,21vw,90px)}
- #mb-first:not(.mb-loading) strong{letter-spacing:.3px}
+ #mb-first:not(.mb-loading){padding-bottom:clamp(32px,13dvh,128px)}
 }
 #mb-first .steps{display:none;font-family:MBGuide,-apple-system,system-ui,sans-serif}
 #mb-first h1{font-size:15px;font-weight:400;line-height:28px;margin:0;text-wrap:balance}
 #mb-first h1 span{display:block}
-#mb-first ol{border-radius:18px;border:1px solid #353a44;background:#191c24;text-align:right;padding:0 clamp(12px,4vw,18px);margin:30px 0 0;list-style:none}
+#mb-first ol{border-radius:18px;border:1px solid var(--line);background:var(--surface);text-align:right;padding:0 clamp(12px,4vw,18px);margin:30px 0 0;list-style:none}
 #mb-first li{display:flex;align-items:center;gap:clamp(10px,3.5vw,15px);padding:17px 0}
-#mb-first li+li{border-top:1px solid #343944}
-#mb-first li svg{box-sizing:content-box;flex:none;padding:10px;border-radius:12px;background:#1c3338;color:var(--mint);width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#mb-first li b{display:block;font-size:16px;line-height:22px;font-weight:650;color:#f4f6fb}
-#mb-first small{display:block;color:#b5bfce;font-size:14px;line-height:22px;font-weight:400;margin-top:4px}
+#mb-first li+li{border-top:1px solid var(--line)}
+#mb-first li svg{box-sizing:content-box;flex:none;padding:10px;border-radius:12px;background:var(--brand-tint);color:var(--accent);width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mb-first li b{display:block;font-size:16px;line-height:22px;font-weight:650;color:var(--text)}
+#mb-first small{display:block;color:var(--muted);font-size:14px;line-height:22px;font-weight:400;margin-top:4px}
 #mb-first .wait,#mb-retry{font:400 15px/26px MBGuide,-apple-system,system-ui,sans-serif}
 #mb-first .wait p,#mb-retry p{margin:0;line-height:inherit}
 #mb-retry{display:grid;justify-items:center;align-content:start}
-#mb-first a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:120px;margin-top:6px;color:var(--mint);font-weight:600;text-decoration:none;touch-action:manipulation;border-radius:12px}
-#mb-first a:active{background:#1c3338}
+#mb-first a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:120px;margin-top:6px;color:var(--accent);font-weight:600;text-decoration:none;touch-action:manipulation;border-radius:12px}
+#mb-first a:active{background:var(--brand-tint)}
 #mb-first [hidden]{display:none!important}
-#mb-first:not(.guide) #mb-retry a{background:#1c3338;margin-top:12px}
+#mb-first:not(.guide) #mb-retry a{background:var(--brand-tint);margin-top:12px}
 @media(max-width:355px){
  #mb-first ol{padding-inline:10px}
  #mb-first li{gap:9px}
@@ -40,8 +37,6 @@ body:has(#mb-first){margin:0}
 }
 @media(display-mode:browser) and (max-height:660px){
  #mb-first:not(.mb-loading){padding-block:20px}
- #mb-first:not(.mb-loading) header{margin-bottom:14px;gap:13px}
- #mb-first:not(.mb-loading) header svg{width:clamp(66px,13dvh,78px)}
  #mb-first ol{margin-top:18px}
  #mb-first li{padding-block:12px}
 }
@@ -56,7 +51,7 @@ body:has(#mb-first){margin:0}
 #mb-first.ready{display:none}
 body:has(#mb-first.ready + #root .mb-install){
  display:flex;flex-direction:column;justify-content:center;min-height:100vh;min-height:100dvh;
- background:radial-gradient(ellipse at 50% 18%,#112b2c,transparent 54%),#0e1015;
+ background:var(--brand-backdrop);
 }
 #mb-first.ready:has(+ #root .mb-install){display:grid;background:none;min-height:0;padding-bottom:0}
 @supports selector(:has(*)){
@@ -68,7 +63,7 @@ body:has(#mb-first.ready + #root .mb-install){
 }
 #mb-first .wait p{display:flex;justify-content:center;align-items:center;gap:7px}
 #mb-first .pulse{display:flex;direction:ltr;gap:4px}
-#mb-first .pulse i{width:5px;height:5px;border-radius:50%;background:var(--mint);animation:mb-pulse 1.2s ease-in-out infinite}
+#mb-first .pulse i{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:mb-pulse 1.2s ease-in-out infinite}
 #mb-first .pulse i:nth-child(2){animation-delay:.15s}
 #mb-first .pulse i:nth-child(3){animation-delay:.3s}
 @keyframes mb-pulse{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}

@@ -1,5 +1,5 @@
 import {AboutDownloads} from './AboutDownloads';
-import { SigninBrand } from './SigninBrand';
+import { SigninBrand, StartupScreen } from './SigninBrand';
 import { CloudCode } from './CloudCode';
 import { recoveryCode as generateCloudCode } from './credentials.mjs';
 import {DeviceGate} from './DeviceGate';
@@ -44,6 +44,7 @@ import './style.css';
 import './workspace.css';
 import './review.css';
 import './access.css';
+import './brand.css';
 import {PrivacySettings} from './PrivacySettings';
 import {BackupHint,InstallGuide,installOnly,webApp,displayName,requestDurability} from './DeviceHome';
 import {appAccess,openWithAppLock,firstRun,openPersonal,deviceProfile,isAutomatic,biometricRecord} from './storage.mjs';
@@ -67,6 +68,18 @@ const allPages=[['dashboard','داشبورد',LayoutDashboard],['transactions','
 const pages=allPages;
 const navGroups=[{label:'امور مالی',ids:['dashboard','transactions','accounts','contacts','journal']},{label:'خرید و فروش',ids:['invoices','products']},{label:'برنامه‌ریزی و کنترل',ids:['reports','checks','loans','budgets','reminders','imports','sms']},{label:'فضای کاری',ids:['settings']}];
 const themes=[['midnight','مشکی و فیروزه‌ای','#52dec0'],['dark','تاریک آبی','#83a9ff'],['light','روشن کلاسیک','#315ee9'],['emerald','سبز زمردی','#13866e'],['gold','مشکی و طلایی','#dbb77a'],['violet','بنفش مدرن','#9d83ff'],['graphite','گرافیت مینیمال','#e4e6eb'],['paper','سفید و مشکی','#26282c'],['sand','شنی مینیمال','#86654a'],['ocean','اقیانوس تیره','#79c7ef'],['sage','سبز مریم‌گلی','#456e59'],['obsidian','مشکی مطلق و نقره‌ای','#c5c9d4']] as const;
+function savedTheme(){
+ try{const t=localStorage.getItem('sba-theme');if(themes.some(x=>x[0]===t))return t!}catch{}
+ return 'midnight'
+}
+function applyTheme(theme:string){
+ const root=document.documentElement;
+ root.dataset.theme=theme;
+ document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(root).getPropertyValue('--bg').trim())
+}
+// Also runs before DeviceGate renders a locked device, including native builds.
+applyTheme(savedTheme());
+
 const types:Record<string,string>={asset:'دارایی',liability:'بدهی',equity:'سرمایه',revenue:'درآمد',expense:'هزینه'};
 const presets:Record<string,[string,string,string]>={income:['درآمد نقدی','bank','sales'],expense:['پرداخت هزینه','expense','bank'],transfer:['انتقال بین حساب‌ها','cash','bank'],receivable:['فروش نسیه','receivable','sales'],collect:['وصول مطالبات','bank','receivable'],payable:['هزینه نسیه','expense','payable'],pay:['پرداخت بدهی','payable','bank'],capital:['آورده سرمایه','bank','capital'],manual:['سند دستی','cash','capital']};
 const money=(n:number|bigint)=>n.toLocaleString('fa-IR');
@@ -108,7 +121,8 @@ function App({onLock,unit,onUnit,initialPage,onConnected,onSelect}:{onSelect:(p?
  const [,refreshLabel]=useState(0);
  useEffect(()=>{const update=()=>refreshLabel(n=>n+1);window.addEventListener('mb-profile-label',update);return()=>window.removeEventListener('mb-profile-label',update)},[]);
  const [workspace,setWorkspace]=useState('');const sms=useSmsInbox(workspace,true);const [smsDraft,setSmsDraft]=useState<any>(null);useEffect(()=>{profile().then(p=>setWorkspace(p.last?.name||''))},[]);
- const [theme,setTheme]=useState(()=>{try{const t=localStorage.getItem('sba-theme');return themes.some(x=>x[0]===t)?t!:'midnight'}catch{return 'midnight'}});
+ const [theme,setTheme]=useState(savedTheme);
+ const [signingOut,setSigningOut]=useState(false);
  const [entryOpen,setEntryOpen]=useState(false),[attachmentBusy,setAttachmentBusy]=useState(false),[editEntry,setEditEntry]=useState(''),[editContact,setEditContact]=useState(''),[editAccount,setEditAccount]=useState(''),[editProduct,setEditProduct]=useState(''),[kind,setKind]=useState(''),[entry,setEntry]=useState(emptyEntry),[accountFilter,setAccountFilter]=useState(''),[contactQuery,setContactQuery]=useState(''),[productQuery,setProductQuery]=useState(''),[accountGroupView,setAccountGroupView]=useState(''),[accountView,setAccountView]=useState(''),[expandedAccounts,setExpandedAccounts]=useState<string[]>([]),[searchCollapsedAccounts,setSearchCollapsedAccounts]=useState<string[]>([]),[showAccountForm,setShowAccountForm]=useState(false),[personView,setPersonView]=useState(''),[dashboardPeriod,setDashboardPeriod]=useState(()=>readDashboardPeriod().period),[rangeStart,setRangeStart]=useState(today),[rangeEnd,setRangeEnd]=useState(today),[rangeOpen,setRangeOpen]=useState(false),[customRange,setCustomRange]=useState(()=>readDashboardPeriod().range);
  useEffect(()=>{try{localStorage.setItem(dashboardPeriodKey,JSON.stringify({period:dashboardPeriod,range:customRange}))}catch{}},[dashboardPeriod,customRange]);
  const [product,setProduct]=useState({name:'',code:'',kind:'goods',price:''});
@@ -123,7 +137,7 @@ function App({onLock,unit,onUnit,initialPage,onConnected,onSelect}:{onSelect:(p?
  const [showContactForm,setShowContactForm]=useState(false);
  const [contact,setContact]=useState({name:'',phone:'',kind:'مشتری',opening:'',nature:'debtor',icon:''}),[account,setAccount]=useState({name:'',group:'bank',parent:'',opening:'',description:'',bankId:'',card:'',accountNo:'',iban:'',icon:''});
  useEffect(()=>{const refresh=()=>load().then(setBook).catch(e=>setError(String(e.message||e)));const status=(e:Event)=>setSyncState((e as CustomEvent).detail);refresh();window.addEventListener('sba-book',refresh);window.addEventListener('sba-sync',status);return()=>{window.removeEventListener('sba-book',refresh);window.removeEventListener('sba-sync',status)}},[]);
- useEffect(()=>{document.documentElement.dataset.theme=theme;document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());try{localStorage.setItem('sba-theme',theme)}catch{}},[theme]);
+ useEffect(()=>{applyTheme(theme);try{localStorage.setItem('sba-theme',theme)}catch{}},[theme]);
  function setNotice(text:string){setNoticeState(previous=>({text,revision:previous.revision+1}))}
  useEffect(()=>{if(!notice.text)return;const id=window.setTimeout(()=>setNoticeState(previous=>previous.revision===notice.revision?{text:'',revision:previous.revision}:previous),5000);return()=>window.clearTimeout(id)},[notice]);
  async function commit(next:any,msg:string,smsId?:string){if(busy)return false;setBusy(true);setError('');setNotice('');try{setBook(await save(next,smsId));setNotice(msg);return true}catch(e:any){setError(e.message||String(e));return false}finally{setBusy(false)}}
@@ -136,7 +150,8 @@ function App({onLock,unit,onUnit,initialPage,onConnected,onSelect}:{onSelect:(p?
  function reviewSms(a:any){const k=a.kind,t=localDateTime(a.receivedAt);openEntry(k);setSmsDraft(a);setEntry(e=>({...e,...t,amount:amountInput(a.amount),debit:k==='income'?(book.accounts.some((b:any)=>b.id===a.account&&!b.archived&&accountGroup(b)==='bank')?a.account:''): '',credit:k==='expense'?(book.accounts.some((b:any)=>b.id===a.account&&!b.archived&&accountGroup(b)==='bank')?a.account:''):''}))}
  function openEntry(k=''){setSmsDraft(null);setEditEntry('');setEntry({...emptyEntry(),...(k?defaults(k):{})});setKind(k);setEntryOpen(true);setError('')}
  async function addEntry(e:React.FormEvent){e.preventDefault();if(attachmentBusy)return;try{const raw=normalize(entry.amount);const fx=entry.currency==='IRT'?undefined:{currency:entry.currency,amount:normalize(entry.foreignAmount),rate:rateToInternal(normalize(entry.rate),unit)};if(!fx&&!/^\d+$/.test(raw))throw Error('مبلغ صحیح و بدون اعشار وارد کنید');const original=book.entries.find((x:any)=>x.id===editEntry);const base=original?reverse(book,original.id,uid(),original.date,original.time):book;const next=dailyPost(base,{...entry,contact:'',kind,amount:fx?fxToman(fx):amountValue(raw),fx,id:smsDraft?.entryId||uid(),offsetMinutes:-new Date(entry.date+'T'+entry.time+':00').getTimezoneOffset()});if(await commit(validateBook(next),editEntry?'تراکنش اصلاح شد':'تراکنش ثبت شد',smsDraft?.id)){setEntryOpen(false);setEditEntry('');if(smsDraft){const id=smsDraft.id;setSmsDraft(null);await removeSmsCandidate(workspace,id).catch(()=>{})}}}catch(e:any){setError(e.message)}}
- if(!book)return <div className="loading"><h1>MONEYBOX</h1><p>{error||'در حال بارگذاری اطلاعات…'}</p>{error&&<button onClick={()=>location.reload()}>تلاش مجدد</button>}</div>;
+ if(signingOut)return <StartupScreen status="در حال خروج"/>;
+ if(!book)return <StartupScreen status="در حال بارگذاری" failed={!!error}/>;
  const ledger=loanLedger(book);const stock=inventory(book),total=totals(ledger),bal=balances(ledger),name=(id:string)=>ledger.accounts.find((a:any)=>a.id===id)?.name||id;
  const periodBook={...book,entries:book.entries.filter((e:any)=>(!reportStart||e.date>=reportStart)&&(!reportEnd||e.date<=reportEnd))},periodTotal=totals(periodBook);const asOfBook={...book,entries:book.entries.filter((e:any)=>!reportEnd||e.date<=reportEnd)},asOfTotal=totals(asOfBook),asOfBal=balances(asOfBook);
  const items=sortedEntries(ledger.entries).filter(e=>[e.description,e.date,e.time,...relatedIds(ledger,e).map((id:string)=>book.contacts.find((c:any)=>c.id===id)?.name),...e.lines.map((l:any)=>name(l.account))].join(' ').includes(search));
@@ -283,7 +298,7 @@ function App({onLock,unit,onUnit,initialPage,onConnected,onSelect}:{onSelect:(p?
  {page==='reminders'&&<ReminderPanel error={error} book={book} rows={reminders} unit={unit} busy={busy} commit={commit} onError={setError} onOpen={openReminderTarget} createRequest={reminderCreate} initialTarget={reminderTarget}/>}
  {page==='settings'&&<>{workspace&&<>
  <PrivacySettings name={workspace} key={workspace} onLock={onLock} onConnected={onConnected} url={defaultCloud()||DEFAULT_CLOUD} beforeSwitch={async()=>{if(notificationSettings.pref.enabled)await notificationSettings.disable().catch(()=>{})}} onSwitch={async (p,recoverName)=>{if(recoverName===undefined&&notificationSettings.pref.enabled)await notificationSettings.disable().catch(()=>{});await lock();await onSelect(p,recoverName)}}/>
-</>}<section className="panel"><div className="security-setting"><h2>واحد پول</h2><AnchoredSelect aria-label="واحد پول برنامه" value={unit} disabled={busy} onChange={e=>{const next=e.target.value as 'IRT'|'IRR';if(next!==unit)try{onUnit(next)}catch(e:any){setError(e.message)}}}><option value="IRT">تومان</option><option value="IRR">ریال</option></AnchoredSelect></div></section><section className="panel"><h2>ظاهر برنامه</h2><p className="subtle">تم مورد علاقه خود را انتخاب کنید.</p><div className="theme-grid">{themes.map(([id,label,color])=><button key={id} className={'theme-option '+(theme===id?'selected':'')} onClick={()=>setTheme(id)}><span className={'theme-sample '+id}><i style={{background:color}}/><i style={{background:color}}/><i style={{background:color}}/></span><b>{label}</b>{theme===id&&<CheckCircle2 size={18}/>}</button>)}</div></section><section className="panel dashboard-customization"><h2>سفارشی‌سازی داشبورد</h2><p className="subtle">بخش‌های قابل نمایش در داشبورد این دستگاه را انتخاب کنید.</p><div className="dashboard-customization-list">{dashboardSections.map(([id,label])=><div className="dashboard-setting-row" key={id}><span>{label}</span><button type="button" role="switch" aria-label={label} aria-checked={dashboardVisible[id]} className="dashboard-section-switch" onClick={()=>toggleDashboardSection(id)}><span aria-hidden="true"/></button></div>)}</div></section><ReminderNotificationSettings settings={notificationSettings}/><UpdatePanel/><section className="panel"><AboutDownloads/>{(!isAutomatic()||syncState.status!=='local')&&<div className="actions"><button className="ghost" data-tone="danger" onClick={async()=>{try{if(notificationSettings.pref.enabled)await notificationSettings.disable().catch(()=>{});sessionStorage.setItem('mb-choose','1');await signOut();location.reload()}catch(e:any){setError(e.message||'خروج از حساب ممکن نشد')}}}>خروج از حساب</button></div>}</section></>}
+</>}<section className="panel"><div className="security-setting"><h2>واحد پول</h2><AnchoredSelect aria-label="واحد پول برنامه" value={unit} disabled={busy} onChange={e=>{const next=e.target.value as 'IRT'|'IRR';if(next!==unit)try{onUnit(next)}catch(e:any){setError(e.message)}}}><option value="IRT">تومان</option><option value="IRR">ریال</option></AnchoredSelect></div></section><section className="panel"><h2>ظاهر برنامه</h2><p className="subtle">تم مورد علاقه خود را انتخاب کنید.</p><div className="theme-grid">{themes.map(([id,label,color])=><button key={id} className={'theme-option '+(theme===id?'selected':'')} onClick={()=>setTheme(id)}><span className={'theme-sample '+id}><i style={{background:color}}/><i style={{background:color}}/><i style={{background:color}}/></span><b>{label}</b>{theme===id&&<CheckCircle2 size={18}/>}</button>)}</div></section><section className="panel dashboard-customization"><h2>سفارشی‌سازی داشبورد</h2><p className="subtle">بخش‌های قابل نمایش در داشبورد این دستگاه را انتخاب کنید.</p><div className="dashboard-customization-list">{dashboardSections.map(([id,label])=><div className="dashboard-setting-row" key={id}><span>{label}</span><button type="button" role="switch" aria-label={label} aria-checked={dashboardVisible[id]} className="dashboard-section-switch" onClick={()=>toggleDashboardSection(id)}><span aria-hidden="true"/></button></div>)}</div></section><ReminderNotificationSettings settings={notificationSettings}/><UpdatePanel/><section className="panel"><AboutDownloads/>{(!isAutomatic()||syncState.status!=='local')&&<div className="actions"><button className="ghost" data-tone="danger" onClick={async()=>{try{setSigningOut(true);if(notificationSettings.pref.enabled)await notificationSettings.disable().catch(()=>{});sessionStorage.setItem('mb-choose','1');await signOut();location.reload()}catch(e:any){setSigningOut(false);setError(e.message||'خروج از حساب ممکن نشد')}}}>خروج از حساب</button></div>}</section></>}
  <footer>MONEYBOX · {uiVersion}</footer></main>
  <nav aria-label="دسترسی سریع موبایل" className={'mobile-dock '+(menu||entryOpen||printInvoice?'dock-hidden':'')} inert={menu||entryOpen||!!printInvoice}><button className={page==='dashboard'?'selected':''} aria-label="رفتن به داشبورد" aria-current={page==='dashboard'?'page':undefined} onClick={()=>navigate('dashboard')}><LayoutDashboard size={21}/><span>داشبورد</span></button><button className={page==='transactions'?'selected':''} aria-label="رفتن به تراکنش‌ها" aria-current={page==='transactions'?'page':undefined} onClick={()=>navigate('transactions')}><ArrowLeftRight size={21}/><span>تراکنش</span></button><button className="dock-create" aria-label="ثبت سریع سند" onClick={()=>openEntry()}><span><Plus size={25}/></span><small>ثبت</small></button><button className={page==='reports'?'selected':''} aria-label="رفتن به گزارش‌ها" aria-current={page==='reports'?'page':undefined} onClick={()=>navigate('reports')}><BarChart3 size={21}/><span>گزارش</span></button><button className={page==='settings'?'selected':''} aria-label="تنظیمات" aria-current={page==='settings'?'page':undefined} onClick={()=>navigate('settings')}><Settings size={21}/><span>تنظیمات</span></button></nav>
  {printInvoice&&<InvoicePrint invoice={printInvoice} unit={unit} book={book} onClose={()=>setPrintInvoice(null)}/>}
@@ -323,7 +338,7 @@ function Gate(){
  const lockPending=useRef(false);
  const resetCheck=()=>{setVerification('');setChallengeKey(k=>k+1)};
  const remote=!!url.trim();
- useEffect(()=>{try{const t=localStorage.getItem('sba-theme');if(themes.some(x=>x[0]===t))document.documentElement.dataset.theme=t!;document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())}catch{}void requestDurability();
+ useEffect(()=>{void requestDurability();
  firstRun().then(async p=>{
   setProfiles(p.list);
   const choose=sessionStorage.getItem('mb-choose');sessionStorage.removeItem('mb-choose');if(choose&&sessionStorage.getItem('mb-open-backup')){sessionStorage.removeItem('mb-open-backup');setBackupView(true)}
@@ -356,7 +371,7 @@ function Gate(){
  return()=>{clear();window.clearInterval(heartbeat);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pagehide);window.removeEventListener('pageshow',visibility)}
  },[opened,name]);
  useEffect(()=>{if(ready&&!error)startOta()},[ready,error]);
- if(!ready)return <div className="signin-screen startup-screen"><div className="startup-brand" role="status" aria-live="polite"><img src="/moneybox-header-mark.svg" width="88" height="88" alt=""/><b className="startup-wordmark">MONEYBOX</b><div className="startup-status"><span>در حال ورود</span><span aria-hidden="true" className="startup-dots"><i/><i/><i/></span></div></div></div>;
+ if(!ready)return <StartupScreen status="در حال ورود"/>;
  if(opened)return <App onSelect={async (p,recoverName)=>{
   setOpened(false);setReturning(false);setName('');setUrl(defaultCloud());setPassword('');setError('');setForgotHelp(false);setUnitChanged(false);setMode('login');
   setProfiles((await profile()).list);

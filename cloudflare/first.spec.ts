@@ -196,3 +196,20 @@ test('an unresponsive module request recovers in a new document',async({page})=>
   expect(pending).toBe(true);
   await expect(page.locator('#mb-first')).toHaveCount(0);
 });
+
+test('saved theme and responsive branding are ready even before the launcher', async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('sba-theme','light'));
+  await page.route('**/assets/launch-*.js', route=>route.abort());
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content','#f4f6fb');
+  const first=page.locator('#mb-first');
+  await expect(first).toHaveCSS('background-color','rgb(244, 246, 251)');
+  for(const [width,height,size,gap,status,type] of [[430,932,96,24,24,28],[1366,864,112,26,28,32]]){
+    await page.setViewportSize({width,height});
+    await expect(first.locator('header svg')).toHaveCSS('width',size+'px');
+    await expect(first.locator('header')).toHaveCSS('row-gap',gap+'px');
+    await expect(first.locator('header')).toHaveCSS('margin-bottom',status+'px');
+    await expect(first.locator('strong')).toHaveCSS('font-size',type+'px');
+  }
+});

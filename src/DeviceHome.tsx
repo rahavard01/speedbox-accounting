@@ -1,3 +1,4 @@
+import { SigninBrand } from './SigninBrand';
 import { AccessDialog } from './AccessDialog';
 import React, { useEffect, useState } from 'react';
 import { Share, SquarePlus, Check, Download, ArchiveRestore } from 'lucide-react';
@@ -468,10 +469,7 @@ export function InstallGuide() {
   return (
     <main className="mb-install" dir="rtl">
       <div className="mb-guide">
-        <div className="mb-brand" dir="ltr">
-          <img width="54" height="54" src="/moneybox-header-mark.svg" alt="" />
-          MONEYBOX
-        </div>
+        <div className="mb-brand"><SigninBrand /></div>
         <h1>برنامه را به صفحه اصلی اضافه کنید</h1>
         <ol>
           {[

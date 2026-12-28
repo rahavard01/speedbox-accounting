@@ -1,0 +1,12 @@
+:root{font-family:'Vazirmatn Variable',Tahoma,sans-serif;--bg:#111318;--surface:#191d25;--surface2:#222832;--line:#2e3541;--text:#edf1f7;--muted:#a2abba;--accent:#52dec0;--accentText:#102d27;--positive:#58dbac;--negative:#ff8293;color-scheme:dark;font-synthesis:none}
+:root[data-theme=dark]{--bg:#111927;--surface:#1a2536;--surface2:#23324a;--line:#34445f;--accent:#83a9ff;--accentText:#10213e}
+:root[data-theme=light]{--bg:#f4f6fb;--surface:#fff;--surface2:#eef2fa;--line:#dce2ed;--text:#233147;--muted:#687890;--accent:#315ee9;--accentText:white;--positive:#087b52;--negative:#ba3049;color-scheme:light}
+:root[data-theme=emerald]{--bg:#edf5f1;--surface:#fff;--surface2:#e1eee7;--line:#cedfd6;--text:#173e35;--muted:#54766d;--accent:#13866e;--accentText:#fff;--positive:#087b52;--negative:#b62f48;color-scheme:light}
+:root[data-theme=gold]{--bg:#131210;--surface:#201e1a;--surface2:#2b2721;--line:#40392f;--text:#f4ebdc;--muted:#b5aa98;--accent:#dbb77a;--accentText:#261d10}
+:root[data-theme=violet]{--bg:#171424;--surface:#231e35;--surface2:#302745;--line:#433756;--text:#f1eafa;--muted:#b5a9ca;--accent:#b4a0ff;--accentText:#211238}
+:root[data-theme=graphite]{--bg:#18191c;--surface:#222327;--surface2:#2c2e33;--line:#3a3c43;--text:#f2f3f5;--muted:#a9adb7;--accent:#e4e6eb;--accentText:#1c1e22}
+:root[data-theme=paper]{--bg:#f6f6f5;--surface:#fff;--surface2:#efefed;--line:#dededb;--text:#222326;--muted:#64666a;--accent:#26282c;--accentText:#fff;--positive:#087b52;--negative:#ba3049;color-scheme:light}
+:root[data-theme=sand]{--bg:#f4efe8;--surface:#fffdf9;--surface2:#eee7de;--line:#ded4c8;--text:#352c25;--muted:#75695e;--accent:#86654a;--accentText:#fff;--positive:#246b50;--negative:#a33d43;color-scheme:light}
+:root[data-theme=ocean]{--bg:#0d1922;--surface:#142633;--surface2:#1d3544;--line:#2c4555;--text:#ebf6fb;--muted:#a1bbc9;--accent:#79c7ef;--accentText:#102733}
+:root[data-theme=sage]{--bg:#edf2ed;--surface:#fdfefb;--surface2:#e5ece5;--line:#d0ddd1;--text:#24392e;--muted:#5e7465;--accent:#456e59;--accentText:#fff;--positive:#176d47;--negative:#ae3a45;color-scheme:light}
+:root[data-theme=obsidian]{--bg:#08090b;--surface:#121316;--surface2:#1c1e23;--line:#303238;--text:#f3f4f7;--muted:#a5a9b5;--accent:#c5c9d4;--accentText:#111319}

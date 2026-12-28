@@ -18,7 +18,16 @@ const css = await readFile('dist'+web.style,'utf8');
 const fa = css.match(/\/assets\/vazirmatn-arabic-wght-normal-[\w-]+\.woff2/);
 const en = css.match(/\/assets\/vazirmatn-latin-wght-normal-[\w-]+\.woff2/);
 assert(fa && en, 'Missing Vazirmatn assets for the installation guide');
-const shell = (await local('first.html')).replace('<!--brand-->',()=>logo)
+const shared = (await local('../src/palette.css')) + (await local('../src/brand.css'));
+const theme = (await local('theme.js')).replaceAll('\r\n', '\n');
+const digest = createHash('sha256').update(theme).digest('base64');
+const headers = await readFile('dist/_headers', 'utf8');
+assert(headers.includes("script-src 'self'"));
+await writeFile('dist/_headers', headers.replace("script-src 'self'", "script-src 'self' 'sha256-"+digest+"'"));
+const shell = (await local('first.html'))
+  .replace('/* shared-theme */',()=>shared)
+  .replace('</style>',()=>'</style><script>'+theme+'</script>')
+  .replace('<!--brand-->',()=>logo)
   .replace('<!--fa-font-->',fa[0]).replace('<!--en-font-->',en[0]);
 const tag = '<script defer src="'+src+'" data-entry="'+web.entry+'" data-deps="'+web.deps.join(' ')+'" data-style="'+web.style+'" data-style-size="'+css.length+'"></script>';
 await writeFile('dist'+src,boot);
