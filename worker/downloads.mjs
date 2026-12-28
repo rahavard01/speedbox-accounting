@@ -102,7 +102,7 @@ async function fromPublicRelease(fetcher) {
 }
 
 async function latest(fetcher, cache) {
-  const key = 'https://accounting.speed-box.ir/api/v1/downloads/cache-v1';
+  const key = 'https://web.money-box.workers.dev/api/v1/downloads/cache-v1';
   const hit = await cache?.match(key).catch(() => undefined);
   if (hit) return hit.json();
   const files = (await fromApi(fetcher)) ?? (await fromPublicRelease(fetcher));

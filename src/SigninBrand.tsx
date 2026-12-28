@@ -17,7 +17,10 @@ export function StartupScreen({status, failed = false}: {status: string; failed?
         <div className="startup-status" role={failed ? 'alert' : 'status'}>
           {failed ? <>
             <span>بارگذاری انجام نشد</span>
-            <button className="startup-retry" onClick={() => location.reload()}>تلاش دوباره</button>
+            <div className="startup-recovery">
+              <small>با VPN مجدداً امتحان کنید.</small>
+              <button className="startup-retry" onClick={() => location.reload()}>تلاش مجدد</button>
+            </div>
           </> : <>
             <span>{status}</span>
             <span aria-hidden="true" className="startup-dots"><i/><i/><i/></span>

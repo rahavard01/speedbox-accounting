@@ -19,7 +19,7 @@ Open http://127.0.0.1:4173. Use a new test vault name (English) and strong uniqu
 Official Windows and Android installers are published together under GitHub Releases. The standard GitHub-hosted release job runs only after the repository is public and the original signing keys have been migrated. See docs/NATIVE-RELEASES.md.
 
 ## iPhone and sync
-See docs/CLOUDFLARE.md. GitHub Actions deploys the moneybox Worker with static assets on main. Install from Safari at https://accounting.speed-box.ir/. Old browser storage is origin-specific. Export an encrypted backup from the previous origin before switching. Native builds use the same URL for cloud sync. No App Store account needed.
+See docs/CLOUDFLARE.md. GitHub Actions deploys the web Worker with static assets on main. Install from Safari at https://web.money-box.workers.dev/. Old browser storage is origin-specific. Export an encrypted backup from the previous origin before switching. Native builds use the same URL for cloud sync. No App Store account needed.
 ## Scope
 Double-entry, accounts/people, receipt/expense/transfer, journal, period financial reports, purchase/sales invoices with FIFO stock, twelve themes and Persian date picker, budgets, installment/check/subscription schedules, FX conversion to toman (not separate FX balances), CSV/XLSX reviewed bank import, CSV/XLSX export, local OCR (accuracy must be tested), invoice print preview, encrypted local vault and sync protocol. Separate vaults for businesses, no consolidated reporting. See docs/ROADMAP.md for pending work and release gates.
 

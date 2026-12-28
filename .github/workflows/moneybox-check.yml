@@ -20,7 +20,7 @@ jobs:
           const {CF_ACCOUNT, CF_TOKEN} = process.env;
           if (!/^[a-f0-9]{32}$/i.test(CF_ACCOUNT || '')) throw Error('Check MONEYBOX_CF_ACCOUNT_ID');
           if (!CF_TOKEN || /\s/.test(CF_TOKEN)) throw Error('Check MONEYBOX_CF_API_TOKEN');
-          const response = await fetch('https://api.cloudflare.com/client/v4/accounts/' + CF_ACCOUNT + '/workers/scripts/moneybox/settings', {
+          const response = await fetch('https://api.cloudflare.com/client/v4/accounts/' + CF_ACCOUNT + '/workers/scripts/web/settings', {
             headers: { Authorization: 'Bearer ' + CF_TOKEN },
             redirect: 'error', signal: AbortSignal.timeout(20000)
           });
@@ -58,7 +58,7 @@ jobs:
           const json = (data,status=200) => Response.json(data,{status});
           let cached;
           const cache={match:async()=>cached?.clone(),put:async(k,r)=>{cached=r}};
-          const root = 'https://accounting.speed-box.ir/api/v1/download';
+          const root = 'https://web.money-box.workers.dev/api/v1/download';
           const info = await (await downloadRoute(new Request(root+'s'),json,fetch,cache)).json();
           const withoutApi=(url,opts)=>url.startsWith('https://api.github.com/')?new Response(null,{status:429}):fetch(url,opts);
           const fallback=await downloadRoute(new Request(root+'s'),json,withoutApi);
@@ -106,7 +106,7 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import {generateKeyPairSync} from 'node:crypto';
-          const base='https://api.cloudflare.com/client/v4/accounts/'+process.env.CF_ACCOUNT+'/workers/scripts/moneybox/';
+          const base='https://api.cloudflare.com/client/v4/accounts/'+process.env.CF_ACCOUNT+'/workers/scripts/web/';
           const call=async (path,body)=>{
             const response=await fetch(base+path,{method:body?'PUT':'GET',redirect:'error',
               headers:{Authorization:'Bearer '+process.env.CF_TOKEN,'Content-Type':'application/json'},
@@ -124,7 +124,7 @@ jobs:
             console.log('Initialized private Web Push key inside Cloudflare.');
           }else console.log('Keeping existing Web Push key.');
           JS
-      - name: Deploy the moneybox Worker and reminder schedule
+      - name: Deploy the web Worker and reminder schedule
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.MONEYBOX_CF_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.MONEYBOX_CF_API_TOKEN }}
@@ -135,7 +135,7 @@ jobs:
           CF_TOKEN: ${{ secrets.MONEYBOX_CF_API_TOKEN }}
         run: |
           node --input-type=module <<'JS'
-          const url='https://api.cloudflare.com/client/v4/accounts/'+process.env.CF_ACCOUNT+'/workers/scripts/moneybox/schedules';
+          const url='https://api.cloudflare.com/client/v4/accounts/'+process.env.CF_ACCOUNT+'/workers/scripts/web/schedules';
           const r=await fetch(url,{headers:{Authorization:'Bearer '+process.env.CF_TOKEN},redirect:'error',signal:AbortSignal.timeout(20000)});
           const data=await r.json();
           if(!r.ok || !data.result?.schedules?.some(s=>s.cron==='* * * * *')) throw Error('Check scheduled trigger HTTP '+r.status);

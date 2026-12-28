@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { downloadRoute } from './downloads.mjs';
 
-const origin = 'https://accounting.speed-box.ir/api/v1/download';
+const origin = 'https://web.money-box.workers.dev/api/v1/download';
 const root = 'https://github.com/rahavard01/speedbox-accounting/releases/';
 const tag = 'v0.4.25-build.118.1';
 const redirect = (location) =>

@@ -1,5 +1,5 @@
 {
-  "name": "moneybox",
+  "name": "web",
   "main": "worker/index.mjs",
   "compatibility_date": "2026-11-01",
   "assets": {
@@ -17,7 +17,8 @@
       "migrations_dir": "worker/migrations"
     }
   ],
-  "workers_dev": false,
+  "workers_dev": true,
+  "preview_urls": false,
   "ratelimits": [
     {
       "name": "REGISTRATION_LIMIT",

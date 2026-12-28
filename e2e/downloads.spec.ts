@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-const site = 'https://accounting.speed-box.ir';
+const site = 'https://web.money-box.workers.dev';
 for (const width of [320, 390, 1366]) {
   test(
     'about downloads, link actions and retry at ' + width,

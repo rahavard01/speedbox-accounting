@@ -2,7 +2,7 @@ import {randomBytes,generateKeyPairSync} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {setTimeout as sleep} from 'node:timers/promises';
-const origin='https://accounting.speed-box.ir';
+const origin='https://web.money-box.workers.dev';
 const version=JSON.parse(readFileSync('package.json','utf8')).version;
 async function get(path,options={}) {
   const response=await fetch(origin+path,{redirect:'error',signal:AbortSignal.timeout(15000),...options});

@@ -20,7 +20,7 @@ const release = {
     asset('MONEYBOX-Android-0.4.24.apk', 21170663),
   ],
 };
-const base = 'https://accounting.speed-box.ir/api/v1/download';
+const base = 'https://web.money-box.workers.dev/api/v1/download';
 const json = (v, status = 200) => Response.json(v, { status });
 test('only the public Windows installer and Android APK are linked, never a supplied URL', async () => {
   const get = async (url, opts) => {

@@ -7,7 +7,7 @@ import { AccessDialog } from './AccessDialog';
 import { openAndroidInstallerLink } from './ota';
 import './downloads.css';
 
-const origin = 'https://accounting.speed-box.ir';
+const origin = 'https://web.money-box.workers.dev';
 const names = {
   iphone: 'آیفون',
   android: 'اندروید',

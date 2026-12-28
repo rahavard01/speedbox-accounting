@@ -13,8 +13,8 @@ mod reminder_notifications;
 #[tauri::command]
 fn open_installer_link(platform: &str) -> Result<(), String> {
     let link = match platform {
-        "android" => "https://accounting.speed-box.ir/api/v1/download/android",
-        "windows" => "https://accounting.speed-box.ir/api/v1/download/windows",
+        "android" => "https://web.money-box.workers.dev/api/v1/download/android",
+        "windows" => "https://web.money-box.workers.dev/api/v1/download/windows",
         _ => return Err("Invalid platform".into()),
     };
     open_fixed_link(link)

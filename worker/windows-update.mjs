@@ -1,7 +1,7 @@
 // Only distribute signed official Windows installer assets, never repository files or tokens.
 const API='https://api.github.com/repos/rahavard01/speedbox-accounting';
 const PREFIX='/api/v1/windows-update/';
-const ORIGIN='https://accounting.speed-box.ir';
+const ORIGIN='https://web.money-box.workers.dev';
 const MAX=64*1024*1024;
 const TAG=/^v(\d+\.\d+\.\d+)-build\.(\d+)\.(\d+)$/;
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});

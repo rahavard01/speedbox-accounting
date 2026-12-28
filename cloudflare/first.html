@@ -25,6 +25,7 @@ body:has(#mb-first){margin:0}
 #mb-first .wait,#mb-retry{font:400 15px/26px MBGuide,-apple-system,system-ui,sans-serif}
 #mb-first .wait p,#mb-retry p{margin:0;line-height:inherit}
 #mb-retry{display:grid;justify-items:center;align-content:start}
+#mb-first.guide #mb-retry small{display:none}
 #mb-first a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:120px;margin-top:6px;color:var(--accent);font-weight:600;text-decoration:none;touch-action:manipulation;border-radius:12px}
 #mb-first a:active{background:var(--brand-tint)}
 #mb-first [hidden]{display:none!important}
@@ -68,7 +69,7 @@ body:has(#mb-first.ready + #root .mb-install){
 @media(prefers-reduced-motion:reduce){#mb-first .pulse i{animation:none}}
 /* Reserve retry space below the status without moving the mark. */
 @media(min-height:310px){
- #mb-first:not(.guide) .state{--retry-space:calc(46px + var(--brand-retry-gap));min-height:calc(26px + var(--retry-space));margin-bottom:calc(-1 * var(--retry-space))}
+ #mb-first:not(.guide) .state{--retry-space:calc(46px + var(--brand-retry-gap) + 26px);min-height:calc(26px + var(--retry-space));margin-bottom:calc(-1 * var(--retry-space))}
 }
 @media(min-height:450px){
  #mb-first.mb-loading{padding-bottom:calc(32px + 6dvh)}
@@ -97,5 +98,5 @@ body:has(#mb-first.ready + #root .mb-install){
 </ol></div>
 <div class="state">
 <div class="wait"><p role="status">در حال بارگذاری<span class="pulse" aria-hidden="true"><i></i><i></i><i></i></span></p></div>
-<div id="mb-retry"><p role="alert">بارگذاری انجام نشد</p><a href="/?mb-retry=1">تلاش دوباره</a></div>
+<div id="mb-retry"><p role="alert">بارگذاری انجام نشد</p><small>با VPN مجدداً امتحان کنید.</small><a href="/?mb-retry=1">تلاش مجدد</a></div>
 </div></section></div>

@@ -23,7 +23,7 @@ import org.json.JSONObject;
 /** Keeps the Capacitor local origin unchanged. Never loads remote URLs into the native WebView. */
 @CapacitorPlugin(name="MoneyboxOta")
 public final class MoneyboxOta extends Plugin {
- private static final String URL_STRING="https://accounting.speed-box.ir/ota/release.json";
+ private static final String URL_STRING="https://web.money-box.workers.dev/ota/release.json";
  private static final int ABI=2,MAX_WIRE=24*1024*1024,MAX_PLAIN=48*1024*1024;
  private static final AtomicBoolean checking=new AtomicBoolean(false);
  private static volatile JSONObject base,active,pending;
@@ -94,7 +94,7 @@ public final class MoneyboxOta extends Plugin {
  @PluginMethod public void openInstaller(PluginCall call){
   String platform=call.getString("platform");
   if(!"android".equals(platform)&&!"windows".equals(platform)){call.reject("Invalid platform");return;}
-  android.net.Uri uri=android.net.Uri.parse("https://accounting.speed-box.ir/api/v1/download/"+platform);
+  android.net.Uri uri=android.net.Uri.parse("https://web.money-box.workers.dev/api/v1/download/"+platform);
   try{
    getActivity().startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,uri));
    call.resolve();

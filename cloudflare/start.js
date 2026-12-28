@@ -46,14 +46,13 @@
     }
     observer.observe(root,{childList:true});
 
-    function offerRetry(stage, slow = false) {
+    function offerRetry(stage) {
       if (ready) return;
       clearTimeout(timer);
       leaving = false;
       first.dataset.stage = stage;
       wait.hidden = true;
-      retry.querySelector('p').textContent = guide ? 'بررسی اطلاعات قبلی کامل نشد' :
-        slow ? 'بارگذاری طول کشیده است' : 'بارگذاری انجام نشد';
+      retry.querySelector('p').textContent = guide ? 'بررسی اطلاعات قبلی کامل نشد' : 'بارگذاری انجام نشد';
       retry.hidden = false;
     }
 
@@ -116,7 +115,7 @@
       document.head.append(sheet);
     }
     timer = setTimeout(() => {
-      offerRetry(!loaded ? 'module' : !styled ? 'style' : 'startup', true);
+      offerRetry(!loaded ? 'module' : !styled ? 'style' : 'startup');
     }, 12000);
     loadModule();
     loadStyle();
