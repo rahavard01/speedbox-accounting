@@ -1,6 +1,6 @@
 // Only the original app may unlock accounts or render transfer controls.
 (() => {
-  const {entry, style} = document.currentScript.dataset;
+  const {entry, style, deps, styleSize} = document.currentScript.dataset;
   const apple = /iPhone|iPod|iPad/.test(navigator.userAgent) ||
     (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const guide = apple && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
@@ -11,13 +11,15 @@
   const url = new URL(location.href);
   const retried = url.searchParams.has('mb-retry');
   url.searchParams.delete('mb-retry');
+  retry.hidden = true;
   first.className = guide ? 'guide' : 'mb-loading';
   if (guide) first.querySelector('.steps').classList.add('mb-guide');
 
   function launch() {
-    let timer, checkSheet, leaving = false;
+    let timer, leaving = false, ready = false;
     const observer = new MutationObserver(() => {
       if (!root.childElementCount) return;
+      ready = true;
       clearTimeout(timer);
       observer.disconnect();
       if (guide) {
@@ -33,23 +35,30 @@
     });
     observer.observe(root,{childList:true});
 
+    const reason = {
+      style: 'فایل نمایش برنامه دریافت نشد',
+      module: 'دریافت فایل‌های برنامه کامل نشد',
+      startup: 'راه‌اندازی برنامه روی دستگاه کامل نشد',
+      execution: 'اجرای برنامه متوقف شد',
+      navigation: 'اتصال دوباره برقرار نشد'
+    };
     function fail(stage) {
-      if (root.childElementCount) return;
+      if (ready || root.childElementCount) return;
       clearTimeout(timer);
       leaving = false;
       first.dataset.stage = stage;
       wait.hidden = true;
-      if (guide) retry.querySelector('p').textContent = 'بررسی اطلاعات قبلی کامل نشد.';
+      if (guide) retry.querySelector('p').textContent = 'بررسی اطلاعات قبلی کامل نشد';
+      retry.querySelector('small').textContent = reason[stage];
       retry.hidden = false;
     }
 
-    // A new document also releases stuck module loads and pending storage
-    // requests. Preserve reminder links, the installed origin and all user data.
+    // A fresh document clears the browser module map and pending IDB requests.
+    // Never run two entry points against the same vault in a single window.
     function restart() {
-      if (leaving || root.childElementCount) return;
+      if (ready || leaving || root.childElementCount) return;
       leaving = true;
       clearTimeout(timer);
-      clearInterval(checkSheet);
       retry.hidden = true;
       wait.hidden = false;
       const next = new URL(url);
@@ -57,80 +66,83 @@
       timer = setTimeout(() => fail('navigation'), 12000);
       location.replace(next.href);
     }
-    for (const link of first.querySelectorAll('a')) {
-      link.addEventListener('click', event => {
-        event.preventDefault();
-        restart();
-      });
-    }
-
-    // An incomplete module might still run. Restart the document once instead
-    // of injecting another copy while the first one is pending.
-    function stalled(stage) {
+    retry.querySelector('a').addEventListener('click', event => {
+      event.preventDefault();
+      restart();
+    });
+    function recover(stage) {
+      if (ready || leaving || !retry.hidden) return;
       if (apple && !guide && !retried && document.visibilityState === 'visible' &&
           (navigator.onLine || navigator.serviceWorker?.controller)) restart();
       else fail(stage);
     }
-
-    // Never initialize the app twice in one window. Retry only failed resource
-    // loads. An evaluated module must go through the normal lock gate again.
-    function asset(path, fresh) {
-      return fresh ? path + '?mb-retry=' + Date.now() : path;
-    }
-    function loadApp(second = false) {
-      const app = document.createElement('script');
-      app.type = 'module';
-      app.src = asset(entry, retried || second);
-      app.onerror = () => {
-        if (!leaving && !root.childElementCount) {
-          if (second) fail('module');
-          else loadApp(true);
-        }
-      };
-      app.onload = () => {
-        if (leaving || root.childElementCount) return;
-        clearTimeout(timer);
-        // DeviceGate renders nothing until its initial IndexedDB read returns.
-        timer = setTimeout(() => stalled('startup'), 10000);
-      };
-      document.head.append(app);
+    function watch(stage, ms) {
+      clearTimeout(timer);
+      first.dataset.stage = stage;
+      timer = setTimeout(() => recover(stage), ms);
     }
 
-    function loadStyle(second = false) {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = asset(style, retried || second);
-      let settled = false;
-      function finish(ok) {
-        if (settled || leaving) return;
-        settled = true;
-        clearInterval(checkSheet);
-        clearTimeout(timer);
-        if (!ok) {
-          css.remove();
-          if (second) fail('style');
-          else loadStyle(true);
-          return;
+    // WebKit can block painting behind a <link> and throw when reading
+    // cssRules after an interrupted transfer. Fetch the same-origin Vite
+    // stylesheet as data instead. Its font and image URLs are root-relative.
+    async function stylesheet() {
+      const controller = new AbortController();
+      async function read(path) {
+        const response = await fetch(path, {
+          mode:'same-origin', redirect:'error', signal:controller.signal
+        });
+        if (!response.ok || !/^text\/css\b/i.test(response.headers.get('content-type') || '')) {
+          throw Error('Missing stylesheet');
         }
-        timer = setTimeout(() => stalled('module'), 25000);
-        loadApp();
+        const text = await response.text();
+        if (text.length !== Number(styleSize)) throw Error('Incomplete stylesheet');
+        return text;
       }
-      css.onerror = () => finish(false);
-      css.onload = () => finish(true);
-      // Also accept an applied same-origin stylesheet if its load event is lost.
-      checkSheet = setInterval(() => {
-        if (css.sheet?.cssRules.length) finish(true);
-      }, 400);
-      timer = setTimeout(() => finish(false), 10000);
-      document.head.append(css);
+      // A slow connection can still finish the original while we try again.
+      let backoff, wake;
+      const delay = new Promise(resolve => { wake = resolve; backoff = setTimeout(resolve, 8000); });
+      const primary = read(style);
+      primary.catch(wake);
+      const fallback = delay.then(() => read(style+'?mb-retry='+Date.now()));
+      try {
+        const css = document.createElement('style');
+        css.textContent = await Promise.any([primary, fallback]);
+        document.head.append(css);
+      } finally {
+        clearTimeout(backoff);
+        controller.abort();
+      }
     }
-    if (!retried) {
-      const preload = document.createElement('link');
-      preload.rel = 'modulepreload';
-      preload.href = entry;
-      document.head.append(preload);
+
+    // Direct imports start all static dependencies alongside CSS. No
+    // modulepreload and no dependency on a module script's load event.
+    async function load() {
+      let styled = false, dependenciesReady = false;
+      const progress = () => !leaving && retry.hidden && watch(dependenciesReady && !styled ? 'style' : 'module', 25000);
+      progress();
+      const css = stylesheet().then(() => { styled = true; progress(); }, () => { throw 'style'; });
+      const modules = Promise.all(deps.split(' ').map(path => import(path).then(progress)))
+        .then(() => { dependenciesReady = true; progress(); });
+      try {
+        await Promise.all([css, modules]);
+      } catch (error) {
+        if (leaving || ready) return;
+        if (error === 'style') fail('style');
+        else recover('module');
+        return;
+      }
+      if (ready || leaving || !retry.hidden) return;
+      watch('module', 25000);
+      try {
+        await import(retried ? entry+'?mb-retry='+Date.now() : entry);
+      } catch (error) {
+        recover(error instanceof TypeError ? 'module' : 'execution');
+        return;
+      }
+      // DeviceGate renders nothing until its initial IndexedDB read returns.
+      if (!ready && !leaving && retry.hidden) watch('startup', 10000);
     }
-    loadStyle();
+    void load();
   }
 
   async function start() {

@@ -6,9 +6,9 @@ html:has(#mb-first:not(.ready)){background:#111318}
 body:has(#mb-first){margin:0}
 #mb-first{box-sizing:border-box;background:radial-gradient(ellipse at 50% 0,#16312f,transparent 54%),#111318;color:#edf1f9;min-height:100vh;min-height:100dvh;padding:32px clamp(14px,5vw,22px);font:15px/1.8 -apple-system,system-ui,sans-serif;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);--mint:#58dfc4}
 #mb-first section{width:min(100%,448px);min-width:0;text-align:center}
-#mb-first header{display:flex;justify-content:center;align-items:center;gap:11px;margin-bottom:28px}
-#mb-first header svg{width:54px;height:54px;border-radius:15px}
-#mb-first strong{font:800 27px/1.3 -apple-system,system-ui,sans-serif;color:var(--mint);background:linear-gradient(105deg,#b9c9ff,#64e1d9);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#mb-first header{display:flex;justify-content:center;align-items:center;flex-direction:column;gap:14px;margin-bottom:14px}
+#mb-first header svg{width:76px;height:76px;border-radius:18px}
+#mb-first strong{font:800 27px/1.3 MBGuide,-apple-system,system-ui,sans-serif;color:var(--mint);background:linear-gradient(135deg,#b8b5ff,#58e3c8);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 #mb-first:not(.mb-loading){background:radial-gradient(ellipse at 50% 18%,#112b2c,transparent 54%),#0e1015;padding-bottom:clamp(32px,13dvh,128px)}
 #mb-first:not(.mb-loading) header{flex-direction:column;gap:12px;margin-bottom:20px}
 #mb-first:not(.mb-loading) header svg{width:clamp(66px,19.5vw,84px);height:auto;aspect-ratio:1;border-radius:25%}
@@ -61,8 +61,27 @@ body:has(#mb-first.ready + #root .mb-install){
  #mb-first.ready + #root .mb-guide:not(:has(> .mb-form,> p)){padding-bottom:clamp(0px,calc(13dvh - 32px),96px)}
  @media(max-height:660px){#mb-first.ready + #root .mb-install{padding-bottom:20px}#mb-first.ready + #root .mb-guide:not(:has(> .mb-form,> p)){padding-bottom:0}}
 }
-#mb-first .later{animation:mb-later 0s 14s both}
-@keyframes mb-later{from{visibility:hidden}to{visibility:visible}}
+#mb-first .wait p{display:flex;justify-content:center;align-items:center;gap:7px}
+#mb-first .pulse{display:flex;direction:ltr;gap:4px}
+#mb-first .pulse i{width:5px;height:5px;border-radius:50%;background:var(--mint);animation:mb-pulse 1.2s ease-in-out infinite}
+#mb-first .pulse i:nth-child(2){animation-delay:.15s}
+#mb-first .pulse i:nth-child(3){animation-delay:.3s}
+@keyframes mb-pulse{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){#mb-first .pulse i{animation:none}}
+#mb-first.mb-loading .state{min-height:116px}
+@media(min-height:450px){#mb-first.mb-loading section{padding-top:90px}}
+#mb-first .state{display:grid}
+#mb-first .state>*{grid-area:1/1}
+#mb-first .guide-note:empty{display:none}
+/* Only if the external launcher itself never arrives. Once JS starts it
+   owns both states and there is a single retry action. */
+#mb-first:not([class]) #mb-retry{visibility:hidden;animation:mb-show 0s 20s forwards}
+#mb-first:not([class]) .wait{animation:mb-hide 0s 20s forwards}
+@keyframes mb-show{to{visibility:visible}}
+@keyframes mb-hide{to{visibility:hidden}}
+@supports (-webkit-touch-callout:none){@media (display-mode:browser) and (pointer:coarse){
+ #mb-first:not([class]) .state{display:none}
+}}
 </style>
 <div id="mb-first" dir="rtl"><section>
 <header dir="ltr"><!--brand--><strong>MONEYBOX</strong></header>
@@ -73,6 +92,7 @@ body:has(#mb-first.ready + #root .mb-install){
 <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8m-4-4v8"/></svg><div><b dir="ltr" lang="en">Add to Home Screen</b><small>از منو این گزینه را انتخاب کنید.</small></div></li>
 <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><div><b dir="ltr" lang="en">Add</b><small>برای افزودن برنامه، روی این گزینه بزنید.</small></div></li>
 </ol></div>
-<div class="wait"><p role="status">در حال بارگذاری…</p><div class="later"><a href="/?mb-retry=1">تلاش دوباره</a></div></div>
-<div id="mb-retry" hidden><p role="alert">بارگذاری انجام نشد</p><a href="/?mb-retry=1">تلاش دوباره</a></div>
-</section></div>
+<div class="state">
+<div class="wait"><p role="status">در حال بارگذاری<span class="pulse" aria-hidden="true"><i></i><i></i><i></i></span></p></div>
+<div id="mb-retry"><p role="alert">بارگذاری انجام نشد</p><small class="guide-note"></small><a href="/?mb-retry=1">تلاش دوباره</a></div>
+</div></section></div>
