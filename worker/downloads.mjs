@@ -37,23 +37,75 @@ export function installers(release) {
   return result;
 }
 
+async function fromApi(fetcher) {
+  let response;
+  try {
+    response = await fetcher(
+      'https://api.github.com/repos/' + repo + '/releases/latest',
+      {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(3500),
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'MONEYBOX-Downloads',
+        },
+      },
+    );
+    if (!response.ok) return null;
+  } catch {
+    return null;
+  }
+  return installers(await response.json());
+}
+
+// The REST API can be rate-limited on shared Worker egress addresses.
+// Resolve only the official stable release and validate both installer sizes.
+// No user-provided URL, redirect target, or credentials are forwarded.
+async function fromPublicRelease(fetcher) {
+  const root = 'https://github.com/' + repo + '/releases/';
+  const options = {
+    method: 'HEAD',
+    redirect: 'manual',
+    signal: AbortSignal.timeout(5000),
+    headers: { 'User-Agent': 'MONEYBOX-Downloads' },
+  };
+  const latest = await fetcher(root + 'latest', options);
+  const location = latest.headers.get('location') ?? '';
+  const tag = location.slice((root + 'tag/').length);
+  if (latest.status !== 302 || location !== root + 'tag/' + tag)
+    throw Error('Invalid release location');
+  const match = /^v(\d+\.\d+\.\d+)-build\.\d+\.\d+$/.exec(tag);
+  if (!match) throw Error('Invalid release tag');
+  const assets = await Promise.all(
+    Object.values(platforms).map(async ([label, ext]) => {
+      const name = 'MONEYBOX-' + label + '-' + match[1] + '.' + ext;
+      const redirect = await fetcher(
+        root + 'download/' + tag + '/' + name,
+        options,
+      );
+      if (redirect.status !== 302) throw Error('Missing installer');
+      const target = new URL(redirect.headers.get('location'));
+      if (
+        target.origin !== 'https://release-assets.githubusercontent.com' ||
+        target.username ||
+        target.password
+      )
+        throw Error('Invalid asset host');
+      const head = await fetcher(target.href, options);
+      const size = Number(head.headers.get('content-length'));
+      if (head.status !== 200 || !Number.isSafeInteger(size) || size <= 0)
+        throw Error('Invalid installer metadata');
+      return { name, size, state: 'uploaded' };
+    }),
+  );
+  return installers({ tag_name: tag, assets });
+}
+
 async function latest(fetcher, cache) {
   const key = 'https://accounting.speed-box.ir/api/v1/downloads/cache-v1';
   const hit = await cache?.match(key).catch(() => undefined);
   if (hit) return hit.json();
-  const response = await fetcher(
-    'https://api.github.com/repos/' + repo + '/releases/latest',
-    {
-      redirect: 'error',
-      signal: AbortSignal.timeout(7500),
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'MONEYBOX-Downloads',
-      },
-    },
-  );
-  if (!response.ok) throw Error('GitHub unavailable');
-  const files = installers(await response.json());
+  const files = (await fromApi(fetcher)) ?? (await fromPublicRelease(fetcher));
   await cache
     ?.put(
       key,

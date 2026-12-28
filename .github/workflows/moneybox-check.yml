@@ -58,7 +58,12 @@ jobs:
           const cache={match:async()=>cached?.clone(),put:async(k,r)=>{cached=r}};
           const root = 'https://accounting.speed-box.ir/api/v1/download';
           const info = await (await downloadRoute(new Request(root+'s'),json,fetch,cache)).json();
+          const withoutApi=(url,opts)=>url.startsWith('https://api.github.com/')?new Response(null,{status:429}):fetch(url,opts);
+          const fallback=await downloadRoute(new Request(root+'s'),json,withoutApi);
+          if(fallback.status!==200) throw Error('Public GitHub Releases fallback failed');
+          const alternate=await fallback.json();
           for(const os of ['android','windows']){
+            if(alternate[os]?.size!==info[os]?.size || alternate[os]?.version!==info[os]?.version) throw Error('Inconsistent release metadata: '+os);
             const res=await downloadRoute(new Request(root+'/'+os),json,fetch,cache);
             if(res.status!==302) throw Error('Missing '+os+' installer');
             const file=await fetch(res.headers.get('location'),{method:'HEAD',signal:AbortSignal.timeout(20000)});

@@ -7,7 +7,7 @@ const TAG=/^v(\d+\.\d+\.\d+)-build\.(\d+)\.(\d+)$/;
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 function headers(token,accept){return {...(token?{Authorization:'Bearer '+token}:{}),Accept:accept,'X-GitHub-Api-Version':'2022-11-28','User-Agent':'MONEYBOX-Release-Distribution'};}
 async function release(token,tag,fetcher){
- const r=await fetcher(API+'/releases/'+(tag?'tags/'+encodeURIComponent(tag):'latest'),{headers:headers(token,'application/vnd.github+json'),redirect:'error'});
+ const r=await fetcher(API+'/releases/'+(tag?'tags/'+encodeURIComponent(tag):'latest'),{headers:headers(token,'application/vnd.github+json'),redirect:'manual'});
  if(!r.ok)throw Error('release lookup');
  const rel=await r.json(),match=TAG.exec(rel.tag_name||'');
  if(rel.draft||rel.prerelease||!match||!Array.isArray(rel.assets))return null;
@@ -23,7 +23,7 @@ async function assetResponse(token,id,fetcher){
   const target=new URL(response.headers.get('Location'));
   if(target.protocol!=='https:'||!['release-assets.githubusercontent.com','objects.githubusercontent.com','github-production-release-asset-2e65be.s3.amazonaws.com'].includes(target.hostname))throw Error('unexpected release asset host');
   // The temporary URL authenticates itself; do not forward the GitHub token.
-  response=await fetcher(target.href,{redirect:'error'});
+  response=await fetcher(target.href,{redirect:'manual'});
  }
  if(!response.ok||(response.headers.get('Content-Type')||'').includes('application/json'))throw Error('asset download');
  return response;
