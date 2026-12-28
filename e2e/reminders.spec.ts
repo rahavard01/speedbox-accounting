@@ -10,7 +10,16 @@ test('reminder list, exact-time badge, single form and equal desktop dropdown wi
  await form.getByLabel('عنوان',{exact:true}).fill('موعد امروز');await form.getByLabel('ساعت',{exact:true}).fill('0900');await form.getByRole('button',{name:'ثبت یادآوری',exact:true}).click();
  const row=page.locator('[data-reminder-group=due] .mb-line');await expect(row).toHaveCount(1);await expect(row).toContainText('موعد امروز');await expect(nav.locator('em')).toHaveText('۱');
  await row.getByRole('button',{name:'انجام شد',exact:true}).click();await expect(nav.locator('em')).toHaveCount(0);await expect(page.locator('[data-reminder-group=done]')).toHaveCount(0);await page.locator('.reminder-summary button').filter({hasText:'انجام‌شده'}).click();const completed=page.locator('[data-reminder-group=done] .mb-line');await expect(completed).toContainText('موعد امروز');await expect(completed.getByRole('button')).toHaveCount(1);await expect(completed.getByRole('button',{name:'حذف',exact:true})).toHaveAttribute('data-tone','danger');page.once('dialog',d=>d.accept());await completed.getByRole('button',{name:'حذف',exact:true}).click();await expect(completed).toHaveCount(0);await page.locator('.reminder-summary button').filter({hasText:'انجام‌شده'}).click();
- await page.getByRole('button',{name:'یادآوری جدید',exact:true}).click();await form.getByLabel('عنوان',{exact:true}).fill('موعد امشب');await form.getByLabel('ساعت',{exact:true}).fill('2100');await form.getByRole('button',{name:'ثبت یادآوری',exact:true}).click();
+ await expect(page.locator('.reminder-summary button[aria-pressed=true]')).toHaveCount(0);
+ await page.getByRole('button',{name:'یادآوری جدید',exact:true}).click();
+ // RecordEditor moves focus on the next frame. Let it finish before typing.
+ await expect(form).toBeFocused();
+ await form.getByLabel('عنوان',{exact:true}).fill('موعد امشب');
+ const time = form.getByLabel('ساعت',{exact:true});
+ await time.fill('2100');
+ await expect(time).toHaveValue('۲۱:۰۰');
+ await form.getByRole('button',{name:'ثبت یادآوری',exact:true}).click();
+ await expect(form).toHaveCount(0);
  await expect(page.locator('[data-reminder-group=waiting] .mb-line')).toContainText('موعد امشب');await expect(nav.locator('em')).toHaveCount(0);
  await page.setViewportSize({width:390,height:844});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

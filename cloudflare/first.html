@@ -26,7 +26,8 @@ body:has(#mb-first){margin:0}
 #mb-first li b{display:block;font-size:16px;line-height:22px;font-weight:650;color:#f4f6fb}
 #mb-first small{display:block;color:#b5bfce;font-size:14px;line-height:22px;font-weight:400;margin-top:4px}
 #mb-first .wait,#mb-retry{font:400 15px/26px MBGuide,-apple-system,system-ui,sans-serif}
-#mb-first .wait p,#mb-retry p{margin:0}
+#mb-first .wait p,#mb-retry p{margin:0;line-height:inherit}
+#mb-retry{display:grid;justify-items:center;align-content:start}
 #mb-first a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:120px;margin-top:6px;color:var(--mint);font-weight:600;text-decoration:none;touch-action:manipulation;border-radius:12px}
 #mb-first a:active{background:#1c3338}
 #mb-first [hidden]{display:none!important}
@@ -73,8 +74,10 @@ body:has(#mb-first.ready + #root .mb-install){
 @keyframes mb-pulse{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){#mb-first .pulse i{animation:none}}
 /* Reserve retry space below the status without moving the mark. */
-@media(min-height:450px){
+@media(min-height:310px){
  #mb-first:not(.guide) .state{--retry-space:58px;min-height:calc(26px + var(--retry-space));margin-bottom:calc(-1 * var(--retry-space))}
+}
+@media(min-height:450px){
  #mb-first.mb-loading{padding-bottom:calc(32px + 6dvh)}
  @media(display-mode:standalone){#mb-first:not([class]){padding-bottom:calc(32px + 6dvh)}}
 }

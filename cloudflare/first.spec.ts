@@ -77,6 +77,20 @@ test.describe('installed launch recovery',()=>{
     await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
   });
 
+  test('short landscape keeps the mark still and retry fully visible',async({page})=>{
+    await page.setViewportSize({width:844,height:390});
+    let release!:()=>void;
+    const pause = new Promise<void>(resolve=>{release=resolve});
+    await page.route('**/assets/views-*.js*',async route=>{await pause;await route.abort()});
+    await page.goto('/?mb-retry=1',{waitUntil:'commit'});
+    const icon = page.locator('#mb-first.mb-loading header svg');
+    await expect(icon).toBeVisible();
+    const before = await icon.boundingBox();
+    release();
+    await expect(page.locator('#mb-retry a')).toBeInViewport({ratio:1});
+    expect(await icon.boundingBox()).toEqual(before);
+  });
+
   test('slow launch never shows the old 14-second retry alongside the status',async({page})=>{
     let release!:()=>void;
     const pause = new Promise<void>(resolve=>{ release=resolve; });
