@@ -67,7 +67,7 @@ jobs:
           }
           JS
       - run: npx playwright install chromium
-      - run: npx playwright test e2e/downloads.spec.ts e2e/reminders.spec.ts --project=chromium
+      - run: npx playwright test e2e/downloads.spec.ts e2e/reminders.spec.ts e2e/login.spec.ts e2e/bank-layout.spec.ts e2e/offline.spec.ts e2e/ocr.spec.ts --project=chromium --workers=2
   deploy:
     needs: [connection, build]
     if: github.repository == 'rahavard01/speedbox-accounting' && github.ref == 'refs/heads/main'
