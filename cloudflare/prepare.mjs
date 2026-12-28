@@ -5,10 +5,7 @@ import assert from 'node:assert/strict';
 import {webBuild} from './web-build.mjs';
 const file = 'dist/index.html';
 const html = await readFile(file,'utf8');
-const entry = html.match(/<script type="module" crossorigin src="(\/assets\/index-[\w-]+\.js)"><\/script>/);
-const style = html.match(/<link rel="stylesheet" crossorigin href="(\/assets\/index-[\w-]+\.css)">/);
-assert(entry && style && html.includes('<div id="root"></div>'), 'Unexpected Vite shell');
-const web = await webBuild();
+const web = webBuild(html);
 const local = path => readFile(new URL(path,import.meta.url),'utf8');
 // Run after the two mount points without an extra startup request.
 const boot = (await local('start.js')).replaceAll('\r\n','\n');
@@ -29,6 +26,6 @@ const shell = (await local('first.html'))
   .replace('</style>',()=>'</style><script>'+theme+'</script>')
   .replace('<!--brand-->',()=>logo)
   .replace('<!--fa-font-->',fa[0]).replace('<!--en-font-->',en[0]);
-const tag = '<script data-entry="'+web.entry+'" data-deps="'+web.deps.join(' ')+'" data-style="'+web.style+'" data-style-size="'+css.length+'">'+boot+'</script>';
-await writeFile(file,html.replace(entry[0],'').replace(style[0],'')
-  .replace('<div id="root"></div>',()=>shell+'<div id="root"></div>'+tag));
+// scripts/sw.mjs reads these three attributes to cache the complete startup set.
+const tag = '<script data-entry="'+web.entry+'" data-deps="bundled" data-style="'+web.style+'">'+boot+'</script>';
+await writeFile(file,web.shell.replace('<div id="root"></div>',()=>shell+'<div id="root"></div>'+tag));

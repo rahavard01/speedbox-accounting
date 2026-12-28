@@ -1,6 +1,6 @@
 // Only the original app may unlock accounts or render transfer controls.
 (() => {
-  const {entry, style, deps, styleSize} = document.currentScript.dataset;
+  const {entry, style} = document.currentScript.dataset;
   const apple = /iPhone|iPod|iPad/.test(navigator.userAgent) ||
     (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const guide = apple && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
@@ -16,9 +16,13 @@
   if (guide) first.querySelector('.steps').classList.add('mb-guide');
 
   function launch() {
-    let timer, leaving = false, ready = false;
-    const observer = new MutationObserver(() => {
-      if (!root.childElementCount) return;
+    let timer, leaving = false, ready = false, styled = false, loaded = false;
+    let sheet, checkStyle;
+    root.hidden = true;
+    const observer = new MutationObserver(finish);
+    function finish() {
+      if (ready || leaving || !root.childElementCount || !styled) return;
+      root.hidden = false;
       ready = true;
       clearTimeout(timer);
       observer.disconnect();
@@ -39,115 +43,83 @@
         current.searchParams.delete('mb-retry');
         history.replaceState(history.state, '', current);
       }
-    });
+    }
     observer.observe(root,{childList:true});
 
-    function fail(stage) {
-      if (ready || root.childElementCount) return;
+    function offerRetry(stage, slow = false) {
+      if (ready) return;
       clearTimeout(timer);
       leaving = false;
       first.dataset.stage = stage;
       wait.hidden = true;
-      if (guide) retry.querySelector('p').textContent = 'بررسی اطلاعات قبلی کامل نشد';
+      retry.querySelector('p').textContent = guide ? 'بررسی اطلاعات قبلی کامل نشد' :
+        slow ? 'بارگذاری طول کشیده است' : 'بارگذاری انجام نشد';
       retry.hidden = false;
     }
 
     // A fresh document clears the browser module map and pending IDB requests.
     // Never run two entry points against the same vault in a single window.
     function restart() {
-      if (ready || leaving || root.childElementCount) return;
+      if (ready || leaving) return;
       leaving = true;
       clearTimeout(timer);
       retry.hidden = true;
       wait.hidden = false;
       const next = new URL(url);
       next.searchParams.set('mb-retry', String(Date.now()));
-      timer = setTimeout(() => fail('navigation'), 6000);
+      timer = setTimeout(() => { offerRetry('navigation'); finish(); }, 12000);
       location.replace(next.href);
     }
     retry.querySelector('a').addEventListener('click', event => {
       event.preventDefault();
       restart();
     });
-    function recover(stage) {
-      if (ready || leaving || !retry.hidden) return;
-      if (apple && !guide && !retried && document.visibilityState === 'visible' &&
-          (navigator.onLine || navigator.serviceWorker?.controller)) restart();
-      else fail(stage);
-    }
-    function watch(stage, ms) {
-      clearTimeout(timer);
-      first.dataset.stage = stage;
-      timer = setTimeout(() => recover(stage), ms);
-    }
-
-    // WebKit can block painting behind a <link> and throw when reading
-    // cssRules after an interrupted transfer. Fetch the same-origin Vite
-    // stylesheet as data instead. Its font and image URLs are root-relative.
-    async function stylesheet() {
-      const controller = new AbortController();
-      async function read(path) {
-        const response = await fetch(path, {
-          mode:'same-origin', redirect:'error', signal:controller.signal,
-          cache:path === style ? 'force-cache' : 'reload'
-        });
-        if (!response.ok || !/^text\/css\b/i.test(response.headers.get('content-type') || '')) {
-          throw Error('Missing stylesheet');
-        }
-        const text = await response.text();
-        if (text.length !== Number(styleSize)) throw Error('Incomplete stylesheet');
-        return text;
-      }
-      // A slow connection can still finish the original while we try again.
-      let backoff, wake;
-      const delay = new Promise(resolve => { wake = resolve; backoff = setTimeout(resolve, 2400); });
-      const primary = read(style);
-      primary.catch(wake);
-      const fallback = delay.then(() => read(style+'?mb-retry='+Date.now()));
-      try {
-        const css = document.createElement('style');
-        css.textContent = await Promise.any([primary, fallback]);
-        document.head.append(css);
-      } finally {
-        clearTimeout(backoff);
-        controller.abort();
-      }
+    // As in the original app, let the browser fetch and run Vite's complete
+    // module alongside its stylesheet. Only retry a failed resource, once.
+    // A slow download or a slow vault read must never reload the document.
+    function loadModule(second = false) {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.crossOrigin = 'anonymous';
+      script.src = second ? entry+'?mb-retry='+Date.now() : entry;
+      script.onload = () => { loaded = true; };
+      script.onerror = () => {
+        if (ready || leaving || root.childElementCount) return;
+        if (!second) loadModule(true);
+        else offerRetry('module');
+      };
+      document.head.append(script);
     }
 
-    // Fetch the entry in parallel, but never run it before CSS is ready.
-    // The module map deduplicates the preload and import in supporting engines.
-    async function load() {
-      const main = retried ? entry+'?mb-retry='+Date.now() : entry;
-      const preload = document.createElement('link');
-      preload.rel = 'modulepreload';
-      preload.href = main;
-      document.head.append(preload);
-      // A single deadline covers ALL downloads. Do not reset it for each file.
-      // One fresh document is allowed for a stalled Apple module map.
-      watch('module', apple && !guide && !retried ? 6000 : 9000);
-      let styled = false;
-      const css = stylesheet().then(() => { styled = true; }, () => { throw 'style'; });
-      const modules = Promise.all(deps.split(' ').map(path => import(path)))
-        .then(() => { if (!styled && retry.hidden && !leaving) first.dataset.stage = 'style'; });
-      try {
-        await Promise.all([css, modules]);
-      } catch (error) {
-        if (leaving || ready || !retry.hidden) return;
-        if (error === 'style') fail('style');
-        else recover('module');
-        return;
-      }
-      if (ready || leaving || !retry.hidden) return;
-      try {
-        await import(main);
-      } catch (error) {
-        recover(error instanceof TypeError ? 'module' : 'execution');
-        return;
-      }
-      // Never bypass the local lock while waiting for IndexedDB.
-      if (!ready && !leaving && retry.hidden) watch('startup', 5000);
+    function styleReady() {
+      styled = true;
+      clearInterval(checkStyle);
+      finish();
     }
-    void load();
+    function loadStyle(second = false) {
+      sheet = document.createElement('link');
+      sheet.rel = 'stylesheet';
+      sheet.crossOrigin = 'anonymous';
+      sheet.href = second ? style+'?mb-retry='+Date.now() : style;
+      sheet.onload = styleReady;
+      sheet.onerror = () => {
+        clearInterval(checkStyle);
+        sheet.remove();
+        if (ready || leaving) return;
+        if (!second) loadStyle(true);
+        else offerRetry('style');
+      };
+      // Some WebKit loads omit the load event. Never read cssRules.
+      checkStyle = setInterval(() => {
+        if (sheet.sheet) styleReady();
+      }, 150);
+      document.head.append(sheet);
+    }
+    timer = setTimeout(() => {
+      offerRetry(!loaded ? 'module' : !styled ? 'style' : 'startup', true);
+    }, 12000);
+    loadModule();
+    loadStyle();
   }
 
   async function start() {

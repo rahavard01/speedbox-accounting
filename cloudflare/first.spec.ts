@@ -24,33 +24,6 @@ test('Home Screen opens the app, not the Safari guide',async({page})=>{
   await expect(page.locator('.mobile-dock')).toBeVisible({timeout:15000});
   await expect(page.locator('#mb-first,.mb-install')).toHaveCount(0);
 });
-test('failed stylesheet on Home Screen offers retry with no account data',async({page})=>{
-  await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
-  let offline = true;
-  const errors: string[] = [];
-  page.on('pageerror', e=>errors.push(e.message));
-  await page.route(/\/assets\/index-.*\.css/, async r=>{
-    if(!offline) return r.continue();
-    await new Promise(resolve=>setTimeout(resolve,600));
-    return r.abort();
-  });
-  await page.goto('/?mb-retry=1',{waitUntil:'commit'});
-  const icon = page.locator('#mb-first.mb-loading header svg');
-  await expect(icon).toBeVisible();
-  const before = await icon.boundingBox();
-  await expect(page.locator('#mb-retry a')).toBeVisible();
-  expect(await icon.boundingBox()).toEqual(before);
-  await expect(page.locator('#root > *, input')).toHaveCount(0);
-  await expect(page.locator('#mb-retry p')).toHaveText('بارگذاری انجام نشد');
-  await expect(page.locator('#mb-retry small')).toHaveCount(0);
-  await expect(page.locator('#mb-retry a')).toHaveCSS('margin-top','18px');
-  expect(errors).toEqual([]);
-  offline = false;
-  await page.locator('#mb-retry a').tap();
-  await expect(page.locator('.mobile-dock')).toBeVisible({timeout:12000});
-  await expect(page.locator('#mb-first')).toHaveCount(0);
-  expect(new URL(page.url()).search).toBe('');
-});
 test('install guide uses local Vazirmatn and scales from narrow to large phones',async({page})=>{
   await page.goto('/');
   const guide=page.locator('#mb-first');
@@ -87,6 +60,34 @@ test.describe('installed launch recovery',()=>{
     await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
   });
 
+  // Prevent the service worker from recovering the CSS from its own cache.
+  test('failed stylesheet on Home Screen offers retry without displaying account data',async({page})=>{
+    let offline = true;
+    const errors: string[] = [];
+    page.on('pageerror', e=>errors.push(e.message));
+    await page.route(/\/assets\/index-.*\.css/, async r=>{
+      if(!offline) return r.continue();
+      await new Promise(resolve=>setTimeout(resolve,600));
+      return r.abort();
+    });
+    await page.goto('/?mb-retry=1',{waitUntil:'commit'});
+    const icon = page.locator('#mb-first.mb-loading header svg');
+    await expect(icon).toBeVisible();
+    const before = await icon.boundingBox();
+    await expect(page.locator('#mb-retry a')).toBeVisible();
+    expect(await icon.boundingBox()).toEqual(before);
+    await expect(page.locator('#root')).toBeHidden();
+    await expect(page.locator('#mb-retry p')).toHaveText('بارگذاری انجام نشد');
+    await expect(page.locator('#mb-retry small')).toHaveCount(0);
+    await expect(page.locator('#mb-retry a')).toHaveCSS('margin-top','18px');
+    expect(errors).toEqual([]);
+    offline = false;
+    await page.locator('#mb-retry a').tap();
+    await expect(page.locator('.mobile-dock')).toBeVisible({timeout:12000});
+    await expect(page.locator('#mb-first')).toHaveCount(0);
+    expect(new URL(page.url()).search).toBe('');
+  });
+
   test('desktop sign-in keeps the launch screen spacing below the wordmark',async({page})=>{
     await page.setViewportSize({width:1366,height:864});
     await page.addInitScript(()=>{
@@ -109,7 +110,7 @@ test.describe('installed launch recovery',()=>{
     await page.setViewportSize({width:844,height:390});
     let release!:()=>void;
     const pause = new Promise<void>(resolve=>{release=resolve});
-    await page.route('**/assets/views-*.js*',async route=>{await pause;await route.abort()});
+    await page.route('**/assets/index-*.js*',async route=>{await pause;await route.abort()});
     await page.goto('/?mb-retry=1',{waitUntil:'commit'});
     const icon = page.locator('#mb-first.mb-loading header svg');
     await expect(icon).toBeVisible();
@@ -136,9 +137,9 @@ test.describe('installed launch recovery',()=>{
     await expect(page.locator('.mobile-dock')).toBeVisible({timeout:8000});
   });
 
-  test('a failed dependency gives one error, tap starts a clean launch',async({page})=>{
+  test('a failed entry gives one error, tap starts a clean launch',async({page})=>{
     let offline = true;
-    await page.route('**/assets/views-*.js*', r=>offline ? r.abort() : r.continue());
+    await page.route('**/assets/index-*.js*', r=>offline ? r.abort() : r.continue());
     await page.goto('/?mb-retry=1&page=reminders#reminder=test');
     await expect(page.locator('#mb-first[data-stage=module] #mb-retry a')).toBeVisible();
     await expect(page.locator('#mb-first .wait')).toBeHidden();
@@ -151,16 +152,25 @@ test.describe('installed launch recovery',()=>{
     expect(new URL(page.url()).searchParams.has('mb-retry')).toBe(false);
   });
 
-  test('CSS and smaller modules load concurrently and a stuck stylesheet gets a second chance',async({page})=>{
-    let blocked = false;
-    await page.route('**/assets/index-*.css',()=>{ blocked=true; });
-    const modules = new Set<string>();
-    page.on('request',r=>{if(/\/assets\/(framework|ledger|views)-/.test(r.url())) modules.add(r.url())});
+  test('the single Vite entry and stylesheet start together and late CSS cannot expose unstyled content',async({page})=>{
+    let release!:()=>void;
+    const pause = new Promise<void>(resolve=>{release=resolve});
+    const requests:string[]=[];
+    await page.route(/\/assets\/.*\.(js|css)$/,async route=>{
+      requests.push(new URL(route.request().url()).pathname);
+      await pause;
+      await route.continue();
+    });
     await page.goto('/',{waitUntil:'commit'});
-    await expect.poll(()=>modules.size).toBe(3);
-    expect(blocked).toBe(true);
-    await expect(page.locator('#root > *')).toHaveCount(0);
-    await expect(page.locator('.mobile-dock')).toBeVisible({timeout:13000});
+    await expect.poll(()=>requests.length).toBe(2);
+    expect(requests.sort()).toEqual([
+      await page.locator('script[data-entry]').getAttribute('data-entry'),
+      await page.locator('script[data-entry]').getAttribute('data-style')
+    ].sort());
+    await expect(page.locator('#root')).toBeHidden();
+    release();
+    await expect(page.locator('.mobile-dock')).toBeVisible({timeout:8000});
+    expect(requests).toHaveLength(2);
   });
 
   for(const ext of ['css','js']) {
@@ -183,13 +193,15 @@ test.describe('installed launch recovery',()=>{
     await expect(page.locator('.mobile-dock')).toBeVisible({timeout:8000});
   });
 
-  test('restarts a stalled security read once and keeps the original URL',async({page})=>{
+  test('a manual restart after a stalled security read preserves the original URL',async({page})=>{
     await page.addInitScript(()=>{
       if(!location.search.includes('mb-retry'))Object.defineProperty(IDBFactory.prototype,'open',{value:()=>new EventTarget()});
     });
     await page.goto('/?source=home#test');
     await expect(page.locator('.wait p')).toHaveText('در حال بارگذاری');
-    await expect(page.locator('.mobile-dock')).toBeVisible({timeout:20000});
+    await expect(page.locator('#mb-retry a')).toBeVisible({timeout:16000});
+    await page.locator('#mb-retry a').tap();
+    await expect(page.locator('.mobile-dock')).toBeVisible({timeout:8000});
     expect(new URL(page.url()).search+new URL(page.url()).hash).toBe('?source=home#test');
   });
 
@@ -202,7 +214,7 @@ test.describe('installed launch recovery',()=>{
     await expect(page.locator('#root > *')).toHaveCount(0);
     await expect(page.locator('#mb-first .wait')).toBeHidden();
     await expect(page.locator('#mb-first')).toHaveAttribute('data-stage','startup');
-    await expect(page.locator('#mb-retry p')).toHaveText('بارگذاری انجام نشد');
+    await expect(page.locator('#mb-retry p')).toHaveText('بارگذاری طول کشیده است');
     await expect(page.locator('#mb-retry small')).toHaveCount(0);
     await page.evaluate(()=>sessionStorage.setItem('resume-test','yes'));
     await page.locator('#mb-retry a').tap();
@@ -210,19 +222,31 @@ test.describe('installed launch recovery',()=>{
   });
 });
 
-test('an unresponsive module request recovers in a new document',async({page})=>{
-  let pending = false;
-  await page.addInitScript(()=>{
-    Object.defineProperty(navigator,'standalone',{value:true});
-    // Shorten only the module watchdog for this simulated network stall.
-    const schedule=window.setTimeout.bind(window);
-    window.setTimeout=(fn,ms,...args)=>schedule(fn,ms===6000 ? 1200 : ms,...args);
+test('a very slow first transfer finishes in the same window and can post a receipt',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+  let documents=0, transfers=0, release!:()=>void;
+  const pause=new Promise<void>(resolve=>{release=resolve});
+  page.on('request',r=>{if(r.isNavigationRequest())documents++});
+  await page.route('**/assets/index-*.js*',async route=>{
+    transfers++;
+    await pause;
+    await route.continue();
   });
-  await page.route('**/assets/index-*.js',()=>{pending=true});
   await page.goto('/',{waitUntil:'commit'});
-  await expect(page.locator('.mobile-dock')).toBeVisible({timeout:12000});
-  expect(pending).toBe(true);
+  await expect(page.locator('#mb-retry p')).toHaveText('بارگذاری طول کشیده است',{timeout:16500});
+  expect(documents).toBe(1);
+  expect(transfers).toBe(1);
+  release();
+  await expect(page.locator('.mobile-dock')).toBeVisible({timeout:8000});
   await expect(page.locator('#mb-first')).toHaveCount(0);
+  const press=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await press('ثبت سریع سند');
+  await press('دریافت');
+  await page.getByLabel('توضیحات (اختیاری)',{exact:true}).fill('Launch receipt');
+  await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('1000');
+  await press('ثبت دریافت');
+  await press('رفتن به تراکنش‌ها');
+  await expect(page.getByText('Launch receipt',{exact:true}).first()).toBeVisible();
 });
 
 test('inline launcher preserves saved theme and responsive branding', async ({page})=>{
@@ -246,14 +270,14 @@ test('inline launcher preserves saved theme and responsive branding', async ({pa
   }
 });
 
-test('a persistent network stall stops after one automatic retry',async({page})=>{
+test('a persistent network stall allows explicit retry without automatic navigation',async({page})=>{
   await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
   let stalled=true, documents=0;
   page.on('request',r=>{if(r.isNavigationRequest())documents++});
-  await page.route('**/assets/views-*.js*',route=>stalled ? undefined : route.continue());
+  await page.route('**/assets/index-*.js*',route=>stalled ? undefined : route.continue());
   await page.goto('/',{waitUntil:'commit'});
   await expect(page.locator('#mb-retry a')).toBeVisible({timeout:18500});
-  expect(documents).toBe(2);
+  expect(documents).toBe(1);
   await expect(page.locator('#mb-first .wait')).toBeHidden();
   stalled=false;
   await page.locator('#mb-retry a').tap();
