@@ -16,7 +16,12 @@
     const observer = new MutationObserver(() => {
       if (root.childElementCount) {
         clearTimeout(timer);
-        first.remove();
+        if (guide) {
+          // Keep the static guide only while the unlocked export view is present.
+          first.querySelector('#mb-retry').hidden = true;
+          first.querySelector('.steps').classList.remove('mb-guide');
+          first.classList.add('ready');
+        } else first.remove();
         observer.disconnect();
       }
     });

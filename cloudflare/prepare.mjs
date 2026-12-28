@@ -12,8 +12,13 @@ const boot = await local('start.js');
 const hash = createHash('sha256').update(boot).digest('hex').slice(0,16);
 const src = '/assets/launch-'+hash+'.js';
 const logo = await readFile('dist/moneybox-header-mark.svg','utf8');
-const shell = (await local('first.html')).replace('<!--brand-->',()=>logo);
+const css = await readFile('dist'+style[1],'utf8');
+const fa = css.match(/\/assets\/vazirmatn-arabic-wght-normal-[\w-]+\.woff2/);
+const en = css.match(/\/assets\/vazirmatn-latin-wght-normal-[\w-]+\.woff2/);
+assert(fa && en, 'Missing Vazirmatn assets for the installation guide');
+const shell = (await local('first.html')).replace('<!--brand-->',()=>logo)
+  .replace('<!--fa-font-->',fa[0]).replace('<!--en-font-->',en[0]);
 const tag = '<script defer src="'+src+'" data-entry="'+entry[1]+'" data-style="'+style[1]+'"></script>';
 await writeFile('dist'+src,boot);
 await writeFile(file,html.replace(entry[0],tag).replace(style[0],'')
-  .replace('<div id="root"></div>',()=>'<div id="root"></div>'+shell));
+  .replace('<div id="root"></div>',()=>shell+'<div id="root"></div>'));
