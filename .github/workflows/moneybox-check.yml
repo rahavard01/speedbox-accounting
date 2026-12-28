@@ -47,6 +47,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      - name: Prepare the web-only first screen and refresh the offline cache
+        run: node cloudflare/prepare.mjs && node scripts/sw.mjs
       - name: Validate Worker bundle locally
         run: ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.jsonc
       - name: Verify actual GitHub installer URLs, without running installers
@@ -71,8 +73,9 @@ jobs:
             console.log(os,info[os].version,info[os].size);
           }
           JS
-      - run: npx playwright install chromium
-      - run: npx playwright test e2e/downloads.spec.ts e2e/reminders.spec.ts e2e/login.spec.ts e2e/bank-layout.spec.ts e2e/offline.spec.ts e2e/ocr.spec.ts --project=chromium --workers=2
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test --config=cloudflare/playwright.config.ts
+      - run: npx playwright test e2e/device-first.spec.ts e2e/downloads.spec.ts e2e/reminders.spec.ts e2e/login.spec.ts e2e/bank-layout.spec.ts e2e/offline.spec.ts e2e/ocr.spec.ts --project=chromium --workers=2
   deploy:
     needs: [connection, build]
     if: github.repository == 'rahavard01/speedbox-accounting' && github.ref == 'refs/heads/main'
@@ -90,6 +93,8 @@ jobs:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+      - name: Prepare the web-only first screen and refresh the offline cache
+        run: node cloudflare/prepare.mjs && node scripts/sw.mjs
       - name: Refuse an obsolete production revision
         env:
           GH_TOKEN: ${{ github.token }}

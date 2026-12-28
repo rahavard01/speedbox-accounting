@@ -1,0 +1,19 @@
+// Cloudflare only. The native bundles and the signed OTA input are already built.
+import {readFile, writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const file = 'dist/index.html';
+const html = await readFile(file,'utf8');
+const entry = html.match(/<script type="module" crossorigin src="(\/assets\/index-[\w-]+\.js)"><\/script>/);
+const style = html.match(/<link rel="stylesheet" crossorigin href="(\/assets\/index-[\w-]+\.css)">/);
+assert(entry && style && html.includes('<div id="root"></div>'), 'Unexpected Vite shell');
+const local = path => readFile(new URL(path,import.meta.url),'utf8');
+const boot = await local('start.js');
+const hash = createHash('sha256').update(boot).digest('hex').slice(0,16);
+const src = '/assets/launch-'+hash+'.js';
+const logo = await readFile('dist/moneybox-header-mark.svg','utf8');
+const shell = (await local('first.html')).replace('<!--brand-->',()=>logo);
+const tag = '<script defer src="'+src+'" data-entry="'+entry[1]+'" data-style="'+style[1]+'"></script>';
+await writeFile('dist'+src,boot);
+await writeFile(file,html.replace(entry[0],tag).replace(style[0],'')
+  .replace('<div id="root"></div>',()=>'<div id="root"></div>'+shell));
