@@ -77,6 +77,24 @@ test.describe('installed launch recovery',()=>{
     await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
   });
 
+  test('desktop sign-in keeps the launch screen spacing below the wordmark',async({page})=>{
+    await page.setViewportSize({width:1366,height:864});
+    await page.addInitScript(()=>{
+      // Hold the local directory read to measure the transient sign-in screen.
+      const get=IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get=function(key){
+        if(key==='directory') return new EventTarget() as IDBRequest;
+        return get.call(this,key);
+      };
+    });
+    await page.goto('/',{waitUntil:'commit'});
+    await expect(page.locator('.startup-status')).toContainText('در حال ورود');
+    await expect(page.locator('.startup-brand img')).toHaveCSS('width','188px');
+    const name=await page.locator('.startup-wordmark').boundingBox();
+    const status=await page.locator('.startup-status').boundingBox();
+    expect(status!.y-name!.y-name!.height).toBeCloseTo(28,0);
+  });
+
   test('short landscape keeps the mark still and retry fully visible',async({page})=>{
     await page.setViewportSize({width:844,height:390});
     let release!:()=>void;
@@ -205,7 +223,10 @@ test('saved theme and responsive branding are ready even before the launcher', a
   await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content','#f4f6fb');
   const first=page.locator('#mb-first');
   await expect(first).toHaveCSS('background-color','rgb(244, 246, 251)');
-  for(const [width,height,size,gap,status,type] of [[430,932,96,24,24,28],[1366,864,112,26,28,32]]){
+  for(const [width,height,size,gap,status,type] of [
+    [320,568,96,14,16,28], [430,932,148,24,24,34],
+    [1024,600,112,14,16,28], [1366,864,188,26,28,40],
+  ]){
     await page.setViewportSize({width,height});
     await expect(first.locator('header svg')).toHaveCSS('width',size+'px');
     await expect(first.locator('header')).toHaveCSS('row-gap',gap+'px');

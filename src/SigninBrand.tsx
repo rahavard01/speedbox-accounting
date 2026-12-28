@@ -3,7 +3,7 @@ import React from 'react';
 export function SigninBrand() {
   return (
     <div className="signin-brand" dir="ltr">
-      <img src="/moneybox-header-mark.svg" width="96" height="96" alt="" />
+      <img src="/moneybox-header-mark.svg" width="148" height="148" alt="" />
       <b className="startup-wordmark moneybox-wordmark">MONEYBOX</b>
     </div>
   );
