@@ -34,22 +34,43 @@ for (const width of [320, 390, 1366]) {
       const opened = context.waitForEvent('page');
       await link.click();
       const tab = await opened;
+      await tab.setViewportSize({ width, height: 844 });
       await expect(tab.locator('h1')).toHaveText(name);
       await expect(tab.locator('a')).toHaveCount(1);
       await expect(tab.locator('footer a')).toHaveAttribute(
         'href',
         'mailto:' + email + '?subject=MONEYBOX%20Support',
       );
+      await tab.evaluate(() => document.fonts.ready.then(() => true));
+      const footer = tab.locator('footer');
+      const footerY = () => footer.evaluate((el) => el.getBoundingClientRect().top);
+      const startY = await footerY();
+      expect(await footer.evaluate((el) => Math.round(el.getBoundingClientRect().bottom))).toBe(
+        844,
+      );
+      const logo = await tab.locator('header .logo').boundingBox();
+      const title = await tab.locator('h1').boundingBox();
+      expect(logo!.x + logo!.width).toBeLessThan(title!.x);
       if (path === 'support') {
         await expect(tab.locator('details')).toHaveCount(7);
         for (const question of await tab.locator('details').all()) {
           if (!(await question.locator('p').isVisible())) await question.locator('summary').click();
           await expect(question.locator('p')).toBeVisible();
+          expect(await footerY()).toBe(startY);
         }
       } else {
-        await expect(tab.locator('section')).toHaveCount(5);
+        await expect(tab.locator('section')).toHaveCount(6);
+        await expect(tab.locator('article')).toContainText('متن آن‌ها را به حساب ابری نمی‌فرستد');
+        await expect(tab.locator('article')).toContainText('جزئیات تراکنش‌های در انتظار ثبت');
         await expect(tab.locator('article')).toContainText('فقط روی همین دستگاه می‌ماند');
       }
+      await tab.locator('.reader').evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      expect(await footerY()).toBe(startY);
+      expect(
+        await tab.locator('article').evaluate((el) => el.getBoundingClientRect().bottom),
+      ).toBeLessThanOrEqual(startY + 1);
       expect(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
