@@ -17,6 +17,23 @@ fn open_installer_link(platform: &str) -> Result<(), String> {
         "windows" => "https://accounting.speed-box.ir/api/v1/download/windows",
         _ => return Err("Invalid platform".into()),
     };
+    open_fixed_link(link)
+}
+
+#[cfg(target_os = "windows")]
+#[tauri::command]
+fn open_about_link(target: &str) -> Result<(), String> {
+    let link = match target {
+        "support" => "https://rahavard01.github.io/speedbox-accounting/support.html",
+        "privacy" => "https://rahavard01.github.io/speedbox-accounting/privacy.html",
+        "email" => "mailto:Rahavard01@gmail.com?subject=MONEYBOX%20Support",
+        _ => return Err("Unknown About link".into()),
+    };
+    open_fixed_link(link)
+}
+
+#[cfg(target_os = "windows")]
+fn open_fixed_link(link: &'static str) -> Result<(), String> {
     #[link(name = "shell32")]
     extern "system" {
         fn ShellExecuteW(hwnd: isize, operation: *const u16, file: *const u16,
@@ -24,7 +41,7 @@ fn open_installer_link(platform: &str) -> Result<(), String> {
     }
     let url: Vec<u16> = link.encode_utf16().chain(std::iter::once(0)).collect();
     let null = std::ptr::null();
-    // Only fixed HTTPS links reach the system browser. No command line is accepted.
+    // Only fixed destinations reach the system handler. No command line is accepted.
     let result = unsafe { ShellExecuteW(0, null, url.as_ptr(), null, null, 1) };
     if result > 32 { Ok(()) } else { Err("Cannot open browser".into()) }
 }
@@ -49,7 +66,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init());
     #[cfg(target_os = "windows")]
     let builder = builder
-        .invoke_handler(tauri::generate_handler![open_installer_link,native_update::native_update_status,native_update::native_update_check,native_update::native_update_healthy,reminder_notifications::sync_reminder_notifications])
+        .invoke_handler(tauri::generate_handler![open_installer_link,open_about_link,native_update::native_update_status,native_update::native_update_check,native_update::native_update_healthy,reminder_notifications::sync_reminder_notifications])
         .setup(|app| {
             use tauri::Manager;
             if let Some(window) = app.get_webview_window("main") {

@@ -1,3 +1,4 @@
+import { AboutLinks } from './AboutLinks';
 import React, { useEffect, useState } from 'react';
 import { Download, Link2, Share2 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
@@ -256,6 +257,7 @@ export function AboutDownloads() {
           </button>
         ))}
       </div>
+      <AboutLinks />
       {os && <DownloadDialog os={os} close={() => setOS(null)} />}
     </>
   );

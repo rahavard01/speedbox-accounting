@@ -197,3 +197,45 @@
     display: inline;
   }
 }
+.app .mb-about-links {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  margin-bottom: -9px;
+}
+.app .mb-about-links .access-link {
+  text-decoration: none;
+  min-height: 54px;
+  padding: 10px 1px;
+  gap: 11px;
+}
+.app .mb-about-links .access-link:hover b {
+  color: var(--accent);
+}
+.app .mb-about-links .access-link b {
+  font-weight: 600;
+}
+.mb-contact .access-content p {
+  font-size: 14px;
+  text-align: start;
+  line-height: 2;
+  text-wrap: pretty;
+}
+.app .mb-contact .mb-access-actions button {
+  gap: 7px;
+  padding-inline: 4px;
+}
+@media (max-width: 700px) {
+  .app .mb-about-links {
+    margin-top: 15px;
+    margin-bottom: -7px;
+  }
+  .app .mb-about-links .access-link {
+    min-height: 52px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 350px) {
+  .app .mb-contact .mb-access-actions {
+    grid-template-columns: 1fr;
+  }
+}
