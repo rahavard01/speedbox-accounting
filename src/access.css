@@ -837,14 +837,23 @@ dialog.access-modal {
   }
 }
 @media (max-width: 849px) {
-  .signin-layout:has(.signin-register-title) {
+  .signin-layout[data-mode="register"] {
     gap: clamp(14px, 2.5dvh, 26px);
   }
-  .signin-layout:has(.signin-register-title) .signin-brand img {
+  .signin-layout[data-mode="register"] .signin-form:not(.saving-code) {
+    gap: 12px;
+  }
+  .signin-layout[data-mode="register"] .signin-field {
+    gap: 6px;
+  }
+  .signin-layout[data-mode="register"] + .signin-footer {
+    margin-top: 10px;
+  }
+  .signin-layout[data-mode="register"] .signin-brand img {
     width: clamp(74px, 11dvh, 110px);
     height: auto;
   }
-  .signin-layout:has(.signin-register-title) .moneybox-wordmark {
+  .signin-layout[data-mode="register"] .moneybox-wordmark {
     font-size: 20px;
   }
 }
@@ -924,20 +933,26 @@ dialog.access-modal {
     gap: 14px;
     grid-template-columns: minmax(0, 1fr);
   }
+}
+@media (min-width: 721px) {
   .app .access-settings .access-body.lock-tools > .lock-now,
   .app .access-settings .access-body .mb-sync > .mb-access-actions,
   .app #backup-area .auto-backup-panel > .access-options > .actions,
   .app #backup-area .access-body > .mb-access-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: min(100%, 450px);
+    width: 100%;
+    max-width: none;
     margin: 0;
-    justify-self: end;
     gap: 10px;
   }
   .app .access-settings .lock-now > button:only-child {
     grid-column: 1/-1;
+    max-width: 450px;
+    justify-self: end;
   }
+}
+@media (min-width: 1000px) {
   .app .access-settings .mb-sync > .mb-row {
     justify-content: space-between;
     width: 100%;
@@ -946,7 +961,7 @@ dialog.access-modal {
     margin: 0;
   }
   .app #backup-area .auto-backup-panel > .access-options > .actions {
-    margin: 12px auto 12px 0;
+    margin-block: 12px;
   }
   .app #backup-area .backup-row {
     display: grid;
