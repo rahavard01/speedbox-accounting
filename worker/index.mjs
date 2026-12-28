@@ -1,3 +1,4 @@
+import {downloadRoute} from './downloads.mjs';
 import {ledgerHistory} from './ledger-history.mjs';
 import {registrationPage,verifyRegistration} from './registration.mjs';
 import {windowsUpdate} from './windows-update.mjs';
@@ -45,6 +46,7 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPu
  if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  if(u.pathname.startsWith('/api/v1/windows-update/'))return windowsUpdate(req,env);
  if(origin&&!cors)return json({error:'origin'},403);
+ if(u.pathname==='/api/v1/downloads'||u.pathname.startsWith('/api/v1/download/'))return downloadRoute(req,json);
  if(u.pathname==='/api/v1/reminder-push/key'&&req.method==='GET')return pushKeyRoute(env,json);
  const anonymous=/^\/api\/v1\/reminder-push\/local\/([a-f0-9]{32})$/.exec(u.pathname);
  if(anonymous){

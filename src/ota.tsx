@@ -7,7 +7,8 @@ const build=(import.meta as any).env.VITE_MONEYBOX_UI_BUILD||'dev';
 import nativeConfig from '../src-tauri/tauri.conf.json';
 export const uiVersion=(import.meta as any).env.VITE_MONEYBOX_UI_VERSION||nativeConfig.version;
 type Status={state:string,version?:string,build?:string,pending?:string,nativeVersion?:string,nativeBuild?:string};
-const plugin=registerPlugin<{healthy(a:{build:string}):Promise<void>;check():Promise<Status>;status():Promise<Status>}>('MoneyboxOta');
+const plugin=registerPlugin<{openInstaller(args:{platform:string}):Promise<void>;healthy(a:{build:string}):Promise<void>;check():Promise<Status>;status():Promise<Status>}>('MoneyboxOta');
+export const openAndroidInstallerLink = (platform:string) => plugin.openInstaller({platform});
 const native=()=>('__TAURI_INTERNALS__' in window?'windows':Capacitor.isNativePlatform()?'android':'web');
 async function call(method:'healthy'|'check'|'status'):Promise<any>{
  if(native()==='windows')return invoke('native_update_'+method);

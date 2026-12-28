@@ -2,11 +2,15 @@ import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 export function AccessDialog({
   title,
+  icon,
+  className,
   close,
   busy,
   children,
 }: {
   title: string;
+  icon?: React.ReactNode;
+  className?: string;
   close: () => void;
   busy?: boolean;
   children: React.ReactNode;
@@ -24,7 +28,7 @@ export function AccessDialog({
   }, []);
   return (
     <dialog
-      className="access-modal"
+      className={className ? 'access-modal ' + className : 'access-modal'}
       aria-label={title}
       ref={ref}
       onCancel={(e) => {
@@ -33,7 +37,7 @@ export function AccessDialog({
       }}
     >
       <div className="access-title">
-        <b>{title}</b>
+        <b>{icon}{title}</b>
         <button type="button" aria-label="بستن پنجره" disabled={busy} onClick={close}>
           <X size={18} />
         </button>

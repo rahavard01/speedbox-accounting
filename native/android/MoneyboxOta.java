@@ -91,6 +91,15 @@ public final class MoneyboxOta extends Plugin {
   }catch(Exception e){status="rejected";webPath=null;active=base;trial=false;return null;}
  }
  private static JSObject info(){JSObject r=new JSObject();r.put("state",checking.get()?"checking":status);r.put("nativeVersion",OtaBuild.NATIVE_VERSION);if(active!=null){r.put("version",active.optString("version"));r.put("build",active.optString("build"));}if(pending!=null)r.put("pending",pending.optString("build"));return r;}
+ @PluginMethod public void openInstaller(PluginCall call){
+  String platform=call.getString("platform");
+  if(!"android".equals(platform)&&!"windows".equals(platform)){call.reject("Invalid platform");return;}
+  android.net.Uri uri=android.net.Uri.parse("https://accounting.speed-box.ir/api/v1/download/"+platform);
+  try{
+   getActivity().startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,uri));
+   call.resolve();
+  }catch(RuntimeException e){call.reject("Cannot open browser");}
+ }
  @PluginMethod public void healthy(PluginCall call){
   synchronized(MoneyboxOta.class){try{
    if(active==null||!active.getString("build").equals(call.getString("build"))){call.reject("OTA build mismatch");return;}

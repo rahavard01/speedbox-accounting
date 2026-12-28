@@ -49,3 +49,22 @@ jobs:
       - run: npm run build
       - name: Validate Worker bundle locally
         run: ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.moneybox.jsonc
+      - name: Verify actual GitHub installer URLs, without running installers
+        run: |
+          node --input-type=module <<'JS'
+          import {downloadRoute} from './worker/downloads.mjs';
+          const json = (data,status=200) => Response.json(data,{status});
+          let cached;
+          const cache={match:async()=>cached?.clone(),put:async(k,r)=>{cached=r}};
+          const root = 'https://accounting.speed-box.ir/api/v1/download';
+          const info = await (await downloadRoute(new Request(root+'s'),json,fetch,cache)).json();
+          for(const os of ['android','windows']){
+            const res=await downloadRoute(new Request(root+'/'+os),json,fetch,cache);
+            if(res.status!==302) throw Error('Missing '+os+' installer');
+            const file=await fetch(res.headers.get('location'),{method:'HEAD',signal:AbortSignal.timeout(20000)});
+            if(!file.ok || Number(file.headers.get('content-length'))!==info[os].size) throw Error('Unexpected '+os+' size or status');
+            console.log(os,info[os].version,info[os].size);
+          }
+          JS
+      - run: npx playwright install chromium
+      - run: npx playwright test e2e/downloads.spec.ts --project=chromium
