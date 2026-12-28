@@ -1,3 +1,5 @@
+import { CloudCode } from './CloudCode';
+import { recoveryCode as generateCloudCode } from './credentials.mjs';
 import { displayName } from './DeviceHome';
 import React, { useEffect, useState } from 'react';
 import { Fingerprint, RefreshCw } from 'lucide-react';
@@ -84,7 +86,7 @@ export type Profile = { name: string; url: string; openRestored?: () => Promise<
 export type CloudProps = {
   url: string;
   onConnected: (name: string, url: string) => void;
-  onSwitch: (p?: Profile) => Promise<void>;
+  onSwitch: (p?: Profile, recoverName?: string) => Promise<void>;
   beforeSwitch: () => Promise<void>;
 };
 export function CloudPanel({
@@ -105,6 +107,8 @@ export function CloudPanel({
     [error, E] = useState(''),
     [busy, B] = useState(false),
     [retry, K] = useState(0);
+  const [code, setCode] = useState(''),
+    [saved, setSaved] = useState(false);
   const [status, Z] = useState(syncStatus);
   const answer = React.useRef<((choice: boolean | null) => void) | null>(null);
   useEffect(() => {
@@ -117,6 +121,8 @@ export function CloudPanel({
   }, []);
   const choose = (task: string) => {
     M(task);
+    setCode('');
+    setSaved(false);
     E('');
     N('');
     P('');
@@ -150,7 +156,13 @@ export function CloudPanel({
     act(async () => {
       if (!name.trim() || pass.length < 4) throw Error('نام کاربری و رمز عبور را وارد کنید.');
       if (create && pass !== repeat) throw Error('تکرار رمز یکسان نیست.');
+      if (create && !code) {
+        setCode(generateCloudCode());
+        return;
+      }
+      if (create && (!saved || !verification)) return;
       const target = await connectBook({
+        code,
         name,
         password: pass,
         url,
@@ -249,7 +261,7 @@ export function CloudPanel({
         </>
       )}
       {mode && (
-        <AccessDialog key={mode} title={titles[mode]} close={close} busy={busy}>
+        <AccessDialog key={mode} title={code ? 'ذخیره کد بازیابی' : titles[mode]} close={close} busy={busy}>
           {(create || mode === 'login') && (
             <form
               className="mb-form"
@@ -258,50 +270,74 @@ export function CloudPanel({
                 void link();
               }}
             >
-              <label>
-                نام کاربری
-                <input
-                  dir="ltr"
-                  autoComplete="username"
-                  value={name}
-                  onChange={(e) => N(e.target.value)}
-                  required
-                />
-              </label>
-              <label>
-                رمز عبور
-                <input
-                  type="password"
-                  dir="ltr"
-                  autoComplete={create ? 'new-password' : 'current-password'}
-                  value={pass}
-                  onChange={(e) => P(e.target.value)}
-                  required
-                />
-              </label>
-              {create && (
-                <>
-                  <label>
-                    تکرار رمز عبور
-                    <input
-                      dir="ltr"
-                      type="password"
-                      autoComplete="new-password"
-                      value={repeat}
-                      onChange={(e) => R(e.target.value)}
-                      required
-                    />
-                  </label>
-                  <RegistrationCheck key={retry} url={url} onToken={V} />
-                  <p className="subtle">اطلاعات حساب فعلی به حساب ابری جدید کپی می‌شود.</p>
-                </>
-              )}
-              <button className="primary" disabled={busy || (create && !verification)}>
-                {busy ? 'در حال بررسی…' : create ? 'ایجاد حساب و همگام‌سازی' : 'ورود'}
+              <div className="credentials-fields" hidden={!!code}>
+                <label>
+                  نام کاربری
+                  <input
+                    dir="ltr"
+                    autoComplete="username"
+                    value={name}
+                    onChange={(e) => N(e.target.value)}
+                    required
+                  />
+                </label>
+                <label>
+                  رمز عبور
+                  <input
+                    type="password"
+                    dir="ltr"
+                    autoComplete={create ? 'new-password' : 'current-password'}
+                    value={pass}
+                    onChange={(e) => P(e.target.value)}
+                    required
+                  />
+                </label>
+                {create && (
+                  <>
+                    <label>
+                      تکرار رمز عبور
+                      <input
+                        dir="ltr"
+                        type="password"
+                        autoComplete="new-password"
+                        value={repeat}
+                        onChange={(e) => R(e.target.value)}
+                        required
+                      />
+                    </label>
+
+                    <p className="subtle">اطلاعات حساب فعلی به حساب ابری جدید کپی می‌شود.</p>
+                  </>
+                )}
+              </div>
+              {create && <RegistrationCheck key={retry} url={url} onToken={V} />}
+              {code && <CloudCode code={code} saved={saved} onSaved={setSaved} />}
+              <button
+                className="primary"
+                disabled={busy || (create && (!verification || (!!code && !saved)))}
+              >
+                {busy ? 'در حال بررسی…' : create ? (code ? 'ایجاد حساب و همگام‌سازی' : 'ادامه') : 'ورود'}
               </button>
+              {code && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setCode('');
+                    setSaved(false);
+                  }}
+                >
+                  بازگشت
+                </button>
+              )}
               {!create && (
-                <button type="button" className="text-action" disabled={busy} onClick={() => onSwitch()}>
-                  بازیابی رمز عبور یا ورود به حساب دیگر
+                <button
+                  type="button"
+                  className="text-action"
+                  disabled={busy}
+                  onClick={() => onSwitch(undefined, name.trim())}
+                >
+                  رمز عبور را فراموش کرده‌ام
                 </button>
               )}
             </form>

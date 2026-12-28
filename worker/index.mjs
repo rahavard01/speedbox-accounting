@@ -63,7 +63,10 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPu
  if(u.pathname==='/api/v1/registration/check'&&req.method==='GET')return registrationPage(req,env);
  const credentialMatch=/^\/api\/v1\/vault\/([a-f0-9]{64})\/credentials$/.exec(u.pathname);
  if(credentialMatch){if(req.method==='OPTIONS')return new Response(null,{status:204,headers});try{return await credentialRoute(req,env,credentialMatch[1],json)}catch{return json({error:'storage unavailable'},503)}}
- const m=/^\/api\/v1\/vault\/([a-f0-9]{64})(?:\/attachments\/([a-f0-9]{32}))?$/.exec(u.pathname);if(!m)return json({error:'not found'},404);
+ // A separate create route prevents an older worker silently dropping the recovery record.
+ const registration=/^\/api\/v1\/vault\/([a-f0-9]{64})\/register$/.exec(u.pathname);
+ if(registration&&!['POST','OPTIONS'].includes(req.method))return json({error:'method'},405);
+ const m=registration||/^\/api\/v1\/vault\/([a-f0-9]{64})(?:\/attachments\/([a-f0-9]{32}))?$/.exec(u.pathname);if(!m)return json({error:'not found'},404);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(!['GET','POST','PUT'].includes(req.method))return json({error:'method'},405);
  const a=req.headers.get('Authorization')||'';if(!/^Bearer [a-f0-9]{64}$/.test(a))return json({error:'auth'},401);const token=await hash(a.slice(7)),id=m[1];
@@ -89,7 +92,8 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPu
  if(req.method==='PUT'&&!row)return json({error:'not found'},404);
  const length=Number(req.headers.get('Content-Length')||0);if(length>700000)return json({error:'too large'},413);
  const reader=req.body?.getReader();if(!reader)return json({error:'body'},400);let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>700000){await reader.cancel();return json({error:'too large'},413)}chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}let data;try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{return json({error:'json'},400)}if(!validPayload(data?.payload))return json({error:'payload'},400);
- const saved=row?JSON.parse(row.payload).credentials:null;const payload=JSON.stringify({...dataPayload(data.payload),...(saved?{credentials:saved}:{})});
+ if(registration&&!validCredentials(data.record))return json({error:'credentials'},400);
+ const saved=registration?{v:1,generation:data.record.generation,password:cleanPart(data.record.password),recovery:cleanPart(data.record.recovery)}:row?JSON.parse(row.payload).credentials:null;const payload=JSON.stringify({...dataPayload(data.payload),...(saved?{credentials:saved}:{})});
  if(req.method==='POST'){const r=await env.DB.prepare('INSERT OR IGNORE INTO vaults(id,token_hash,revision,payload) VALUES(?,?,1,?)').bind(id,token,payload).run();return r.meta.changes===1?json({revision:1},201):json({error:'exists'},409)}
  if(!Number.isSafeInteger(data.revision)||data.revision!==row.revision)return json({error:'conflict'},409);
  const r=await env.DB.prepare('UPDATE vaults SET revision=revision+1,payload=? WHERE id=? AND token_hash=? AND revision=?').bind(payload,id,token,data.revision).run();return r.meta.changes===1?json({revision:data.revision+1}):json({error:'conflict'},409);

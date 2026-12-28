@@ -13,9 +13,8 @@ export async function openAccounts(page: Page, url = '/') {
   await page.goto(url);
   for (const name of [
     'تنظیمات',
-    'همگام‌سازی بین دستگاه‌ها',
-    'ورود به حساب ابری',
-    'بازیابی رمز عبور یا ورود به حساب دیگر',
+    'حساب‌های من',
+    'ورود به حساب دیگر',
   ]) {
     await page.getByRole('button', { name, exact: true }).first().click();
   }

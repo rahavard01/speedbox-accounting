@@ -55,10 +55,10 @@ test('optional personal lock protects restarts and requires password to disable'
   await button('تنظیمات').click();
   await toggle.click();
   await fields.first().fill('wrong-password');
-  await button('غیرفعال کردن قفل').click();
+  await button('غیرفعال کردن').click();
   await expect(page.locator('.security-panel [role=alert]')).toBeVisible();
   await fields.first().fill('Test-only-pass');
-  await button('غیرفعال کردن قفل').click();
+  await button('غیرفعال کردن').click();
   await expect(page.locator('.mb-form')).toHaveCount(0);
   await expect(page.locator('.app')).toBeVisible();
   await page.reload();

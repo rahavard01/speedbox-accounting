@@ -69,7 +69,7 @@ export function DevicePassword({
         code
           ? 'کد بازیابی برنامه'
           : off
-            ? 'خاموش کردن قفل'
+            ? 'خاموش کردن قفل برنامه'
             : start
               ? 'رمز عبور برنامه'
               : recover
@@ -116,7 +116,6 @@ export function DevicePassword({
           </>
         ) : (
           <>
-            {off && <p>برای باز کردن برنامه روی این دستگاه دیگر رمز عبور برنامه لازم نیست.</p>}
             {(!start || credential) && (
               <label>
                 {recover ? 'کد بازیابی برنامه' : start ? credential : 'رمز عبور فعلی'}
@@ -144,7 +143,7 @@ export function DevicePassword({
                   />
                 </label>
                 <label>
-                  تکرار رمز عبور
+                  {start ? 'تکرار رمز عبور' : 'تکرار رمز عبور جدید'}
                   <input
                     dir="ltr"
                     type="password"
@@ -172,7 +171,7 @@ export function DevicePassword({
           {busy
             ? 'در حال بررسی…'
             : off
-              ? 'غیرفعال کردن قفل'
+              ? 'غیرفعال کردن'
               : !code
                 ? 'دریافت کد بازیابی'
                 : start
@@ -219,6 +218,10 @@ function Locked({ enter }: { enter: () => void }) {
       <div className="signin-layout">
         <div className="signin-brand">
           <img src="/moneybox-signin.svg" width="140" height="140" alt="MONEYBOX" />
+          <div className="signin-returning device-locked" dir="rtl">
+            <LockKeyhole size={22} />
+            برنامه قفل است
+          </div>
         </div>
         <section className="signin-content">
           <form
@@ -228,10 +231,6 @@ function Locked({ enter }: { enter: () => void }) {
               void run();
             }}
           >
-            <div className="signin-returning">
-              <LockKeyhole size={22} />
-              برنامه قفل است
-            </div>
             <label className="signin-field">
               رمز عبور برنامه
               <div className="signin-input">

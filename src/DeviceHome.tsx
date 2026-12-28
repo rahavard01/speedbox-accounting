@@ -350,7 +350,7 @@ export function FileImport({
                   <input type="password" value={next} onChange={(e) => N(e.target.value)} />
                 </label>
                 <label>
-                  تکرار رمز عبور
+                  تکرار رمز عبور جدید
                   <input type="password" value={again} onChange={(e) => A(e.target.value)} />
                 </label>
               </>
