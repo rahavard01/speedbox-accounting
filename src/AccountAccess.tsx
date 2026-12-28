@@ -429,7 +429,7 @@ export function CloudPanel({
                 />
               </label>
               <label>
-                برای تأیید، «حذف» را بنویسید
+                برای تأیید، عبارت «حذف» را بنویسید
                 <input value={repeat} onChange={(e) => R(e.target.value)} />
               </label>
               <div className="mb-access-actions">

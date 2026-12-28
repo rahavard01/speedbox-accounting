@@ -817,24 +817,95 @@ dialog.access-modal {
   font-size: 13px;
   line-height: 1.9;
 }
+/* Keep the Turnstile frame mounted so expiration and retry still work. */
 .signin-screen .registration-check.verified,
 .access-modal .access-content .registration-check.verified {
-  height: auto;
-  min-height: 0;
+  display: none;
+}
+.signin-brand .moneybox-wordmark {
+  font-size: clamp(21px, 2.85dvh, 26px);
+  letter-spacing: 0.35px;
+  line-height: 1.12;
+}
+.signin-content .device-locked {
+  margin-bottom: 18px;
+  font-weight: 650;
+}
+@media (min-width: 850px) {
+  .signin-brand .moneybox-wordmark {
+    font-size: 30px;
+  }
+}
+@media (max-width: 849px) {
+  .signin-layout:has(.signin-register-title) {
+    gap: clamp(14px, 2.5dvh, 26px);
+  }
+  .signin-layout:has(.signin-register-title) .signin-brand img {
+    width: clamp(74px, 11dvh, 110px);
+    height: auto;
+  }
+  .signin-layout:has(.signin-register-title) .moneybox-wordmark {
+    font-size: 20px;
+  }
+}
+.signin-footer {
+  position: relative;
+}
+.signin-footer .recovery-toast {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
   margin: 0;
+  background: var(--surface);
+  color: var(--positive, var(--accent));
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  padding: 9px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  letter-spacing: normal;
+  line-height: 1.65;
+  text-align: center;
+}
+.password-recovery-form .actions.recovery-actions,
+.app .access-modal .password-recovery-form .actions.recovery-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 0;
+}
+.password-recovery-form .actions.recovery-actions button,
+.app .access-settings .access-body :is(.mb-access-actions, .lock-now) > button,
+.app #backup-area .access-options > .actions button,
+.app #backup-area .backup-row .actions button {
+  min-height: 44px;
+  min-width: 0;
+  font-size: 13px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  justify-content: center;
+}
+.app #backup-area .backup-row > .actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 44px;
+  gap: 8px;
+  margin: 0;
+}
+.app #backup-area .backup-row .actions button[data-tone='danger'] {
   padding: 0;
-  font-size: 12px;
-  color: var(--accent);
-  text-align: center;
-  background: transparent;
-  border: 0;
 }
-.registration-check.verified iframe {
-  display: none !important;
+@media (min-width: 1000px) {
+  .app #backup-area .backup-row > .actions {
+    width: 282px;
+  }
 }
-.signin-brand .device-locked {
-  margin-top: 12px;
-  text-align: center;
+@media (max-width: 540px) {
+  .app #backup-area .backup-row .actions button {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
 }
 .cloud-recover .password-recovery-form {
   background: transparent;
@@ -859,7 +930,7 @@ dialog.access-modal {
   .app #backup-area .access-body > .mb-access-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: min(100%, 460px);
+    width: min(100%, 450px);
     margin: 0;
     justify-self: end;
     gap: 10px;

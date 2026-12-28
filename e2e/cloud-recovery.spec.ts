@@ -144,7 +144,7 @@ test('cloud recovery preserves ledger and attachment across devices and revokes 
     await b.getByRole('button', { name: 'ادامه', exact: true }).click();
     await b.getByLabel('کد جدید را در جای امن ذخیره کردم.').check();
     await b.getByRole('button', { name: 'ثبت نهایی', exact: true }).click();
-    await expect(b.getByText('رمز تغییر کرد. با رمز جدید وارد شوید.', { exact: true })).toBeVisible();
+    await expect(b.getByText('رمز عبور با موفقیت تغییر کرد.', { exact: true })).toBeVisible();
     await b.getByLabel('رمز عبور', { exact: true }).fill(last);
     await b.getByRole('button', { name: 'ورود', exact: true }).click();
     await expect(b.getByText('cloud recovery preserved', { exact: true })).toBeVisible();
@@ -226,7 +226,9 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await press(b, 'ادامه');
     await b.locator('.recovery-saved input').check();
     await press(b, 'ثبت نهایی');
-    await expect(b.locator('.message.good')).toBeVisible();
+    const success = b.getByRole('status').filter({ hasText: 'رمز عبور با موفقیت تغییر کرد.' });
+    await expect(success).toBeVisible();
+    await expect(success).toHaveCount(0, { timeout: 6000 });
     await b.getByLabel('رمز عبور', { exact: true }).fill('test-second');
     await press(b, 'ورود');
     await expect(b.locator('.sidebar-bottom .sync-dot')).toHaveClass(/synced/);

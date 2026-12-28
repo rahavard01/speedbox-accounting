@@ -1,3 +1,4 @@
+import { SigninBrand } from './SigninBrand';
 import React, { useState, useEffect, useRef } from 'react';
 import { LockKeyhole, Eye, EyeOff } from 'lucide-react';
 import {
@@ -216,14 +217,12 @@ function Locked({ enter }: { enter: () => void }) {
   return (
     <div className="signin-screen">
       <div className="signin-layout">
-        <div className="signin-brand">
-          <img src="/moneybox-signin.svg" width="140" height="140" alt="MONEYBOX" />
+        <SigninBrand />
+        <section className="signin-content">
           <div className="signin-returning device-locked" dir="rtl">
             <LockKeyhole size={22} />
             برنامه قفل است
           </div>
-        </div>
-        <section className="signin-content">
           <form
             className="signin-form"
             onSubmit={(e) => {

@@ -146,7 +146,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
             disabled={busy || status.running}
             onClick={() => act(() => createLocalBackup(true), 'نسخه پشتیبان ذخیره شد.')}
           >
-            {status.running ? 'در حال پشتیبان‌گیری…' : 'پشتیبان‌گیری اکنون'}
+            {status.running ? 'در حال پشتیبان‌گیری…' : 'پشتیبان‌گیری'}
           </button>
           <button
             type="button"
