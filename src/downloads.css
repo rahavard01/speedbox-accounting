@@ -14,7 +14,7 @@
 }
 .mb-brand-mini {
   direction: ltr;
-  gap: 7px;
+  gap: 10px;
   letter-spacing: 0.3px;
   font-size: 20px;
   font-weight: 850;
@@ -26,8 +26,8 @@
   font-weight: 830;
 }
 .mb-brand-mini img {
-  height: 33px;
-  width: 33px;
+  height: 36px;
+  width: 36px;
 }
 .mb-platforms {
   display: grid;
@@ -117,11 +117,11 @@
 @media (max-width: 700px) {
   .mb-brand-mini {
     font-size: 16px;
-    gap: 5px;
+    gap: 8px;
   }
   .mb-brand-mini img {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
   }
   .mb-about-top {
     margin-bottom: 12px;

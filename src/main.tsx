@@ -356,7 +356,7 @@ function Gate(){
  return()=>{clear();window.clearInterval(heartbeat);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pagehide);window.removeEventListener('pageshow',visibility)}
  },[opened,name]);
  useEffect(()=>{if(ready&&!error)startOta()},[ready,error]);
- if(!ready)return <div className="signin-screen startup-screen"><div className="startup-brand" role="status" aria-live="polite"><img src="/moneybox-header-mark.svg" width="76" height="76" alt="MONEYBOX"/><b className="startup-wordmark">MONEYBOX</b><div className="startup-status"><span>در حال ورود</span><span aria-hidden="true" className="startup-dots"><i/><i/><i/></span></div></div></div>;
+ if(!ready)return <div className="signin-screen startup-screen"><div className="startup-brand" role="status" aria-live="polite"><img src="/moneybox-header-mark.svg" width="88" height="88" alt=""/><b className="startup-wordmark">MONEYBOX</b><div className="startup-status"><span>در حال ورود</span><span aria-hidden="true" className="startup-dots"><i/><i/><i/></span></div></div></div>;
  if(opened)return <App onSelect={async (p,recoverName)=>{
   setOpened(false);setReturning(false);setName('');setUrl(defaultCloud());setPassword('');setError('');setForgotHelp(false);setUnitChanged(false);setMode('login');
   setProfiles((await profile()).list);

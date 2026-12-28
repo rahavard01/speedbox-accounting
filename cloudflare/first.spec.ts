@@ -34,10 +34,15 @@ test('failed stylesheet on Home Screen offers retry with no account data',async(
     await new Promise(resolve=>setTimeout(resolve,600));
     return r.abort();
   });
-  await page.goto('/');
+  await page.goto('/?mb-retry=1',{waitUntil:'commit'});
+  const icon = page.locator('#mb-first.mb-loading header svg');
+  await expect(icon).toBeVisible();
+  const before = await icon.boundingBox();
   await expect(page.locator('#mb-retry a')).toBeVisible();
+  expect(await icon.boundingBox()).toEqual(before);
   await expect(page.locator('#root > *, input')).toHaveCount(0);
   await expect(page.locator('#mb-retry p')).toHaveText('بارگذاری انجام نشد');
+  await expect(page.locator('#mb-retry small')).toHaveCount(0);
   expect(errors).toEqual([]);
   offline = false;
   await page.locator('#mb-retry a').tap();
@@ -96,7 +101,7 @@ test.describe('installed launch recovery',()=>{
     await expect(page.locator('#mb-first[data-stage=module] #mb-retry a')).toBeVisible();
     await expect(page.locator('#mb-first .wait')).toBeHidden();
     await expect(page.locator('#mb-retry p')).toHaveText('بارگذاری انجام نشد');
-    await expect(page.locator('#mb-retry small')).toHaveText('دریافت فایل‌های برنامه کامل نشد');
+    await expect(page.locator('#mb-retry small')).toHaveCount(0);
     await expect(page.locator('#root > *')).toHaveCount(0);
     offline=false;
     await page.locator('#mb-retry a').tap();
@@ -154,7 +159,9 @@ test.describe('installed launch recovery',()=>{
     await expect(page.locator('#mb-retry a')).toBeVisible({timeout:16000});
     await expect(page.locator('#root > *')).toHaveCount(0);
     await expect(page.locator('#mb-first .wait')).toBeHidden();
-    await expect(page.locator('#mb-retry small')).toHaveText('راه‌اندازی برنامه روی دستگاه کامل نشد');
+    await expect(page.locator('#mb-first')).toHaveAttribute('data-stage','startup');
+    await expect(page.locator('#mb-retry p')).toHaveText('بارگذاری انجام نشد');
+    await expect(page.locator('#mb-retry small')).toHaveCount(0);
     await page.evaluate(()=>sessionStorage.setItem('resume-test','yes'));
     await page.locator('#mb-retry a').tap();
     await expect(page.locator('.mobile-dock')).toBeVisible({timeout:9000});

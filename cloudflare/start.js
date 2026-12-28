@@ -35,13 +35,6 @@
     });
     observer.observe(root,{childList:true});
 
-    const reason = {
-      style: 'فایل نمایش برنامه دریافت نشد',
-      module: 'دریافت فایل‌های برنامه کامل نشد',
-      startup: 'راه‌اندازی برنامه روی دستگاه کامل نشد',
-      execution: 'اجرای برنامه متوقف شد',
-      navigation: 'اتصال دوباره برقرار نشد'
-    };
     function fail(stage) {
       if (ready || root.childElementCount) return;
       clearTimeout(timer);
@@ -49,7 +42,6 @@
       first.dataset.stage = stage;
       wait.hidden = true;
       if (guide) retry.querySelector('p').textContent = 'بررسی اطلاعات قبلی کامل نشد';
-      retry.querySelector('small').textContent = reason[stage];
       retry.hidden = false;
     }
 
