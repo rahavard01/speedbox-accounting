@@ -2,6 +2,7 @@
 /* Use the same local variable fonts as the application, without waiting for its CSS. */
 @font-face{font-family:MBGuide;src:url("<!--fa-font-->") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200D,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:MBGuide;src:url("<!--en-font-->") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF}
+html:has(#mb-first:not(.ready)){background:#111318}
 body:has(#mb-first){margin:0}
 #mb-first{box-sizing:border-box;background:radial-gradient(ellipse at 50% 0,#16312f,transparent 54%),#111318;color:#edf1f9;min-height:100vh;min-height:100dvh;padding:32px clamp(14px,5vw,22px);font:15px/1.8 -apple-system,system-ui,sans-serif;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);--mint:#58dfc4}
 #mb-first section{width:min(100%,448px);min-width:0;text-align:center}
@@ -21,7 +22,12 @@ body:has(#mb-first){margin:0}
 #mb-first li svg{box-sizing:content-box;flex:none;padding:10px;border-radius:12px;background:#1c3338;color:var(--mint);width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #mb-first li b{display:block;font-size:16px;line-height:22px;font-weight:650;color:#f4f6fb}
 #mb-first small{display:block;color:#b5bfce;font-size:14px;line-height:22px;font-weight:400;margin-top:4px}
-#mb-first a{color:var(--mint);padding:10px}
+#mb-first .wait,#mb-retry{font:400 15px/26px MBGuide,-apple-system,system-ui,sans-serif}
+#mb-first .wait p,#mb-retry p{margin:0}
+#mb-first a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:120px;margin-top:6px;color:var(--mint);font-weight:600;text-decoration:none;touch-action:manipulation;border-radius:12px}
+#mb-first a:active{background:#1c3338}
+#mb-first [hidden]{display:none!important}
+#mb-first.mb-loading #mb-retry a{background:#1c3338}
 @media(max-width:355px){
  #mb-first ol{padding-inline:10px}
  #mb-first li{gap:9px}
@@ -67,6 +73,6 @@ body:has(#mb-first.ready + #root .mb-install){
 <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8m-4-4v8"/></svg><div><b dir="ltr" lang="en">Add to Home Screen</b><small>از منو این گزینه را انتخاب کنید.</small></div></li>
 <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><div><b dir="ltr" lang="en">Add</b><small>برای افزودن برنامه، روی این گزینه بزنید.</small></div></li>
 </ol></div>
-<div class="wait"><p role="status">در حال باز کردن برنامه…</p><div class="later"><a href="">تلاش دوباره</a></div></div>
-<div id="mb-retry" hidden><p role="alert"></p><a href="">تلاش دوباره</a></div>
+<div class="wait"><p role="status">در حال بارگذاری…</p><div class="later"><a href="/?mb-retry=1">تلاش دوباره</a></div></div>
+<div id="mb-retry" hidden><p role="alert">بارگذاری انجام نشد</p><a href="/?mb-retry=1">تلاش دوباره</a></div>
 </section></div>

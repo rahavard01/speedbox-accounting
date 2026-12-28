@@ -26,10 +26,17 @@ test('Home Screen opens the app, not the Safari guide',async({page})=>{
 });
 test('failed stylesheet on Home Screen offers retry with no account data',async({page})=>{
   await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
-  await page.route('**/assets/index-*.css',r=>r.abort());
+  let offline = true;
+  await page.route(/\/assets\/index-.*\.css/, r=>offline ? r.abort() : r.continue());
   await page.goto('/');
   await expect(page.locator('#mb-retry a')).toBeVisible();
   await expect(page.locator('#root > *, input')).toHaveCount(0);
+  await expect(page.locator('#mb-retry p')).toHaveText('بارگذاری انجام نشد');
+  offline = false;
+  await page.locator('#mb-retry a').tap();
+  await expect(page.locator('.mobile-dock')).toBeVisible({timeout:12000});
+  await expect(page.locator('#mb-first')).toHaveCount(0);
+  expect(new URL(page.url()).search).toBe('');
 });
 test('install guide uses local Vazirmatn and scales from narrow to large phones',async({page})=>{
   await page.goto('/');
@@ -50,4 +57,67 @@ test('install guide uses local Vazirmatn and scales from narrow to large phones'
     expect(icon!.y+icon!.height).toBeLessThan(name!.y);
     expect(Math.abs(icon!.x+icon!.width/2-width/2)).toBeLessThan(1);
   }
+});
+
+test.describe('installed launch recovery',()=>{
+  test.use({serviceWorkers:'block'});
+  test.beforeEach(async({page})=>{
+    await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+  });
+
+  for(const ext of ['css','js']) {
+    test('recovers a failed '+ext+' transfer without another tap',async({page})=>{
+      let failed = false;
+      await page.route('**/assets/index-*.'+ext,r=>{failed=true;return r.abort()});
+      await page.goto('/');
+      await expect(page.locator('.mobile-dock')).toBeVisible({timeout:12000});
+      expect(failed).toBe(true);
+      await expect(page.locator('#mb-first')).toHaveCount(0);
+    });
+  }
+
+  test('an applied stylesheet without its load event still starts the app',async({page})=>{
+    await page.addInitScript(()=>document.addEventListener('load',e=>{
+      if(e.target instanceof HTMLLinkElement && e.target.rel==='stylesheet')e.stopImmediatePropagation();
+    },true));
+    await page.goto('/');
+    await expect(page.locator('.mobile-dock')).toBeVisible({timeout:8000});
+  });
+
+  test('restarts a stalled security read once and keeps the original URL',async({page})=>{
+    await page.addInitScript(()=>{
+      if(!location.search.includes('mb-retry'))Object.defineProperty(IDBFactory.prototype,'open',{value:()=>new EventTarget()});
+    });
+    await page.goto('/?source=home#test');
+    await expect(page.locator('.wait p')).toHaveText('در حال بارگذاری…');
+    await expect(page.locator('.mobile-dock')).toBeVisible({timeout:20000});
+    expect(new URL(page.url()).search+new URL(page.url()).hash).toBe('?source=home#test');
+  });
+
+  test('persistent storage stall stops safely and manual retry recovers',async({page})=>{
+    await page.addInitScript(()=>{
+      if(!sessionStorage.getItem('resume-test'))Object.defineProperty(IDBFactory.prototype,'open',{value:()=>new EventTarget()});
+    });
+    await page.goto('/?mb-retry=1');
+    await expect(page.locator('#mb-retry a')).toBeVisible({timeout:16000});
+    await expect(page.locator('#root > *')).toHaveCount(0);
+    await page.evaluate(()=>sessionStorage.setItem('resume-test','yes'));
+    await page.locator('#mb-retry a').tap();
+    await expect(page.locator('.mobile-dock')).toBeVisible({timeout:9000});
+  });
+});
+
+test('an unresponsive module request recovers in a new document',async({page})=>{
+  let pending = false;
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'standalone',{value:true});
+    // Shorten only the module watchdog for this simulated network stall.
+    const schedule=window.setTimeout.bind(window);
+    window.setTimeout=(fn,ms,...args)=>schedule(fn,ms===25000 ? 1200 : ms,...args);
+  });
+  await page.route('**/assets/index-*.js',()=>{pending=true});
+  await page.goto('/',{waitUntil:'commit'});
+  await expect(page.locator('.mobile-dock')).toBeVisible({timeout:12000});
+  expect(pending).toBe(true);
+  await expect(page.locator('#mb-first')).toHaveCount(0);
 });
