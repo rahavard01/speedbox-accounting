@@ -1,3 +1,4 @@
+if (process.env.WORKERS_CI === "1") throw Error("This repository deploys via GitHub Actions. Disconnect the legacy Workers Builds integration.");
 import {execFileSync} from 'node:child_process';
 import {readFile,readdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';

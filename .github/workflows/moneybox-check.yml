@@ -1,7 +1,7 @@
-name: Check MONEYBOX on Cloudflare
+name: Check and deploy MONEYBOX on Cloudflare
 on:
   push:
-    branches: [setup/moneybox-cloudflare]
+    branches: [setup/moneybox-cloudflare, main]
 permissions:
   contents: read
 jobs:
@@ -48,7 +48,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Validate Worker bundle locally
-        run: ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.moneybox.jsonc
+        run: ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.jsonc
       - name: Verify actual GitHub installer URLs, without running installers
         run: |
           node --input-type=module <<'JS'
@@ -67,4 +67,69 @@ jobs:
           }
           JS
       - run: npx playwright install chromium
-      - run: npx playwright test e2e/downloads.spec.ts --project=chromium
+      - run: npx playwright test e2e/downloads.spec.ts e2e/reminders.spec.ts --project=chromium
+  deploy:
+    needs: [connection, build]
+    if: github.repository == 'rahavard01/speedbox-accounting' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: moneybox-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Refuse an obsolete production revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Initialize Web Push only if no existing key is configured
+        env:
+          CF_ACCOUNT: ${{ secrets.MONEYBOX_CF_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.MONEYBOX_CF_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          import {generateKeyPairSync} from 'node:crypto';
+          const base='https://api.cloudflare.com/client/v4/accounts/'+process.env.CF_ACCOUNT+'/workers/scripts/moneybox/';
+          const call=async (path,body)=>{
+            const response=await fetch(base+path,{method:body?'PUT':'GET',redirect:'error',
+              headers:{Authorization:'Bearer '+process.env.CF_TOKEN,'Content-Type':'application/json'},
+              body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(25000)});
+            const reply=await response.json();
+            if(!response.ok || !reply.success) throw Error(path+' HTTP '+response.status);
+            return reply.result;
+          };
+          const name='MONEYBOX_PUSH_PRIVATE_JWK';
+          const secrets=await call('secrets');
+          if(!Array.isArray(secrets))throw Error('Unable to list existing secrets');
+          if(!secrets.some(item=>item.name===name)){
+            const key=generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'});
+            await call('secrets',{name,type:'secret_text',text:JSON.stringify(key)});
+            console.log('Initialized private Web Push key inside Cloudflare.');
+          }else console.log('Keeping existing Web Push key.');
+          JS
+      - name: Deploy the moneybox Worker and reminder schedule
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.MONEYBOX_CF_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MONEYBOX_CF_API_TOKEN }}
+        run: ./node_modules/.bin/wrangler deploy --config wrangler.jsonc
+      - name: Check minute trigger
+        env:
+          CF_ACCOUNT: ${{ secrets.MONEYBOX_CF_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.MONEYBOX_CF_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const url='https://api.cloudflare.com/client/v4/accounts/'+process.env.CF_ACCOUNT+'/workers/scripts/moneybox/schedules';
+          const r=await fetch(url,{headers:{Authorization:'Bearer '+process.env.CF_TOKEN},redirect:'error',signal:AbortSignal.timeout(20000)});
+          const data=await r.json();
+          if(!r.ok || !data.result?.schedules?.some(s=>s.cron==='* * * * *')) throw Error('Check scheduled trigger HTTP '+r.status);
+          console.log('Minute trigger confirmed.');
+          JS
+      - name: Verify public application and notifications without sending messages
+        run: node scripts/check-production.mjs

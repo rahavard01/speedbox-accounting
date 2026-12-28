@@ -1,5 +1,5 @@
 {
-  "name": "speedbox-accounting",
+  "name": "moneybox",
   "main": "worker/index.mjs",
   "compatibility_date": "2026-11-01",
   "assets": {
@@ -12,12 +12,12 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "speedbox-accounting",
-      "database_id": "c2e778c9-3be6-4aaa-b85f-fa129178c648",
+      "database_name": "moneybox",
+      "database_id": "0ccdf474-d3d9-4392-82a1-32c850792844",
       "migrations_dir": "worker/migrations"
     }
   ],
-  "workers_dev": true,
+  "workers_dev": false,
   "ratelimits": [
     {
       "name": "REGISTRATION_LIMIT",
@@ -28,6 +28,13 @@
       }
     }
   ],
-  "triggers": {"crons": ["* * * * *"]},
-  "keep_vars": true
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "keep_vars": true,
+  "vars": {
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAHFI8agBvregNuzf"
+  }
 }

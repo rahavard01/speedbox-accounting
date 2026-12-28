@@ -1,6 +1,6 @@
 {
   "productName": "MONEYBOX",
-  "version": "0.4.24",
+  "version": "0.4.25",
   "identifier": "ir.speedbox.accounting",
   "build": {
     "beforeBuildCommand": "npm run build",
