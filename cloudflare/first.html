@@ -16,8 +16,8 @@ body:has(#mb-first){margin:0}
 #mb-first .steps{display:none;font-family:MBGuide,-apple-system,system-ui,sans-serif}
 #mb-first h1{font-size:15px;font-weight:400;line-height:28px;margin:0;text-wrap:balance}
 #mb-first h1 span{display:block}
-#mb-first ol{border-radius:18px;border:1px solid var(--line);background:var(--surface);text-align:right;padding:0 clamp(12px,4vw,18px);margin:30px 0 0;list-style:none}
-#mb-first li{display:flex;align-items:center;gap:clamp(10px,3.5vw,15px);padding:17px 0}
+#mb-first ol{border-radius:18px;border:1px solid var(--line);background:var(--surface);text-align:right;padding:0 clamp(12px,4vw,18px);margin:var(--guide-gap) 0 0;list-style:none}
+#mb-first li{display:flex;align-items:center;gap:clamp(10px,3.5vw,15px);padding:var(--guide-row-padding) 0}
 #mb-first li+li{border-top:1px solid var(--line)}
 #mb-first li svg{box-sizing:content-box;flex:none;padding:10px;border-radius:12px;background:var(--brand-tint);color:var(--accent);width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #mb-first li b{display:block;font-size:16px;line-height:22px;font-weight:650;color:var(--text)}
@@ -28,7 +28,7 @@ body:has(#mb-first){margin:0}
 #mb-first a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:120px;margin-top:6px;color:var(--accent);font-weight:600;text-decoration:none;touch-action:manipulation;border-radius:12px}
 #mb-first a:active{background:var(--brand-tint)}
 #mb-first [hidden]{display:none!important}
-#mb-first:not(.guide) #mb-retry a{background:var(--brand-tint);margin-top:12px}
+#mb-first:not(.guide) #mb-retry a{background:var(--brand-tint);margin-top:var(--brand-retry-gap)}
 @media(max-width:355px){
  #mb-first ol{padding-inline:10px}
  #mb-first li{gap:9px}
@@ -37,8 +37,6 @@ body:has(#mb-first){margin:0}
 }
 @media(display-mode:browser) and (max-height:660px){
  #mb-first:not(.mb-loading){padding-block:20px}
- #mb-first ol{margin-top:18px}
- #mb-first li{padding-block:12px}
 }
 @supports (-webkit-touch-callout:none){@media (display-mode:browser) and (pointer:coarse){
  #mb-first:not(.mb-loading) .steps{display:block}
@@ -70,7 +68,7 @@ body:has(#mb-first.ready + #root .mb-install){
 @media(prefers-reduced-motion:reduce){#mb-first .pulse i{animation:none}}
 /* Reserve retry space below the status without moving the mark. */
 @media(min-height:310px){
- #mb-first:not(.guide) .state{--retry-space:58px;min-height:calc(26px + var(--retry-space));margin-bottom:calc(-1 * var(--retry-space))}
+ #mb-first:not(.guide) .state{--retry-space:calc(46px + var(--brand-retry-gap));min-height:calc(26px + var(--retry-space));margin-bottom:calc(-1 * var(--retry-space))}
 }
 @media(min-height:450px){
  #mb-first.mb-loading{padding-bottom:calc(32px + 6dvh)}

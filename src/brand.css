@@ -3,7 +3,12 @@
   --brand-size: clamp(96px, 16dvh, 148px);
   --brand-type: clamp(28px, 3.75dvh, 34px);
   --brand-gap: 24px;
-  --brand-status-gap: 24px;
+  /* Grow the gaps between 680 and 744px of usable height. */
+  --brand-extra: clamp(0px, (100dvh - 680px) / 8, 8px);
+  --brand-status-gap: calc(24px + var(--brand-extra));
+  --brand-retry-gap: calc(12px + .75 * var(--brand-extra));
+  --guide-gap: calc(30px + 1.25 * var(--brand-extra));
+  --guide-row-padding: calc(17px + .375 * var(--brand-extra));
   --brand-glow: 15%;
   --brand-gradient: linear-gradient(135deg, #b8b5ff, #58e3c8);
   --brand-tint: color-mix(in srgb, var(--accent) 12%, var(--surface));
@@ -19,13 +24,15 @@
     --brand-size: 188px;
     --brand-type: 40px;
     --brand-gap: 26px;
-    --brand-status-gap: 28px;
+    --brand-status-gap: calc(28px + var(--brand-extra));
   }
 }
 @media (max-height: 660px) {
   :root {
     --brand-gap: 14px;
     --brand-status-gap: 16px;
+    --guide-gap: 18px;
+    --guide-row-padding: 12px;
   }
 }
 @media (min-width: 850px) and (max-height: 660px) {

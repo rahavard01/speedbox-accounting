@@ -43,6 +43,7 @@ test('failed stylesheet on Home Screen offers retry with no account data',async(
   await expect(page.locator('#root > *, input')).toHaveCount(0);
   await expect(page.locator('#mb-retry p')).toHaveText('بارگذاری انجام نشد');
   await expect(page.locator('#mb-retry small')).toHaveCount(0);
+  await expect(page.locator('#mb-retry a')).toHaveCSS('margin-top','18px');
   expect(errors).toEqual([]);
   offline = false;
   await page.locator('#mb-retry a').tap();
@@ -60,8 +61,17 @@ test('install guide uses local Vazirmatn and scales from narrow to large phones'
   await expect(heading).toHaveCSS('line-height','28px');
   await page.evaluate(async()=>{await document.fonts.ready});
   expect(await page.evaluate(()=>document.fonts.check('400 15px MBGuide','برنامه'))).toBe(true);
-  for(const [width,height] of [[320,495],[375,555],[390,665],[430,730]]){
+  for(const [width,height,gap,padding] of [
+    [320,495,18,12], [375,555,18,12], [390,665,30,17],
+    [390,712,35,18.5], [430,730,37.8125,19.34375], [430,932,40,20],
+  ]){
     await page.setViewportSize({width,height});
+    const spacing=await guide.locator('ol').evaluate(el=>[
+      parseFloat(getComputedStyle(el).marginTop),
+      parseFloat(getComputedStyle(el.querySelector('li')!).paddingTop),
+    ]);
+    expect(spacing[0]).toBeCloseTo(gap,1);
+    expect(spacing[1]).toBeCloseTo(padding,1);
     await expect(guide.locator('li').last()).toBeInViewport({ratio:0.99});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const icon=await guide.locator('header svg').boundingBox();
@@ -92,7 +102,7 @@ test.describe('installed launch recovery',()=>{
     await expect(page.locator('.startup-brand img')).toHaveCSS('width','188px');
     const name=await page.locator('.startup-wordmark').boundingBox();
     const status=await page.locator('.startup-status').boundingBox();
-    expect(status!.y-name!.y-name!.height).toBeCloseTo(28,0);
+    expect(status!.y-name!.y-name!.height).toBeCloseTo(36,0);
   });
 
   test('short landscape keeps the mark still and retry fully visible',async({page})=>{
@@ -224,8 +234,8 @@ test('saved theme and responsive branding are ready even before the launcher', a
   const first=page.locator('#mb-first');
   await expect(first).toHaveCSS('background-color','rgb(244, 246, 251)');
   for(const [width,height,size,gap,status,type] of [
-    [320,568,96,14,16,28], [430,932,148,24,24,34],
-    [1024,600,112,14,16,28], [1366,864,188,26,28,40],
+    [320,568,96,14,16,28], [430,932,148,24,32,34],
+    [1024,600,112,14,16,28], [1366,864,188,26,36,40],
   ]){
     await page.setViewportSize({width,height});
     await expect(first.locator('header svg')).toHaveCSS('width',size+'px');

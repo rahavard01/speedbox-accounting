@@ -35,13 +35,13 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 18px;
-  margin: 26px 0 20px;
+  margin: var(--guide-gap) 0 20px;
   list-style: none;
   padding: 0 18px;
 }
 .mb-guide li {
   display: flex;
-  padding: 19px 0;
+  padding: var(--guide-row-padding) 0;
   gap: 14px;
   align-items: flex-start;
 }
