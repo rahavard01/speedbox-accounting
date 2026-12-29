@@ -31,7 +31,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
   expect(await field.evaluate(el=>getComputedStyle(el).direction)).toBe('ltr');
   const inputBox=(await field.boundingBox())!, eyeBox=(await page.locator('.mb-password-eye').boundingBox())!;
   expect(eyeBox.x+eyeBox.width/2).toBeGreaterThan(inputBox.x+inputBox.width/2);
-  await expect(page.locator('dialog #dialog-help')).toContainText('جایگزین');
+  await expect(page.locator('dialog[open] .dialog-help')).toContainText('جایگزین');
   await page.context().setOffline(true);await press('ورود');await expect(page.locator('dialog .mb-flash')).toContainText('اینترنت');
   await expect(page.locator('dialog .mb-flash')).toBeHidden({timeout:8000});await page.context().setOffline(false);
   await press('بازگشت');await press('بستن پنجره');await press('حساب‌های من');await expect(page.locator('.profile-choice')).toHaveCount(3);
