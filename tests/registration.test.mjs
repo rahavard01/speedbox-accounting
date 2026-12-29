@@ -12,7 +12,7 @@ test('Siteverify uses explicit JSON, retries transient failures with the same id
  const status=await verifyRegistration(req(),env,async(url,init)=>{
   assert.equal(url,'https://challenges.cloudflare.com/turnstile/v0/siteverify');
   assert.equal(init.headers['Content-Type'],'application/json');
-  assert.equal(init.redirect,'error');
+  assert.equal(init.redirect,'manual');
   const body=JSON.parse(init.body);assert.equal(body.response,'good');assert.equal(body.secret,env.TURNSTILE_SECRET_KEY);assert.match(body.idempotency_key,/^[a-f0-9-]{36}$/);
   calls.push(body);if(calls.length===1)throw new TypeError('network');return Response.json({success:true,hostname:'cloud.example',action:'register'});
  });
@@ -27,6 +27,7 @@ test('Siteverify distinguishes invalid token from invalid configuration and stay
  assert.equal(await check({success:false,'error-codes':['internal-error']},200),503);
  assert.equal(reason,'upstream-unavailable');
  assert.equal(await check({success:true,hostname:'cloud.example',action:'register'},500),503);
+ assert.equal(await check({success:true,hostname:'cloud.example',action:'register'},302),503);
  assert.equal(await check({success:false,'error-codes':['bad-request']},400),503);
  assert.equal(reason,'upstream-response');
 });

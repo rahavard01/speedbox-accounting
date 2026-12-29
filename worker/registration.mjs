@@ -20,7 +20,8 @@ export async function verifyRegistration(req,env,verifyFetch=(url,options)=>fetc
  let reason='upstream-unavailable';
  for(let attempt=0;attempt<2;attempt++){
   try{
-   const r=await verifyFetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:data,redirect:'error',signal:AbortSignal.timeout(5500)});
+   const r=await verifyFetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:data,redirect:'manual',signal:AbortSignal.timeout(5500)});
+   if(r.status>=300&&r.status<400)return unavailable('upstream-response');
    const v=await r.json().catch(()=>null),errors=Array.isArray(v?.['error-codes'])?v['error-codes']:[];
    if(errors.some(x=>['missing-input-secret','invalid-input-secret'].includes(x)))return unavailable('configuration');
    if(r.ok&&v?.success===true)return v.hostname===new URL(req.url).hostname&&v.action==='register'?200:403;
