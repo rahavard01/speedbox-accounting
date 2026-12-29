@@ -174,7 +174,15 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await start(a);
     await press(a, 'ایجاد حساب کاربری');
     await a.getByLabel('نام کاربری', { exact: true }).fill(account);
-    await a.getByLabel('رمز عبور', { exact: true }).fill('test-first');
+    const signupPassword = a.getByLabel('رمز عبور', { exact: true });
+    await expect(signupPassword).toHaveAccessibleDescription('حداقل ۸ کاراکتر');
+    await signupPassword.fill('1234567');
+    await expect(a.getByText('حداقل ۸ کاراکتر', { exact: true })).toBeVisible();
+    const proceed = a.getByRole('button', {name:'ادامه',exact:true});
+    await expect(proceed).toBeDisabled();
+    await signupPassword.fill('12345678');
+    await expect(proceed).toBeEnabled();
+    await signupPassword.fill('test-first');
     await a.getByLabel('تکرار رمز عبور', { exact: true }).fill('test-first');
     await press(a, 'ادامه');
     const code = await a.getByTestId('cloud-recovery-code').innerText();
@@ -206,6 +214,7 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await expect(a.locator('.workspace-name')).toContainText('فروشگاه');
     await press(a, 'تنظیمات');
     await a.locator('#lock-area [role=switch]').click();
+    await expect(a.getByLabel('رمز عبور', { exact: true })).toHaveAccessibleDescription('حداقل ۴ کاراکتر');
     await a.getByLabel('رمز عبور', { exact: true }).fill('device-only');
     await a.getByLabel('تکرار رمز عبور', { exact: true }).fill('device-only');
     await press(a, 'دریافت کد بازیابی');
@@ -226,6 +235,7 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await press(b, 'رمز عبور را فراموش کرده‌ام');
     await expect(b.getByLabel('نام کاربری', { exact: true })).toHaveValue(account);
     await b.getByLabel('کد بازیابی حساب کاربری', { exact: true }).fill(code);
+    await expect(b.getByLabel('رمز عبور جدید', { exact: true })).toHaveAccessibleDescription('حداقل ۸ کاراکتر');
     await b.getByLabel('رمز عبور جدید', { exact: true }).fill('test-second');
     await b.getByLabel('تکرار رمز عبور جدید', { exact: true }).fill('test-second');
     await press(b, 'دریافت کد جدید');
@@ -294,6 +304,10 @@ test('login replaces all financial accounts, keeps displaced data locally and de
   await press(b,'پشتیبان‌گیری و بازیابی');
   await press(a,'مدیریت حساب کاربری');await press(a,'حذف حساب کاربری');
   const modal=a.locator('dialog[open]');
+  const deleteUsername=modal.getByLabel('نام کاربری',{exact:true});
+  await expect(deleteUsername).toHaveValue('separate-cloud');
+  await expect(deleteUsername).not.toBeEditable();
+  await expect(modal.getByRole('button',{name:'حذف حساب کاربری'})).toBeDisabled();
   await modal.getByLabel('رمز عبور حساب کاربری',{exact:true}).fill('cloud-password');
   await modal.locator('input').last().fill('حذف');await modal.getByRole('button',{name:'حذف حساب کاربری'}).click();
   await expect(modal).toBeHidden();

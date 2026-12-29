@@ -180,13 +180,13 @@ export function FileExport({
           {!reuse && (
             <div className="mb-fields">
               <label>
-                رمز فایل
                 <PasswordField
+                  caption="رمز فایل"
+                  minimumHint={8}
                   type="password"
                   dir="ltr"
                   autoComplete="new-password"
                   value={password}
-                  placeholder="حداقل ۸ کاراکتر"
                   onChange={(e) => P(e.target.value)}
                 />
               </label>
@@ -348,8 +348,7 @@ export function FileImport({
             {code && separate && (
               <>
                 <label>
-                  رمز عبور جدید
-                  <PasswordField type="password" value={next} onChange={(e) => N(e.target.value)} />
+                  <PasswordField caption="رمز عبور جدید" minimumHint={4} type="password" value={next} onChange={(e) => N(e.target.value)} />
                 </label>
                 <label>
                   تکرار رمز عبور جدید

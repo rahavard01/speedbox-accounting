@@ -133,8 +133,9 @@ export function DevicePassword({
             {!off && (
               <>
                 <label>
-                  {start ? 'رمز عبور' : 'رمز عبور جدید'}
                   <PasswordField
+                    caption={start ? 'رمز عبور' : 'رمز عبور جدید'}
+                    minimumHint={4}
                     dir="ltr"
                     type="password"
                     name="new-password" autoComplete="new-password"

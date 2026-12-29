@@ -25,8 +25,10 @@ export function WorkspaceSync({url}:{url:string}){
  const choose=(x:string)=>{M(x);E('');P('');R('');S(false);C('');CT('');if(x==='login'||x==='create')U('')};
  const close=()=>{if(busy)return;if(mode==='removed')void acknowledgeRemoval();choose(['create','login','recover'].includes(mode)?'choice': ['delete','change','replace','disconnect'].includes(mode)?'manage':'')};
  const create=mode==='create';
+ const newPasswordMinimum=8;
+ const passwordMinimum=create?newPasswordMinimum:4;
  const submit=()=>{
-  if(!user.trim()||pass.length<(create?8:4))return
+  if(!user.trim()||pass.length<passwordMinimum)return
   if(create&&repeat!==pass){E('رمز عبور و تکرار آن یکسان نیستند.');return}
   if(create&&!code){C(recoveryCode());return}
   if(!create||saved)void run(()=>connectWorkspace({name:user,password:pass,url,create,code}))
@@ -59,25 +61,30 @@ export function WorkspaceSync({url}:{url:string}){
    {mode==='choice'&&<><div className="mb-form workspace-choices"><button className="primary" onClick={()=>choose('login')}><LogIn size={18}/> ورود به حساب کاربری</button><button onClick={()=>choose('create')}><Cloud size={18}/> ایجاد حساب کاربری</button></div></>}
    {(create||mode==='login')&&<form className="mb-form" onSubmit={e=>{e.preventDefault();void submit()}}>
     <div className="credentials-fields" hidden={!!code}><label>نام کاربری<input dir="ltr" value={user} onChange={e=>U(e.target.value)} name="username" autoComplete="username" required/></label>
-    <label>رمز عبور<PasswordField value={pass} onChange={e=>P(e.target.value)} name="password" autoComplete={create?'new-password':'current-password'} required/></label>
+    <label><PasswordField caption="رمز عبور" minimumHint={create?newPasswordMinimum:undefined} value={pass} onChange={e=>P(e.target.value)} name="password" autoComplete={create?'new-password':'current-password'} required/></label>
     {create&&<label>تکرار رمز عبور<PasswordField value={repeat} onChange={e=>R(e.target.value)} name="confirm-password" autoComplete="new-password" required/></label>}
     </div>
     {code&&<CloudCode code={code} saved={saved} onSaved={S}/>}
-    <button className="primary" disabled={busy||!user.trim()||pass.length<(create?8:4)||(create&&!!code&&!saved)}>{create?(code?'ایجاد حساب و همگام‌سازی':'ادامه'):'ورود'}</button>
+    <button className="primary" disabled={busy||!user.trim()||pass.length<passwordMinimum||(create&&!!code&&!saved)}>{create?(code?'ایجاد حساب و همگام‌سازی':'ادامه'):'ورود'}</button>
     <button type="button" disabled={busy} onClick={()=>{if(code){C('');S(false)}else close()}}>بازگشت</button>
     {!create&&<button type="button" className="text-action" disabled={busy} onClick={()=>choose('recover')}>رمز عبور را فراموش کرده‌ام</button>}
    </form>}
    {mode==='manage'&&<><bdi className="workspace-username" dir="ltr">{info.username}</bdi><button onClick={()=>choose('change')}>تغییر رمز عبور حساب کاربری</button><button onClick={()=>choose('replace')}>کد بازیابی حساب کاربری</button><button onClick={()=>choose('disconnect')}>خروج از حساب کاربری</button><button data-tone="danger" onClick={()=>choose('delete')}>حذف حساب کاربری</button></>}
    {(mode==='pause'||mode==='resume'||mode==='disconnect')&&<><p>{mode==='pause'?'همگام‌سازی روی این دستگاه متوقف شود؟':mode==='resume'?'همگام‌سازی روی این دستگاه از سر گرفته شود؟':'از حساب کاربری «'+info.username+'» در این دستگاه خارج می‌شوید؟'}</p><div className="mb-access-actions"><button className="primary" disabled={busy} onClick={()=>run(()=>workspaceAction(mode))}>{mode==='pause'?'توقف':mode==='resume'?'ادامه':'خروج'}</button><button onClick={close}>انصراف</button></div></>}
-   {mode==='delete'&&<><div className="mb-row"><b>نام کاربری</b><bdi dir="ltr">{info.username}</bdi></div><label>رمز عبور حساب کاربری<PasswordField value={pass} onChange={e=>P(e.target.value)}/></label><label>برای تأیید، عبارت «حذف» را بنویسید<input value={confirmText} onChange={e=>CT(e.target.value)}/></label><div className="mb-access-actions"><button data-tone="danger" disabled={busy||!pass||confirmText!=='حذف'} onClick={()=>run(()=>workspaceAction('delete',pass))}>حذف حساب کاربری</button><button onClick={close}>انصراف</button></div></>}
+   {mode==='delete'&&<>
+    <label>نام کاربری<input name="username" autoComplete="username" dir="ltr" value={info.username} readOnly/></label>
+    <label>رمز عبور حساب کاربری<PasswordField name="password" autoComplete="current-password" value={pass} onChange={e=>P(e.target.value)}/></label>
+    <label>برای تأیید، عبارت «حذف» را بنویسید<input value={confirmText} onChange={e=>CT(e.target.value)}/></label>
+    <div className="mb-access-actions"><button data-tone="danger" disabled={busy||!pass||confirmText!=='حذف'} onClick={()=>run(()=>workspaceAction('delete',pass))}>حذف حساب کاربری</button><button disabled={busy} onClick={close}>انصراف</button></div>
+   </>}
    {['change','recover','replace'].includes(mode)&&<form className="mb-form" onSubmit={e=>{e.preventDefault();rotate()}}>
     {mode==='recover'?<label>نام کاربری<input dir="ltr" name="username" autoComplete="username" readOnly={!!code} value={user} onChange={e=>U(e.target.value)} required/></label>:<input type="hidden" name="username" autoComplete="username" value={info.username}/>}
     <div className="credentials-fields" hidden={!!code}>
      <label>{mode==='recover'?'کد بازیابی حساب کاربری':mode==='replace'?'رمز عبور حساب کاربری':'رمز عبور فعلی'}<PasswordField name="current" value={pass} onChange={e=>P(e.target.value)} autoComplete={mode==='recover'?'off':'current-password'} required/></label>
-     {mode!=='replace'&&<><label>رمز عبور جدید<PasswordField name="new" value={repeat} onChange={e=>R(e.target.value)} autoComplete="new-password" required/></label><label>تکرار رمز عبور جدید<PasswordField name="confirm" value={confirmText} onChange={e=>CT(e.target.value)} autoComplete="new-password" required/></label></>}
+     {mode!=='replace'&&<><label><PasswordField caption="رمز عبور جدید" minimumHint={newPasswordMinimum} name="new" value={repeat} onChange={e=>R(e.target.value)} autoComplete="new-password" required/></label><label>تکرار رمز عبور جدید<PasswordField name="confirm" value={confirmText} onChange={e=>CT(e.target.value)} autoComplete="new-password" required/></label></>}
     </div>
     {code&&<CloudCode code={code} saved={saved} onSaved={S}/>}
-    <button className="primary" disabled={busy||!pass||!!code&&!saved||mode!=='replace'&&(repeat.length<8||repeat!==confirmText)}>{code?'ذخیره':'دریافت کد جدید'}</button>
+    <button className="primary" disabled={busy||!pass||!!code&&!saved||mode!=='replace'&&(repeat.length<newPasswordMinimum||repeat!==confirmText)}>{code?'ذخیره':'دریافت کد جدید'}</button>
     <button type="button" disabled={busy} onClick={()=>{if(code){C('');S(false);E('')}else close()}}>بازگشت</button>
    </form>}
    {error&&<Flash text={error}/>}

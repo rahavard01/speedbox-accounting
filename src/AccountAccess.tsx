@@ -277,8 +277,9 @@ export function CloudPanel({
                   />
                 </label>
                 <label>
-                  رمز عبور
                   <PasswordField
+                    caption="رمز عبور"
+                    minimumHint={create ? 4 : undefined}
                     type="password"
                     dir="ltr"
                     autoComplete={create ? 'new-password' : 'current-password'}
