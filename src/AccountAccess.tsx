@@ -593,7 +593,7 @@ export function CloudHistory({account}:{account:string}) {
       {mode === 'history' && (
         <div className="mb-form">
           <b>نسخه‌های ابری حساب «{account}»</b>
-          <p className="subtle">با «ذخیره نسخه ابری» یک نسخه از این حساب در فضای ابری نگه دارید. تا ۷ نسخه آخر در دسترس است.</p>
+          <p className="subtle">با زدن «ذخیره نسخه ابری» از همین حساب پشتیبان می‌گیرید. ۷ نسخه آخر در فضای ابری نگهداری می‌شوند.</p>
           {!history.length && <p>هنوز نسخه‌ای ذخیره نشده است.</p>}
           {selected > 0 && <RestoreDialog id={selected} source="نسخه ابری" account={account} close={()=>select(0)}/>}
           {history.map((x) => (

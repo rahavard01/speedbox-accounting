@@ -297,7 +297,17 @@ test('login replaces all financial accounts, keeps displaced data locally and de
   await press(b,'بستن پنجره');await press(b,'پشتیبان‌گیری و بازیابی');
   await b.getByText('تنظیمات و نسخه‌های قبلی',{exact:true}).click();await press(b,'نسخه‌های قبلی');
   await press(b,'مشاهده حساب‌ها');await expect(b.locator('dialog')).toContainText('MONEYBOX');
-  await press(b,'بستن');await press(b,'پشتیبان‌گیری و بازیابی');
+  // The old and current MONEYBOX accounts share a label, never a storage ID.
+  await press(b,'حذف نسخه پشتیبان');await press(b,'انصراف');
+  await expect(b.locator('dialog')).toContainText('MONEYBOX');
+  await press(b,'حذف نسخه پشتیبان');await press(b,'حذف نسخه');
+  await expect(b.locator('.old-collection')).toHaveCount(0);
+  await b.reload();
+  await press(b,'داشبورد');await expect(b.getByText('remote-only ledger',{exact:true})).toBeVisible();
+  await press(b,'تنظیمات');await press(b,'پشتیبان‌گیری و بازیابی');
+  await b.getByText('تنظیمات و نسخه‌های قبلی',{exact:true}).click();await press(b,'نسخه‌های قبلی');
+  await expect(b.locator('.old-collection')).toHaveCount(0);
+  await press(b,'پشتیبان‌گیری و بازیابی');
   await press(a,'مدیریت حساب کاربری');await press(a,'حذف حساب کاربری');
   const modal=a.locator('dialog[open]');
   await modal.getByLabel('رمز عبور حساب کاربری',{exact:true}).fill('cloud-password');
@@ -345,7 +355,10 @@ test('replace with an earlier encrypted cloud snapshot, then merge the local saf
   await expect(payment).toBeVisible()
   await history()
   await page.locator('.mb-row').getByRole('button',{name:'بازیابی',exact:true}).click()
-  await page.getByRole('radio',{name:'جایگزینی'}).click()
+  const replace=page.getByRole('radio',{name:'جایگزینی'})
+  await expect(replace).toHaveAccessibleDescription(/«MONEYBOX»/)
+  await expect(page.getByRole('radio',{name:'ادغام'})).toHaveAccessibleDescription(/«MONEYBOX»/)
+  await replace.click()
   await press('ادامه')
   await Promise.all([page.waitForEvent('load',{timeout:15000}),press('جایگزینی')])
   await press('داشبورد')

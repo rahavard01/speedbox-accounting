@@ -1,5 +1,5 @@
 import {RestoreDialog} from './RestoreDialog';
-import {archivedAccounts} from './storage.mjs';
+import {archivedAccounts,deleteArchive} from './storage.mjs';
 import {displayName} from './DeviceHome';
 import { Flash } from './Flash';
 import { AccessDialog } from './AccessDialog';
@@ -32,6 +32,7 @@ const intervals: Record<number, string> = {
 export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabled: boolean) => void }) {
   const groups=archivedAccounts();
   const [chosen,pick]=useState<number>(),[exporting,setExporting]=useState(false);const prior=groups.find(a=>a.created===chosen)
+  const [deletingArchive,askDelete]=useState(false)
   const reminderKey = 'mb-first-backup-check:' + name + ':remind';
   const [remind, setRemind] = useState(() => localStorage.getItem(reminderKey) === 'yes');
   const [snapshot, setSnapshot] = useState('');
@@ -167,14 +168,28 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
           <div className="backup-list">
             <CloudHistory account={displayName(name)}/>
             {groups.map(prior=><div key={prior.created} className="old-collection">
-              <div className="mb-row"><b>حساب‌های قبلی این دستگاه</b><bdi dir="ltr">{date(prior.created)}</bdi></div>
-              <p className="subtle">این حساب‌ها قبل از جایگزینی اطلاعات روی دستگاه شما بودند. نسخه پشتیبان آن‌ها فقط روی همین دستگاه است.</p>
+              <div className="mb-row"><b>حساب‌های این دستگاه پیش از همگام‌سازی</b><bdi dir="ltr">{date(prior.created)}</bdi></div>
+              <p className="subtle">نسخه پشتیبان این حساب‌ها فقط روی همین دستگاه نگهداری می‌شود.</p>
               <button onClick={()=>pick(prior.created)}>مشاهده حساب‌ها</button>
             </div>)}
-            {prior&&!exporting&&<AccessDialog title="نسخه پشتیبان حساب‌های مالی" description="این فایل شامل حساب‌های مالی قبلی این دستگاه است." close={()=>pick(undefined)}>
+            {prior&&!exporting&&!deletingArchive&&<AccessDialog title="مشاهده حساب‌های پشتیبان" description="این حساب‌ها پیش از همگام‌سازی روی این دستگاه بودند. برای نگهداری آن‌ها در جای دیگر، فایل پشتیبان را دریافت کنید." close={()=>pick(undefined)}>
               <div className="saved-accounts">{[...prior.names].sort((a,b)=>a==='MONEYBOX'?-1:b==='MONEYBOX'?1:a.localeCompare(b,'fa')).map((title:string)=><div key={title} className="mb-row"><span>حساب</span><bdi dir="auto">{title}</bdi></div>)}</div>
               <button className="primary" onClick={()=>setExporting(true)}>دریافت فایل پشتیبان</button>
-              <button onClick={()=>pick(undefined)}>بستن</button>
+              <div className="mb-access-actions">
+                <button data-tone="danger" disabled={busy} onClick={()=>askDelete(true)}>حذف نسخه پشتیبان</button>
+                <button onClick={()=>pick(undefined)}>بستن</button>
+              </div>
+            </AccessDialog>}
+            {prior&&deletingArchive&&<AccessDialog title="حذف نسخه پشتیبان" busy={busy} close={()=>askDelete(false)}
+              description="اطلاعات، پیوست‌ها و پشتیبان‌های محلی این حساب‌های قدیمی برای همیشه از این دستگاه حذف می‌شوند. حساب‌های فعلی شما تغییری نمی‌کنند.">
+              <p>نسخه پشتیبان <bdi dir="ltr">{date(prior.created)}</bdi> شامل {prior.names.length.toLocaleString('fa-IR')} حساب حذف شود؟</p>
+              <div className="mb-access-actions">
+                <button data-tone="danger" disabled={busy} onClick={()=>act(async()=>{
+                  try{await deleteArchive(prior.created)}
+                  finally{askDelete(false);pick(undefined)}
+                },'نسخه پشتیبان حذف شد.')}>حذف نسخه</button>
+                <button disabled={busy} onClick={()=>askDelete(false)}>انصراف</button>
+              </div>
             </AccessDialog>}
              {exporting&&prior&&<AccessDialog title="ذخیره فایل پشتیبان" description="برای بازیابی این حساب‌ها به رمز فایل نیاز دارید." close={()=>setExporting(false)}><FileExport archive={prior.created} close={()=>setExporting(false)}/></AccessDialog>}
             <b>نسخه‌های این دستگاه</b>

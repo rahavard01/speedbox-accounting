@@ -436,6 +436,16 @@ export async function profileDetails(name) {
  const row=await localVault(name);
  return {cloud:!!(row?.url||row?.pausedUrl),paused:!!row?.pausedUrl};
 }
+function deleteProfileData(store,name){
+ for(const key of ['vault:'+name,'profile-label:'+name,'biometry:'+name,accessKey(name),resumeKey(name),gateSlot(name),backupIndex(name),smsKey({name})])store.delete(key)
+ for(const prefix of [attachmentKey({name},''),backupPrefix(name)]){
+  store.delete(IDBKeyRange.bound(prefix,prefix+'~'))
+ }
+}
+function clearProfilePreferences(name){
+  profileLabels.delete(name);clearDeviceActivity(name)
+  for(const key of ['moneybox-security:'+name,'moneybox-backup:'+name,'mb-file-export:'+name,'mb-first-backup-check:'+name,'mb-first-backup-check:'+name+':remind','mb-first-backup-check:'+name+':later'])try{localStorage.removeItem(key)}catch{}
+}
 export function removeDeviceProfile(name){
  const active=session;
  return serial(async()=>{
@@ -446,18 +456,13 @@ export function removeDeviceProfile(name){
   if(session!==active||locking)throw Error('برنامه قفل است');
   await new Promise((resolve,reject)=>{
    const tx=d.transaction('state','readwrite'),store=tx.objectStore('state');
-   for(const key of ['vault:'+name,'profile-label:'+name,'biometry:'+name,accessKey(name),resumeKey(name),gateSlot(name),backupIndex(name),smsKey({name})])store.delete(key);
-   for(const prefix of [attachmentKey({name},''),backupPrefix(name)]){
-    const req=store.openCursor(IDBKeyRange.bound(prefix,prefix+'~'));
-    req.onsuccess=()=>{const cursor=req.result;if(cursor){cursor.delete();cursor.continue()}};
-   }
+   deleteProfileData(store,name)
    const legacy=store.get('vault');
    legacy.onsuccess=()=>{if(legacy.result?.name===name)store.delete('vault')};
    store.put(next,'directory');store.put(active.name,'lastProfile');
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)
   });
-  profileLabels.delete(name);queueCollection();clearDeviceActivity(name);
-  for(const key of ['moneybox-security:'+name,'moneybox-backup:'+name,'mb-file-export:'+name,'mb-first-backup-check:'+name,'mb-first-backup-check:'+name+':remind','mb-first-backup-check:'+name+':later'])try{localStorage.removeItem(key)}catch{}
+  clearProfilePreferences(name);queueCollection();
   window.dispatchEvent(new Event('mb-profile-label'));
  })
 }
@@ -1311,6 +1316,40 @@ async function rekeyRemote(v,to,book){
 }
 function queueCollection(){
  if(link&&!link.paused){emit('pending');schedule()}
+}
+// A displaced group owns separate device vaults. Check every reference in
+// the same transaction as the removal, even when the display names match.
+export function deleteArchive(created){
+ const active=session,group=archives.find(a=>a.created===created)
+ return serial(async()=>{
+  guard()
+  if(!group||session!==active||!archives.includes(group))throw Error('نسخه پشتیبان در دسترس نیست.')
+  const names=group.rows.map(row=>row.name)
+  const next=archives.filter(a=>a!==group)
+  const d=await db()
+  await new Promise((resolve,reject)=>{
+   const tx=d.transaction('state','readwrite'),store=tx.objectStore('state')
+   const saved=store.get(OLD),directory=store.get('directory'),legacy=store.get('vault')
+   const linked=store.get(LINK),gate=store.get(DEVICE_LOCK)
+   gate.onsuccess=()=>{
+    const keep=new Set([active.name,legacy.result?.name,...(directory.result||[]).map(r=>r.name),
+     ...(linked.result?.members||[]).map(r=>r.name),...next.flatMap(a=>a.rows.map(r=>r.name))])
+    if(locking||session!==active||gate.result?.generation!==gateGeneration||
+       JSON.stringify(saved.result)!==JSON.stringify(archives)||next.some(a=>a.created===created)||
+       names.some(name=>!/^local-[0-9a-f-]{36}$/.test(name)||keep.has(name))){
+     tx.abort();return
+    }
+    for(const name of names)deleteProfileData(store,name)
+    if(next.length)store.put(next,OLD)
+    else store.delete(OLD)
+   }
+   tx.oncomplete=resolve
+   tx.onabort=()=>reject(tx.error||Error('وضعیت حساب‌ها تغییر کرده است. برنامه را دوباره باز کنید.'))
+  })
+  archives=next
+  names.forEach(clearProfilePreferences)
+  notifyBackup()
+ })
 }
 // Preserve pre-login vaults under their original device encryption. Exports
 // contain only password-encrypted portable backups, never device keys.

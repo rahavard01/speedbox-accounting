@@ -127,7 +127,6 @@ export function PrivacySettings({
       {adding && (
         <AccessDialog
           title={editing ? 'تغییر نام حساب' : 'افزودن حساب'}
-          description={editing?undefined:syncInfo.active?'این حساب جداگانه به فهرست حساب‌های شما در همه دستگاه‌های متصل اضافه می‌شود.':'اطلاعات مالی این حساب جدا از حساب‌های دیگر نگهداری می‌شود.'}
           close={() => setAdding(false)}
           busy={busy}
         >
@@ -167,7 +166,7 @@ export function PrivacySettings({
       )}
       {picker && !adding && (
         <AccessDialog title={deleting ? 'حذف حساب مالی' : 'حساب‌های من'}
-          description={deleting?(syncInfo.active?'این حساب و اطلاعاتش از همه دستگاه‌های همگام‌شده حذف می‌شود. سایر حساب‌ها تغییری نمی‌کنند.':syncInfo.paused?'با ادامه همگام‌سازی، این حساب از سایر دستگاه‌ها هم حذف می‌شود.':'اطلاعات و نسخه‌های پشتیبان این حساب از دستگاه حذف می‌شوند.'):undefined}
+          description={deleting?(syncInfo.active?'این حساب و اطلاعاتش از همه دستگاه‌های همگام‌شده حذف می‌شود.':syncInfo.paused?'با ادامه همگام‌سازی، این حساب از سایر دستگاه‌ها هم حذف می‌شود.':'اطلاعات و نسخه‌های پشتیبان این حساب از دستگاه حذف می‌شوند.'):undefined}
           close={() => {if(busy)return;if(deleting)reset();else pick(false)}} busy={busy}>
           {deleting ? <>
             <p>حساب «<bdi>{displayName(deleting)}</bdi>» حذف شود؟</p>

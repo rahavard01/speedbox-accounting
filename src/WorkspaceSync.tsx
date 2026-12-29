@@ -37,13 +37,11 @@ export function WorkspaceSync({url}:{url:string}){
   if(saved)void run(()=>updateWorkspaceSecret({mode,name:user,url,secret:pass,password:repeat,code}),mode==='recover'?'login':'manage')
  }
   const notes:Record<string,string>={
-  choice:'روی دستگاه اصلی حساب کاربری بسازید. در دستگاه‌های دیگر با همان نام کاربری و رمز عبور وارد شوید.',
-  create:'همه حساب‌های مالی این دستگاه و اطلاعاتشان به‌صورت رمزگذاری‌شده در فضای ابری ذخیره می‌شوند.',
-  login:'با ورود، حساب‌های مالی و اطلاعات ذخیره‌شده در فضای ابری جایگزین اطلاعات مالی این دستگاه می‌شوند. برنامه ابتدا از اطلاعات فعلی روی همین دستگاه پشتیبان می‌گیرد.',
-  change:'برای ورود در دستگاه‌های دیگر هم از رمز جدید استفاده کنید.',
+  choice:'جهت همگام‌سازی، روی دستگاه اصلی حساب کاربری بسازید و در دستگاه‌های دیگر با همان نام کاربری و رمز عبور وارد شوید.',
+  create:'تمام حساب‌های مالی موجود در بخش «حساب‌های من» به‌صورت رمزگذاری‌شده با فضای ابری همگام‌سازی می‌شوند.',
+  login:'با ورود، حساب‌های مالی ذخیره‌شده در حساب کاربری جایگزین اطلاعات مالی این دستگاه می‌شوند. پیش از جایگزینی، از اطلاعات فعلی روی همین دستگاه پشتیبان گرفته می‌شود.',
   replace:'با دریافت کد جدید، کد قبلی دیگر قابل استفاده نیست.',
   recover:'کد بازیابی حساب کاربری را وارد کنید و رمز جدیدی بسازید.',
-  pause:'حساب کاربری شما متصل می‌ماند. تا زمان ادامه، تغییرات فقط روی همین دستگاه ذخیره می‌شوند.',
   disconnect:'همگام‌سازی این دستگاه متوقف می‌شود. اطلاعات مالی روی دستگاه باقی می‌ماند و برای همگام‌سازی دوباره باید وارد شوید.',
   delete:'همه حساب‌های مالی، پیوست‌ها و نسخه‌های پشتیبان از فضای ابری برای همیشه حذف می‌شوند. اطلاعات ذخیره‌شده روی دستگاه‌ها باقی می‌ماند.',
   removed:'حساب کاربری در دستگاه دیگری حذف شده است. اطلاعات مالی ذخیره‌شده روی این دستگاه همچنان در دسترس است.'
@@ -52,7 +50,7 @@ export function WorkspaceSync({url}:{url:string}){
  return <>
   <div className="access-link workspace-sync-row"><RefreshCw size={19}/><b>همگام‌سازی بین دستگاه‌ها</b><button type="button" className="dashboard-section-switch" role="switch" aria-label="همگام‌سازی بین دستگاه‌ها" aria-checked={info.active} disabled={busy} onClick={()=>choose(info.active?'pause':info.paused?'resume':'choice')}><span/></button></div>
   {info.username&&<div className="access-body workspace-sync-body"><section className="mb-box mb-sync">
-   <div className="mb-row workspace-cloud-id"><b>نام کاربری</b><span dir="ltr">{info.username}</span></div>
+   <div className="mb-row workspace-cloud-id"><b>حساب کاربری</b><span dir="ltr">{info.username}</span></div>
    <div className="mb-access-actions">{info.active&&<button className="primary" disabled={busy} onClick={()=>run(()=>workspaceAction('sync'))}><RefreshCw size={16}/>همگام‌سازی</button>}<button onClick={()=>choose('manage')}>مدیریت حساب کاربری</button></div>
    {info.active&&info.last?<p className="subtle sync-last">آخرین همگام‌سازی <bdi dir="ltr">{localTimestampText(info.last)}</bdi></p>:<p className="subtle">{info.active?"برای تکمیل ارسال پیوست‌ها دوباره همگام کنید.":"همگام‌سازی روی این دستگاه متوقف شده است."}</p>}
   </section></div>}
@@ -71,7 +69,7 @@ export function WorkspaceSync({url}:{url:string}){
     <button type="button" disabled={busy} onClick={()=>{if(code){C('');S(false)}else close()}}>بازگشت</button>
     {!create&&<button type="button" className="text-action" disabled={busy} onClick={()=>choose('recover')}>رمز عبور را فراموش کرده‌ام</button>}
    </form>}
-   {mode==='manage'&&<><div className="mb-row workspace-cloud-id"><b>نام کاربری</b><span dir="ltr">{info.username}</span></div><button onClick={()=>choose('change')}>تغییر رمز عبور حساب کاربری</button><button onClick={()=>choose('replace')}>کد بازیابی حساب کاربری</button><button onClick={()=>choose('disconnect')}>خروج از حساب کاربری</button><button data-tone="danger" onClick={()=>choose('delete')}>حذف حساب کاربری</button></>}
+   {mode==='manage'&&<><bdi className="workspace-username" dir="ltr">{info.username}</bdi><button onClick={()=>choose('change')}>تغییر رمز عبور حساب کاربری</button><button onClick={()=>choose('replace')}>کد بازیابی حساب کاربری</button><button onClick={()=>choose('disconnect')}>خروج از حساب کاربری</button><button data-tone="danger" onClick={()=>choose('delete')}>حذف حساب کاربری</button></>}
    {(mode==='pause'||mode==='resume'||mode==='disconnect')&&<><p>{mode==='pause'?'همگام‌سازی روی این دستگاه متوقف شود؟':mode==='resume'?'همگام‌سازی روی این دستگاه از سر گرفته شود؟':'از حساب کاربری «'+info.username+'» در این دستگاه خارج می‌شوید؟'}</p><div className="mb-access-actions"><button className="primary" disabled={busy} onClick={()=>run(()=>workspaceAction(mode))}>{mode==='pause'?'توقف':mode==='resume'?'ادامه':'خروج'}</button><button onClick={close}>انصراف</button></div></>}
    {mode==='delete'&&<><div className="mb-row"><b>نام کاربری</b><bdi dir="ltr">{info.username}</bdi></div><label>رمز عبور حساب کاربری<PasswordField value={pass} onChange={e=>P(e.target.value)}/></label><label>برای تأیید، عبارت «حذف» را بنویسید<input value={confirmText} onChange={e=>CT(e.target.value)}/></label><div className="mb-access-actions"><button data-tone="danger" disabled={busy||!pass||confirmText!=='حذف'} onClick={()=>run(()=>workspaceAction('delete',pass))}>حذف حساب کاربری</button><button onClick={close}>انصراف</button></div></>}
    {['change','recover','replace'].includes(mode)&&<form className="mb-form" onSubmit={e=>{e.preventDefault();rotate()}}>

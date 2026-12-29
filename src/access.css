@@ -1096,3 +1096,27 @@ input::-ms-reveal, input::-ms-clear { display:none !important; }
 .app .access-modal .access-content .primary.critical{background:var(--danger,#fa818d);color:#141518}
 .app .access-modal .access-content .restore-set,.app .access-modal .access-content .restore-method,.app .access-modal .access-content .restore-method span,.app .access-modal .access-content .restore-method small{min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
 .app .access-modal .access-content .restore-method span{flex:1;grid-template-columns:minmax(0,1fr)}
+
+.app .workspace-sync-body .mb-sync > .mb-access-actions > button:only-child {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.access-modal .workspace-username {
+  text-align: center;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.app #backup-area .backup-list > .mb-form,
+.app #backup-area .backup-list > .mb-form > .mb-access-actions {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin-inline: 0;
+}
+.app #backup-area .backup-list .mb-access-actions > button {
+  width: 100%;
+  max-width: none;
+  white-space: normal;
+}
+.app .old-collection .mb-row {flex-wrap: wrap}
+.app .access-modal .restore-warning {font-size: 13px; line-height: 1.85; margin: 0}
