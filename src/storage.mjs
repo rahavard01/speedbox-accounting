@@ -281,21 +281,41 @@ function localSource(collection){
   return unsealAttachment(v,a,(await getAttachment(v,a)).payload)
  }}
 }
+// WebKit can stall an IndexedDB write transaction when storing a Blob.
+// Commit bounded byte records with their index in the same transaction.
+const copyPartSize=1024*1024
+function dropCopy(id){
+ const start=copyKey(id)
+ return [IDBKeyRange.bound(start,start+':~'),null]
+}
 async function stageBackup(collection,items){
  const key=await backupKey(items)
  const data=await encodeFull(localSource(collection),key)
  const rows=await deviceCopies(),retention=backupPreferences(session.name).retention
  const id='full-'+crypto.randomUUID()
  const row={id,created:Date.now(),size:data.size,names:collection.doc.accounts.map(a=>a.label)}
- items.push([copyKey(id),data],[DEVICE_COPIES,[row,...rows.slice(0,retention-1)]])
- for(const old of rows.slice(retention-1))items.push([copyKey(old.id),null])
+ const keyPrefix=copyKey(id)
+ for(let pos=0;pos<data.size;pos+=copyPartSize){
+  items.push([keyPrefix+':'+pos,await data.slice(pos,pos+copyPartSize).arrayBuffer()])
+ }
+ items.push([keyPrefix,{size:data.size,partSize:copyPartSize}],[DEVICE_COPIES,[row,...rows.slice(0,retention-1)]])
+ for(const old of rows.slice(retention-1))items.push(dropCopy(old.id))
 }
 async function loadFull(id){
  guard()
  if(!isFull(id))throw Error('شناسه پشتیبان نامعتبر است.')
- const file=await read(copyKey(id))
- if(!file)throw Error('نسخه پشتیبان پیدا نشد.')
- return decodeFull(file,await backupKey())
+ const keyPrefix=copyKey(id),stored=await read(keyPrefix)
+ if(!stored)throw Error('نسخه پشتیبان پیدا نشد.')
+ if(stored instanceof Blob)return decodeFull(stored,await backupKey())
+ const {size,partSize}=stored
+ if(!Number.isSafeInteger(size)||size<=0||partSize!==copyPartSize)throw Error('نسخه پشتیبان نامعتبر است.')
+ const parts=[]
+ for(let pos=0;pos<size;pos+=partSize){
+  const bytes=await read(keyPrefix+':'+pos)
+  if(!(bytes instanceof ArrayBuffer)||bytes.byteLength!==Math.min(size-pos,partSize))throw Error('نسخه پشتیبان ناقص است.')
+  parts.push(new Blob([bytes]))
+ }
+ return decodeFull(new Blob(parts),await backupKey())
 }
 export async function backupStatus(){
  if(!session||locking)throw Error('دفتر قفل است')
@@ -331,7 +351,7 @@ export async function deleteLocalBackup(id){
  return serial(async()=>{
   guard()
   const keep=(await deviceCopies()).filter(row=>row.id!==id)
-  await gateBatch([[copyKey(id),null],[DEVICE_COPIES,keep]],gateGeneration)
+  await gateBatch([dropCopy(id),[DEVICE_COPIES,keep]],gateGeneration)
   notifyBackup()
  })
 }
