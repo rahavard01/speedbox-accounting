@@ -703,12 +703,12 @@ dialog.access-modal {
   white-space: nowrap;
   color: var(--muted);
 }
-.access-modal .profile-choice:disabled {
+.access-modal .profile-choice[aria-current="true"] {
   opacity: 1;
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
-.profile-choice:disabled span {
+.profile-choice[aria-current="true"] span {
   color: var(--accent);
 }
 .app .access-settings .mb-sync > p {

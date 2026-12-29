@@ -205,10 +205,10 @@ export function PrivacySettings({
           <div className="profile-list-scroll">
           {rowsList.map((p) => (
             <div key={p.name} className="profile-line">
-              <button className="mb-row profile-choice" disabled={busy||p.name===name}
+              <button className="mb-row profile-choice" aria-current={p.name===name ? true : undefined} disabled={busy||p.name===name}
                 onClick={async()=>{setBusy(true);try{await cloud.onSwitch(p)}catch(e:any){setError(e.message);setBusy(false)}}}>
                 <b dir="auto">{displayName(p.name)}</b>
-                <span>{p.name === name ? (p.cloud ? 'ابری · فعال' : 'محلی · فعال') : p.paused ? 'همگام‌سازی متوقف' : p.cloud ? 'ابری' : 'روی این دستگاه'}</span>
+                <span>{p.cloud ? 'حساب ابری' : 'حساب محلی'}</span>
               </button>
               <button type="button" className="edit-profile" disabled={busy}
                 aria-label={'تغییر نام '+displayName(p.name)} onClick={()=>{

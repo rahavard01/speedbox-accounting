@@ -16,7 +16,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
    await expect(page.locator('.workspace-name')).toContainText(name);await picker();
   }
   await expect(page.locator('.profile-choice')).toHaveCount(3);
-  await expect(page.locator('.profile-choice:disabled')).toContainText('محلی · فعال');
+  await expect(page.locator('.profile-choice[aria-current="true"]')).toContainText('حساب محلی');
   await page.getByRole('button',{name:'افزودن حساب ابری',exact:true}).click();
   await expect(page.getByRole('dialog',{name:'افزودن حساب ابری'})).toBeVisible();
   await page.getByLabel('نام کاربری',{exact:true}).fill('not-found-test');

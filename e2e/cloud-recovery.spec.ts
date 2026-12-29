@@ -199,7 +199,7 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await a.getByRole('button', { name: 'تغییر نام ' + account }).click();
     await a.getByLabel('نام حساب', { exact: true }).fill('فروشگاه');
     await press(a, 'ذخیره');
-    await expect(a.locator('.profile-choice:disabled')).toContainText('فروشگاه');
+    await expect(a.locator('.profile-choice[aria-current="true"]')).toContainText('فروشگاه');
     await a.reload();
     await expect(a.locator('.workspace-name')).toContainText('فروشگاه');
     await press(a, 'تنظیمات');
@@ -260,8 +260,8 @@ test('separate cloud login preserves local ledger and removing local copy does n
   await expect(b.locator('dialog .mb-flash.error')).toBeVisible();await expect(b.locator('.workspace-name')).toContainText('MONEYBOX');
   await b.getByLabel('رمز عبور',{exact:true}).fill('cloud-password');await press(b,'ورود');
   await expect(b.locator('.workspace-name')).toContainText('separate-cloud');await press(b,'داشبورد');await expect(b.getByText('remote-only ledger',{exact:true})).toBeVisible();await expect(b.getByText('local-only ledger',{exact:true})).toHaveCount(0);
-  await picker(b);await expect(b.locator('.profile-choice:disabled')).toContainText('ابری · فعال');await b.locator('.profile-choice').filter({hasText:'MONEYBOX'}).click();await expect(b.locator('.workspace-name')).toContainText('MONEYBOX');
+  await picker(b);await expect(b.locator('.profile-choice[aria-current="true"]')).toContainText('حساب ابری');await b.locator('.profile-choice').filter({hasText:'MONEYBOX'}).click();await expect(b.locator('.workspace-name')).toContainText('MONEYBOX');
   await press(b,'داشبورد');await expect(b.getByText('local-only ledger',{exact:true})).toBeVisible();await expect(b.getByText('remote-only ledger',{exact:true})).toHaveCount(0);
-  await picker(b);await expect(b.locator('.profile-choice').filter({hasText:'separate-cloud'})).toContainText('ابری');await expect(b.locator('.profile-choice:disabled')).toContainText('محلی · فعال');await b.getByRole('button',{name:'حذف separate-cloud'}).click();await press(b,'حذف از این دستگاه');await expect(b.locator('.profile-choice')).toHaveCount(1);
+  await picker(b);await expect(b.locator('.profile-choice').filter({hasText:'separate-cloud'})).toContainText('ابری');await expect(b.locator('.profile-choice[aria-current="true"]')).toContainText('حساب محلی');await b.getByRole('button',{name:'حذف separate-cloud'}).click();await press(b,'حذف از این دستگاه');await expect(b.locator('.profile-choice')).toHaveCount(1);
   await press(b,'افزودن حساب ابری');await b.getByLabel('نام کاربری',{exact:true}).fill('separate-cloud');await b.getByLabel('رمز عبور',{exact:true}).fill('cloud-password');await press(b,'ورود');await expect(b.locator('.workspace-name')).toContainText('separate-cloud');await press(b,'داشبورد');await expect(b.getByText('remote-only ledger',{exact:true})).toBeVisible();
  }));
