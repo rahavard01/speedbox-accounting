@@ -254,8 +254,18 @@ test('a very slow first transfer finishes in the same window and can post a rece
   await press('ثبت سریع سند');
   await press('دریافت');
   await page.getByLabel('توضیحات (اختیاری)',{exact:true}).fill('Launch receipt');
-  await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('1000');
-  await press('ثبت دریافت');
+  const amount=page.getByLabel('مبلغ (تومان)',{exact:true});
+  await amount.fill('1000');
+  await expect(amount).toHaveValue('1٬000');
+  // Finish editing before tapping the submit button on the touch viewport.
+  await amount.blur();
+  const dialog=page.getByRole('dialog',{name:'ثبت تراکنش',exact:true});
+  await dialog.getByRole('button',{name:'ثبت دریافت',exact:true}).tap();
+  // Navigation stays inert until the entry has been committed.
+  await expect(dialog).toHaveCount(0).catch(async error=>{
+    const message=await dialog.innerText({timeout:1000}).catch(()=>'(no dialog)');
+    throw new Error(String(error)+'\nReceipt form: '+message);
+  });
   await press('رفتن به تراکنش‌ها');
   await expect(page.getByText('Launch receipt',{exact:true}).first()).toBeVisible();
 });
