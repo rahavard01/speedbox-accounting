@@ -12,13 +12,16 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
   await expect(toggle).toHaveCSS('height',viewport.width>=850?'24px':'26px');
   await press('حساب‌های من');
   for(const name of ['فروشگاه','شخصی']){
-   await press('افزودن حساب محلی');await page.getByLabel('نام حساب',{exact:true}).fill(name);await press('ایجاد حساب');
+   await press('افزودن حساب');await page.getByLabel('نام حساب',{exact:true}).fill(name);await press('ایجاد حساب');
    await expect(page.locator('.workspace-name')).toContainText(name);await picker();
   }
   await expect(page.locator('.profile-choice')).toHaveCount(3);
-  await expect(page.locator('.profile-choice[aria-current="true"]')).toContainText('حساب محلی');
-  await page.getByRole('button',{name:'افزودن حساب ابری',exact:true}).click();
-  await expect(page.getByRole('dialog',{name:'افزودن حساب ابری'})).toBeVisible();
+  await expect(page.locator('.profile-choice[aria-current="true"]')).toContainText('فعال');
+  await expect(page.getByText('حساب محلی',{exact:true})).toHaveCount(0);
+  await press('بستن پنجره');
+  await page.getByRole('switch',{name:'همگام‌سازی بین دستگاه‌ها'}).click();
+  await press('ورود به حساب کاربری');
+  await expect(page.getByRole('dialog',{name:'ورود به حساب کاربری'})).toBeVisible();
   await page.getByLabel('نام کاربری',{exact:true}).fill('not-found-test');
   await page.getByLabel('رمز عبور',{exact:true}).fill('test-pass');
   await press('نمایش رمز عبور');await expect(page.getByLabel('رمز عبور',{exact:true})).toHaveAttribute('type','text');await press('پنهان کردن رمز عبور');
@@ -28,12 +31,12 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
   expect(await field.evaluate(el=>getComputedStyle(el).direction)).toBe('ltr');
   const inputBox=(await field.boundingBox())!, eyeBox=(await page.locator('.mb-password-eye').boundingBox())!;
   expect(eyeBox.x+eyeBox.width/2).toBeGreaterThan(inputBox.x+inputBox.width/2);
-  expect(await page.locator('.account-login-form').evaluate(form=>!!(form.querySelector('label:last-of-type')!.compareDocumentPosition(form.querySelector('p.subtle')!)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await expect(page.locator('dialog #dialog-help')).toContainText('جایگزین');
   await page.context().setOffline(true);await press('ورود');await expect(page.locator('dialog .mb-flash')).toContainText('اینترنت');
   await expect(page.locator('dialog .mb-flash')).toBeHidden({timeout:8000});await page.context().setOffline(false);
-  await press('بازگشت');await expect(page.locator('.profile-choice')).toHaveCount(3);
+  await press('بازگشت');await press('بستن پنجره');await press('حساب‌های من');await expect(page.locator('.profile-choice')).toHaveCount(3);
   await page.getByRole('button',{name:'حذف فروشگاه'}).click();await press('انصراف');await expect(page.locator('.profile-choice')).toHaveCount(3);
-  await page.getByRole('button',{name:'حذف فروشگاه'}).click();await press('حذف از این دستگاه');await expect(page.locator('.profile-choice')).toHaveCount(2);
+  await page.getByRole('button',{name:'حذف فروشگاه'}).click();await press('حذف حساب');await expect(page.locator('.profile-choice')).toHaveCount(2);
   await expect(page.locator('.workspace-name')).toContainText('شخصی');
   await press('بستن پنجره');await page.reload();await expect(page.locator('.workspace-name')).toContainText('شخصی');await picker();await expect(page.locator('.profile-choice')).toHaveCount(2);
   await expect(page.getByRole('button',{name:'حذف شخصی'})).toBeDisabled();

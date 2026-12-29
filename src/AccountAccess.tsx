@@ -465,7 +465,7 @@ export function CloudPanel({
     </section>
   );
 }
-export function CloudHistory() {
+function LegacyHistory() {
   const [mode, choose] = useState(''),
     [busy, B] = useState(false),
     [history, H] = useState<number[]>([]),
@@ -539,6 +539,76 @@ export function CloudHistory() {
                 act(async () => {
                   await historySave();
                   H(await historyList());
+                })
+              }
+            >
+              ذخیره نسخه ابری
+            </button>
+            <button disabled={busy} onClick={() => choose('')}>
+              بستن
+            </button>
+          </div>
+        </div>
+      )}
+      {!selected && error && <Flash text={error}/>}
+    </>
+  );
+}
+
+import {RestoreDialog} from './RestoreDialog'
+import {workspaceSync,collectionHistory} from './storage.mjs'
+export function CloudHistory({account}:{account:string}) {
+  const [mode, choose] = useState(''),
+    [busy, B] = useState(false),
+    [history, H] = useState<number[]>([]),
+    [error, E] = useState('');
+  const [selected, select] = useState(0);
+  if (!workspaceSync().active) return connection().cloud?<LegacyHistory/>:null;
+  const act = async (fn: () => Promise<void>) => {
+    B(true);
+    E('');
+    try {
+      await fn();
+    } catch (e: any) {
+      E(syncErrorText(e));
+    } finally {
+      B(false);
+    }
+  };
+  return (
+    <>
+      {!mode && (
+        <button
+          disabled={busy}
+          onClick={() =>
+            act(async () => {
+              H(await collectionHistory());
+              choose('history');
+            })
+          }
+        >
+          نسخه‌های ابری این حساب
+        </button>
+      )}
+      {mode === 'history' && (
+        <div className="mb-form">
+          <b>نسخه‌های ابری حساب «{account}»</b>
+          <p className="subtle">با «ذخیره نسخه ابری» یک نسخه از این حساب در فضای ابری نگه دارید. تا ۷ نسخه آخر در دسترس است.</p>
+          {!history.length && <p>هنوز نسخه‌ای ذخیره نشده است.</p>}
+          {selected > 0 && <RestoreDialog id={selected} source="نسخه ابری" account={account} close={()=>select(0)}/>}
+          {history.map((x) => (
+            <div className="mb-row" key={x}>
+              <span>{localTimestampText(Number(x))}</span>
+              <button onClick={() => select(x)}>بازیابی</button>
+            </div>
+          ))}
+          <div className="mb-access-actions">
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                act(async () => {
+                  H(await collectionHistory(true));
                 })
               }
             >

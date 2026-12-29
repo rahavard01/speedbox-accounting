@@ -8,16 +8,19 @@ async function cloudPair(browser: Browser, run: (a: Page, b: Page) => Promise<vo
   test.setTimeout(180000);
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../worker/migrations/0001_vault.sql', import.meta.url), 'utf8'));
+  db.exec(readFileSync(new URL('../worker/migrations/0002_reminder_push.sql', import.meta.url), 'utf8'));
   const env = {
     TURNSTILE_SITE_KEY: 'test-site-key',
     TURNSTILE_SECRET_KEY: 'test-secret',
     REGISTRATION_LIMIT: { limit: async () => ({ success: true }) },
     DB: {
+      batch: async (items:any[]) => Promise.all(items.map(item=>item.run())),
       prepare(sql: string) {
         const stmt = db.prepare(sql);
         return {
           bind(...args: any[]) {
             return {
+              all: async () => ({results:stmt.all(...args)}),
               first: async () => stmt.get(...args),
               run: async () => ({ meta: { changes: stmt.run(...args).changes } }),
             };
@@ -181,10 +184,10 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     const start = async (p: Page) => {
       await p.goto('https://vault.test/');
       await press(p, 'تنظیمات');
-      await press(p, 'همگام‌سازی بین دستگاه‌ها');
+      await p.getByRole('switch',{name:'همگام‌سازی بین دستگاه‌ها'}).click();
     };
     await start(a);
-    await press(a, 'ایجاد حساب ابری');
+    await press(a, 'ایجاد حساب کاربری');
     await a.getByLabel('نام کاربری', { exact: true }).fill(account);
     await a.getByLabel('رمز عبور', { exact: true }).fill('test-first');
     await a.getByLabel('تکرار رمز عبور', { exact: true }).fill('test-first');
@@ -211,7 +214,7 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await expect(a.locator('.sync-last')).toHaveCSS('text-align','right');
     expect(await a.locator('.sync-last').evaluate(el=>el.previousElementSibling?.classList.contains('mb-access-actions'))).toBe(true);
     await press(a, 'حساب‌های من');
-    await a.getByRole('button', { name: 'تغییر نام ' + account }).click();
+    await a.getByRole('button', { name: 'تغییر نام MONEYBOX' }).click();
     await a.getByLabel('نام حساب', { exact: true }).fill('فروشگاه');
     await press(a, 'ذخیره');
     await expect(a.locator('.profile-choice[aria-current="true"]')).toContainText('فروشگاه');
@@ -234,49 +237,122 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await unlock();
     await expect(a.locator('.workspace-name')).toContainText('فروشگاه');
     await start(b);
-    await press(b, 'ورود به حساب ابری');
+    await press(b, 'ورود به حساب کاربری');
     await b.getByLabel('نام کاربری', { exact: true }).fill(account);
     await press(b, 'رمز عبور را فراموش کرده‌ام');
     await expect(b.getByLabel('نام کاربری', { exact: true })).toHaveValue(account);
-    await b.getByLabel('کد بازیابی حساب ابری', { exact: true }).fill(code);
+    await b.getByLabel('کد بازیابی حساب کاربری', { exact: true }).fill(code);
     await b.getByLabel('رمز عبور جدید', { exact: true }).fill('test-second');
     await b.getByLabel('تکرار رمز عبور جدید', { exact: true }).fill('test-second');
-    await press(b, 'ادامه');
-    await b.locator('.recovery-saved input').check();
-    await press(b, 'ثبت نهایی');
-    const success = b.getByRole('status').filter({ hasText: 'رمز عبور با موفقیت تغییر کرد.' });
-    await expect(success).toBeVisible();
-    await expect(success).toHaveCount(0, { timeout: 6000 });
+    await press(b, 'دریافت کد جدید');
+    await b.locator('.cloud-code input').check();
+    await press(b, 'ذخیره');
+    await expect(b.getByLabel('نام کاربری',{exact:true})).toHaveValue(account);
     await b.getByLabel('رمز عبور', { exact: true }).fill('test-second');
     await press(b, 'ورود');
-    await expect(b.locator('.sidebar-bottom .sync-dot')).toHaveClass(/synced/);
+    await expect(b.locator('.workspace-name')).toContainText('فروشگاه');
     await a.reload();
     await unlock();
-    await expect(a.locator('.mb-flash.error')).toContainText('تغییر کرده');
-    await a.getByLabel('رمز عبور', { exact: true }).fill('test-second');
-    await press(a, 'ورود');
     await expect(a.locator('.workspace-name')).toContainText('فروشگاه');
+    await press(a,'تنظیمات');
+    await press(a,'همگام‌سازی');
+    await expect(a.locator('.mb-flash.error')).toContainText('تغییر کرده');
   }));
 
-test('separate cloud login preserves local ledger and removing local copy does not delete cloud',async({browser})=>
+test('login replaces all financial accounts, keeps displaced data locally and detects remote deletion',async({browser})=>
  cloudPair(browser,async(a,b)=>{
   const press=(p:Page,n:string)=>p.getByRole('button',{name:n,exact:true}).first().click();
   const post=async(p:Page,desc:string)=>{await press(p,'داشبورد');await press(p,'ثبت سند');await press(p,'دریافت');await p.getByLabel('مبلغ (تومان)',{exact:true}).fill('1200');await p.getByLabel('توضیحات (اختیاری)',{exact:true}).fill(desc);await press(p,'ثبت دریافت');await expect(p.getByText(desc,{exact:true})).toBeVisible()};
   const picker=async(p:Page)=>{await press(p,'تنظیمات');await press(p,'حساب‌های من')};
   await a.goto('https://vault.test/');await post(a,'remote-only ledger');
-  await press(a,'تنظیمات');await press(a,'همگام‌سازی بین دستگاه‌ها');await press(a,'ایجاد حساب ابری');
+  const toggle=(p:Page)=>p.getByRole('switch',{name:'همگام‌سازی بین دستگاه‌ها',exact:true}).click();
+  await picker(a);
+  await press(a,'افزودن حساب');
+  await a.getByLabel('نام حساب',{exact:true}).fill('فروشگاه');
+  await press(a,'ایجاد حساب');
+  await expect(a.locator('.workspace-name')).toContainText('فروشگاه');
+  await press(a,'تنظیمات');await toggle(a);await press(a,'ایجاد حساب کاربری');
   await a.getByLabel('نام کاربری',{exact:true}).fill('separate-cloud');
   await a.getByLabel('رمز عبور',{exact:true}).fill('cloud-password');
   await a.getByLabel('تکرار رمز عبور',{exact:true}).fill('cloud-password');
   await press(a,'ادامه');await a.locator('.cloud-code input').check();await press(a,'ایجاد حساب و همگام‌سازی');
-  await expect(a.locator('.sidebar-bottom .sync-dot')).toHaveClass(/synced/);
-  await b.goto('https://vault.test/');await post(b,'local-only ledger');await picker(b);await press(b,'افزودن حساب ابری');
+  await expect(a.locator('.sync-last')).toBeVisible();
+  await b.goto('https://vault.test/');await post(b,'local-only ledger');
+  await press(b,'تنظیمات');await toggle(b);await press(b,'ورود به حساب کاربری');
   await b.getByLabel('نام کاربری',{exact:true}).fill('separate-cloud');await b.getByLabel('رمز عبور',{exact:true}).fill('wrong-password');await press(b,'ورود');
   await expect(b.locator('dialog .mb-flash.error')).toBeVisible();await expect(b.locator('.workspace-name')).toContainText('MONEYBOX');
   await b.getByLabel('رمز عبور',{exact:true}).fill('cloud-password');await press(b,'ورود');
-  await expect(b.locator('.workspace-name')).toContainText('separate-cloud');await press(b,'داشبورد');await expect(b.getByText('remote-only ledger',{exact:true})).toBeVisible();await expect(b.getByText('local-only ledger',{exact:true})).toHaveCount(0);
-  await picker(b);await expect(b.locator('.profile-choice[aria-current="true"]')).toContainText('حساب ابری');await b.locator('.profile-choice').filter({hasText:'MONEYBOX'}).click();await expect(b.locator('.workspace-name')).toContainText('MONEYBOX');
-  await press(b,'داشبورد');await expect(b.getByText('local-only ledger',{exact:true})).toBeVisible();await expect(b.getByText('remote-only ledger',{exact:true})).toHaveCount(0);
-  await picker(b);await expect(b.locator('.profile-choice').filter({hasText:'separate-cloud'})).toContainText('ابری');await expect(b.locator('.profile-choice[aria-current="true"]')).toContainText('حساب محلی');await b.getByRole('button',{name:'حذف separate-cloud'}).click();await press(b,'حذف از این دستگاه');await expect(b.locator('.profile-choice')).toHaveCount(1);
-  await press(b,'افزودن حساب ابری');await b.getByLabel('نام کاربری',{exact:true}).fill('separate-cloud');await b.getByLabel('رمز عبور',{exact:true}).fill('cloud-password');await press(b,'ورود');await expect(b.locator('.workspace-name')).toContainText('separate-cloud');await press(b,'داشبورد');await expect(b.getByText('remote-only ledger',{exact:true})).toBeVisible();
+  await expect(b.locator('.sync-last')).toBeVisible();
+  // Account order is independent of which ledger was active on the other device.
+  await press(b,'حساب‌های من')
+  await expect(b.locator('.profile-choice')).toHaveCount(2)
+  const personal=b.locator('.profile-choice').filter({hasText:'MONEYBOX'})
+  if(await personal.isDisabled()) await press(b,'بستن پنجره')
+  else await personal.click()
+  await expect(b.locator('.workspace-name')).toContainText('MONEYBOX')
+  await press(b,'داشبورد');await expect(b.getByText('remote-only ledger',{exact:true})).toBeVisible();
+  await expect(b.getByText('local-only ledger',{exact:true})).toHaveCount(0);
+  await picker(b);await expect(b.locator('.profile-choice')).toHaveCount(2);
+  await expect(b.locator('.profile-choice').filter({hasText:'فروشگاه'})).toHaveCount(1);
+  await press(b,'بستن پنجره');await press(b,'پشتیبان‌گیری و بازیابی');
+  await b.getByText('تنظیمات و نسخه‌های قبلی',{exact:true}).click();await press(b,'نسخه‌های قبلی');
+  await press(b,'مشاهده حساب‌ها');await expect(b.locator('dialog')).toContainText('MONEYBOX');
+  await press(b,'بستن');await press(b,'پشتیبان‌گیری و بازیابی');
+  await press(a,'مدیریت حساب کاربری');await press(a,'حذف حساب کاربری');
+  const modal=a.locator('dialog[open]');
+  await modal.getByLabel('رمز عبور حساب کاربری',{exact:true}).fill('cloud-password');
+  await modal.locator('input').last().fill('حذف');await modal.getByRole('button',{name:'حذف حساب کاربری'}).click();
+  await expect(modal).toBeHidden();
+  await press(b,'همگام‌سازی');await press(b,'متوجه شدم');
+  await press(b,'حساب‌های من');await expect(b.locator('.profile-choice')).toHaveCount(2);
  }));
+
+test('replace with an earlier encrypted cloud snapshot, then merge the local safety copy',async({browser})=>
+ cloudPair(browser,async(page)=>{
+  const press=(name:string)=>page.getByRole('button',{name,exact:true}).first().click()
+  const backups=async()=>{
+    await press('تنظیمات')
+    await press('پشتیبان‌گیری و بازیابی')
+    await page.getByText('تنظیمات و نسخه‌های قبلی',{exact:true}).click()
+    await press('نسخه‌های قبلی')
+  }
+  const history=async()=>{
+    await backups()
+    await press('نسخه‌های ابری این حساب')
+  }
+  await page.goto('https://vault.test/')
+  await press('تنظیمات')
+  await page.getByRole('switch',{name:'همگام‌سازی بین دستگاه‌ها'}).click()
+  await press('ایجاد حساب کاربری')
+  await page.getByLabel('نام کاربری',{exact:true}).fill('restore-test')
+  await page.getByLabel('رمز عبور',{exact:true}).fill('test-password')
+  await page.getByLabel('تکرار رمز عبور',{exact:true}).fill('test-password')
+  await press('ادامه')
+  await page.locator('.cloud-code input').check()
+  await press('ایجاد حساب و همگام‌سازی')
+  await expect(page.locator('.sync-last')).toBeVisible()
+  await press('داشبورد')
+  await history()
+  await press('ذخیره نسخه ابری')
+  await expect(page.locator('.mb-row').getByRole('button',{name:'بازیابی',exact:true})).toBeVisible()
+  await press('داشبورد')
+  await press('ثبت سند')
+  await press('دریافت')
+  await page.getByLabel('مبلغ (تومان)',{exact:true}).fill('1200')
+  await page.getByLabel('توضیحات (اختیاری)',{exact:true}).fill('new payment')
+  await press('ثبت دریافت')
+  const payment=page.getByText('new payment',{exact:true})
+  await expect(payment).toBeVisible()
+  await history()
+  await page.locator('.mb-row').getByRole('button',{name:'بازیابی',exact:true}).click()
+  await page.getByRole('radio',{name:'جایگزینی'}).click()
+  await press('ادامه')
+  await Promise.all([page.waitForEvent('load',{timeout:15000}),press('جایگزینی')])
+  await press('داشبورد')
+  await expect(payment).toHaveCount(0)
+  await backups()
+  await page.locator('.backup-row').first().getByRole('button',{name:'بازیابی',exact:true}).click()
+  await Promise.all([page.waitForEvent('load',{timeout:15000}),press('ادغام اطلاعات')])
+  await press('داشبورد')
+  await expect(payment).toBeVisible()
+ }))

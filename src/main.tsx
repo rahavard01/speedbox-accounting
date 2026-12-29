@@ -122,6 +122,11 @@ function App({onLock,unit,onUnit,initialPage,onConnected,onSelect}:{onSelect:(p?
  const syncLabels:Record<string,string>={local:'همگام‌سازی خاموش',pending:'در انتظار همگام‌سازی',syncing:'در حال همگام‌سازی',synced:'همگام‌سازی انجام شد',error:'خطای همگام‌سازی'};
  const [,refreshLabel]=useState(0);
  useEffect(()=>{const update=()=>refreshLabel(n=>n+1);window.addEventListener('mb-profile-label',update);return()=>window.removeEventListener('mb-profile-label',update)},[]);
+ useEffect(()=>{
+  const change=(e:Event)=>onConnected((e as CustomEvent).detail,'')
+  window.addEventListener('mb-current-account',change)
+  return()=>window.removeEventListener('mb-current-account',change)
+ },[onConnected])
  const [workspace,setWorkspace]=useState('');const sms=useSmsInbox(workspace,true);const [smsDraft,setSmsDraft]=useState<any>(null);useEffect(()=>{profile().then(p=>setWorkspace(p.last?.name||''))},[]);
  const [theme,setTheme]=useState(savedTheme);
  const [signingOut,setSigningOut]=useState(false);

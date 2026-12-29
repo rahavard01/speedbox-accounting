@@ -15,10 +15,6 @@ export function CloudCode({
   const [error, setError] = useState(false);
   return (
     <div className="cloud-code">
-      <b>کد بازیابی حساب ابری</b>
-      <p className="subtle">
-        اگر رمز عبور حساب را فراموش کردید، به این کد نیاز دارید. آن را در جای امنی نگه دارید.
-      </p>
       <div className="recovery-code" dir="ltr" data-testid="cloud-recovery-code">
         {code}
       </div>
@@ -42,7 +38,7 @@ export function CloudCode({
       {error && <Flash text="کد را انتخاب و کپی کنید."/>}
       <label className="mb-check">
         <input type="checkbox" checked={saved} onChange={(e) => onSaved(e.target.checked)} />
-        کد بازیابی حساب ابری را ذخیره کردم.
+        کد بازیابی حساب کاربری را ذخیره کردم.
       </label>
     </div>
   );

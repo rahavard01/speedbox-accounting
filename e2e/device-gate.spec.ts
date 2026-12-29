@@ -102,7 +102,7 @@ test('a second named account survives reload and keeps its own data behind the s
     await press('حساب‌های من');
   };
   await enter();
-  await press('افزودن حساب محلی');
+  await press('افزودن حساب');
   await page.getByLabel('نام حساب', { exact: true }).fill('MONEYBOX');
   await press('ایجاد حساب');
   await expect(page.locator('dialog [role=alert]')).toBeVisible();

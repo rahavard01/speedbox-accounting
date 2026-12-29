@@ -46,7 +46,7 @@ async function openVault(getSession,url,verification,mode='login'){if(session||o
  }
  if(local?.pausedUrl){if(v.url)throw Error('همگام‌سازی این دفتر متوقف است');v.pausedUrl=local.pausedUrl}
  if(local?.device&&!v.device)throw Error('از گزینه باز کردن دفتر محلی استفاده کنید');
- if(mode==='register'&&local)throw Error('این نام کاربری روی دستگاه وجود دارد؛ از بخش ورود استفاده کنید');if(mode==='login'&&!local&&!v.url)throw Error('حساب محلی پیدا نشد؛ برای ساخت حساب جدید اقدام کنید');if(local&&(local.name!==v.name||(local.url&&local.url!==v.url)))throw Error('نام دفتر و آدرس ابری باید با تنظیم اولیه یکسان باشند');let book=local?await unseal(v,local.payload):null;if(!book){const legacy=await read('book');if(legacy&&!(await read('directory'))?.length&&!old)book=validateBook(legacy);else book=emptyBook();}if(v.url&&(!local||!local.url)){try{const r=await request(v,'GET');if(mode==='register')throw Error('این حساب از قبل وجود دارد؛ وارد شوید');book=mergeBooks(book,await unseal(v,r.payload))}catch(e){if(e.status!==404||!verification||mode!=='register')throw e;await request(v,'POST',{payload:await seal(v,book),record:v.credentials},verification)}}book=validateBook(seedDefaultAccounts(book));session=v;lastAttempt=0;lastSuccess=0;pendingSince=0;await persist(book);await cleanDrafts(v,book);backupAttempt=0;backupFailure='';backupTimer=setInterval(()=>void autoBackup(),60000);document.addEventListener('visibilitychange',backupVisible);void autoBackup();emit(v.url?'pending':'local');if(v.url){timer=setInterval(()=>autoSync(),300000);window.addEventListener('online',online);document.addEventListener('visibilitychange',visible);void sync()}return current}catch(e){session=undefined;current=undefined;if(held){await releaseLock?.();releaseLock=undefined}throw e}finally{opening=false}}
+ if(mode==='register'&&local)throw Error('این نام کاربری روی دستگاه وجود دارد؛ از بخش ورود استفاده کنید');if(mode==='login'&&!local&&!v.url)throw Error('حساب محلی پیدا نشد؛ برای ساخت حساب جدید اقدام کنید');if(local&&(local.name!==v.name||(local.url&&local.url!==v.url)))throw Error('نام دفتر و آدرس ابری باید با تنظیم اولیه یکسان باشند');let book=local?await unseal(v,local.payload):null;if(!book){const legacy=await read('book');if(legacy&&!(await read('directory'))?.length&&!old)book=validateBook(legacy);else book=emptyBook();}if(v.url&&(!local||!local.url)){try{const r=await request(v,'GET');if(mode==='register')throw Error('این حساب از قبل وجود دارد؛ وارد شوید');book=mergeBooks(book,await unseal(v,r.payload))}catch(e){if(e.status!==404||!verification||mode!=='register')throw e;await request(v,'POST',{payload:await seal(v,book),record:v.credentials},verification)}}book=validateBook(seedDefaultAccounts(book));session=v;await loadCollection();lastAttempt=0;lastSuccess=0;pendingSince=0;await persist(book);await cleanDrafts(v,book);backupAttempt=0;backupFailure='';backupTimer=setInterval(()=>void autoBackup(),60000);document.addEventListener('visibilitychange',backupVisible);void autoBackup();if(link&&!link.paused){armCollection();void sync()}emit(v.url?'pending':'local');if(v.url){timer=setInterval(()=>autoSync(),300000);window.addEventListener('online',online);document.addEventListener('visibilitychange',visible);void sync()}return current}catch(e){session=undefined;current=undefined;if(held){await releaseLock?.();releaseLock=undefined}throw e}finally{opening=false}}
 async function localVault(name){const old=await read('vault');return (await read('vault:'+name))||(old?.name===name?old:null)}
 async function descriptor(name,url){if(!url||navigator.onLine===false)return null;try{return await credentialRequest(name,url)}catch(e){if(e.status===404||e.status>=500||!e.status)return null;throw e}}
 async function resolveLogin(name,password,url,mode,code){
@@ -176,7 +176,7 @@ export async function signOut(){
  await lock();
  if(v?.noAppLock)await deleteFile(accessKey(v.name))
 }
-function autoSync(){if(!session?.url||navigator.onLine===false)return;if(pendingSince&&Date.now()-pendingSince>=60000||Date.now()-lastAttempt>=300000)void sync()}
+function autoSync(){if(!(session?.url||link&&!link.paused)||navigator.onLine===false)return;if(pendingSince&&Date.now()-pendingSince>=60000||Date.now()-lastAttempt>=300000)void sync()}
 function visible(){if(document.visibilityState==='visible')autoSync()}
 function online(){if(pendingSince||Date.now()-lastAttempt>=300000||lastStatus.status==='error')void sync()}
 function schedule(){if(!pendingSince)pendingSince=Date.now();if(!flushTimer)flushTimer=setTimeout(()=>{flushTimer=undefined;if(navigator.onLine!==false)void sync()},60000)}
@@ -186,7 +186,7 @@ export async function discardAttachment(id){return serial(async()=>{if(!session|
 async function getAttachment(v,a){const key=attachmentKey(v,a.id);let row=await read(key);if(!row){if(!v.url)throw Error('فایل پیوست روی این دستگاه موجود نیست');const r=await attachmentRequest(v,'GET',a.id);await unsealAttachment(v,a,r.payload);row={payload:r.payload,uploaded:true};await putFile(key,row)}return row}
 export async function readAttachment(a){return serial(async()=>{if(!session)throw Error('دفتر قفل است');const row=await getAttachment(session,a);return unsealAttachment(session,a,row.payload)})}
 async function uploadAttachments(v,book){for(const a of attachmentRefs(book)){const key=attachmentKey(v,a.id),row=await read(key);if(!row||row.uploaded)continue;await unsealAttachment(v,a,row.payload);try{await attachmentRequest(v,'PUT',a.id,row.payload)}catch(e){if(e.status!==409)throw e;const remote=await attachmentRequest(v,'GET',a.id);await unsealAttachment(v,a,remote.payload)}await putFile(key,{payload:row.payload,uploaded:true})}}
-async function saveInside(book){if(!session)throw Error('دفتر قفل است');const next=mergeBooks(current,book);const known=new Set(attachmentRefs(current).map(a=>a.id));for(const a of attachmentRefs(next))if(!known.has(a.id)&&!await read(attachmentKey(session,a.id)))throw Error('فایل پیوست پیش از ثبت ذخیره نشده است');await persist(next);changed();if(session.url){emit('pending');schedule()}return current}
+async function saveInside(book){if(!session)throw Error('دفتر قفل است');const next=mergeBooks(current,book);const known=new Set(attachmentRefs(current).map(a=>a.id));for(const a of attachmentRefs(next))if(!known.has(a.id)&&!await read(attachmentKey(session,a.id)))throw Error('فایل پیوست پیش از ثبت ذخیره نشده است');await persist(next);changed();queueCollection();if(session.url){emit('pending');schedule()}return current}
 async function cloudSmsReview(id,book){
  const v=session;
  if(!v?.url||navigator.onLine===false)throw Error('برای بررسی تراکنش در حساب ابری، اتصال اینترنت لازم است.');
@@ -215,6 +215,22 @@ async function cloudSmsReview(id,book){
  throw Error('صف پیامک همزمان تغییر کرده است؛ دوباره تلاش کنید.');
 }
 export async function save(book,smsId){if(locking)throw Error('دفتر قفل است');return serial(async()=>{
+ if(smsId&&link&&!link.paused){
+  const before=session?.name
+  await refreshCollection()
+  if(before!==session?.name||!link)throw Error('حساب مالی تغییر کرد.')
+  const item=current.smsQueue?.find(a=>a.id===smsId&&!a.done)
+  if(!item||!book.entries.some(e=>e.id===item.entryId))throw Error('این پیامک قبلاً بررسی شده است.')
+  const v=await cloudSession(),member=activeMember()
+  const r=await request(v,'GET'),doc=await unpack(v,r.payload)
+  const target=doc.accounts.find(a=>a.id===member.id)
+  if(!target||target.epoch!==member.epoch||!target.book.smsQueue?.some(a=>a.id===smsId&&!a.done))throw Error('این پیامک قبلاً بررسی شده است.')
+  target.book=dismissSmsQueue(mergeBooks(target.book,book),[smsId])
+  const local=await localCollection(link)
+  await sendFiles(v,local.entries,doc,local.doc)
+  await request(v,'PUT',{revision:r.revision,payload:await pack(v,doc)})
+  await persist(target.book);changed();return current
+ }
  if(smsId){if(!session)throw Error('دفتر قفل است');if(session.url)return cloudSmsReview(smsId,book);
  if(current.smsQueue){
   const item=current.smsQueue.find(a=>!a.done&&a.id===smsId);
@@ -225,7 +241,15 @@ export async function save(book,smsId){if(locking)throw Error('دفتر قفل �
  return saveInside(book)
 })}
 let syncing=false;
-export async function sync(){if(locking||!session?.url||syncing)return;syncing=true;clearTimeout(flushTimer);flushTimer=undefined;lastAttempt=Date.now();try{await serial(async()=>{if(!session?.url)return;emit('syncing');if(session.credentials){const d=await credentialRequest(session.name,session.url);if(d.credentials?.generation!==session.credentials.generation)throw Error('رمز دفتر تغییر کرده است؛ دوباره وارد شوید.')}await uploadAttachments(session,current);const next=await synchronize(session,current);await persist(next);changed();lastSuccess=Date.now();pendingSince=0;emit('synced')})}catch(e){emit('error',syncErrorText(e))}finally{syncing=false}}
+export async function sync(){
+ if(locking||!session||syncing)return
+ if(link&&!link.paused){
+  syncing=true;clearTimeout(flushTimer);flushTimer=undefined;lastAttempt=Date.now()
+  try{await serial(async()=>{if(!link||link.paused||locking)return;emit('syncing');await refreshCollection()})}
+  catch(e){emit('error',syncErrorText(e))}finally{syncing=false}
+  return
+ }
+ if(!session.url)return;syncing=true;clearTimeout(flushTimer);flushTimer=undefined;lastAttempt=Date.now();try{await serial(async()=>{if(!session?.url)return;emit('syncing');if(session.credentials){const d=await credentialRequest(session.name,session.url);if(d.credentials?.generation!==session.credentials.generation)throw Error('رمز دفتر تغییر کرده است؛ دوباره وارد شوید.')}await uploadAttachments(session,current);const next=await synchronize(session,current);await persist(next);changed();lastSuccess=Date.now();pendingSince=0;emit('synced')})}catch(e){emit('error',syncErrorText(e))}finally{syncing=false}}
 async function buildBackup(){if(!session||!current)throw Error('دفتر قفل است');const files={};for(const a of attachmentRefs(current)){const row=await getAttachment(session,a);const data=await unsealAttachment(session,a,row.payload);data.fill(0);files[a.id]=row.payload}const out=JSON.stringify({format:'sba-encrypted-v1',name:session.name,payload:await seal(session,await withQueue(session,current)),files,...(session.credentials?{credentials:session.credentials}:{})});if(out.length>MAX_BACKUP)throw Error('حجم نسخه پشتیبان بیش از سقف مجاز است');return out}
 export async function encryptedBackup(){if(session?.device)throw Error('برای خروجی مستقل، رمز فایل تعیین کنید');return serial(buildBackup)}
 const backupPrefix=name=>'backup:'+name+':';
@@ -242,8 +266,8 @@ function backupVisible(){if(document.visibilityState==='visible')void autoBackup
 export async function readLocalBackup(id){return serial(async()=>{if(!session||locking||typeof id!=='string'||!/^\d+-[a-f0-9-]{36}$/.test(id))throw Error('نسخه پشتیبان نامعتبر است');const row=await read(backupPrefix(session.name)+id);if(!row)throw Error('نسخه پشتیبان پیدا نشد');if(!session.credentials)return row.data;const file=JSON.parse(row.data);if(file.name!==session.name)throw Error('نسخه پشتیبان نامعتبر است');return JSON.stringify({...file,credentials:session.credentials})})}
 export async function deleteLocalBackup(id){return serial(async()=>{if(!session||locking||typeof id!=='string'||!/^\d+-[a-f0-9-]{36}$/.test(id))throw Error('نسخه پشتیبان نامعتبر است');const name=session.name,rows=await backupRows(name),d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state');store.delete(backupPrefix(name)+id);store.put(rows.filter(row=>row.id!==id),backupIndex(name));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});notifyBackup()})}
 
-export async function importBackup(file){return serial(async()=>{if(!session)throw Error('دفتر قفل است');if(file.format!=='sba-encrypted-v1'||file.name!==session.name)throw Error('نسخه پشتیبان متعلق به این دفتر نیست');const book=await unseal(session,file.payload);const refs=attachmentRefs(book);for(const a of refs){const payload=file.files?.[a.id];if(payload)await unsealAttachment(session,a,payload);else{const local=await read(attachmentKey(session,a.id));if(!local)throw Error('نسخه پشتیبان فاقد پیوست است');await unsealAttachment(session,a,local.payload)}}for(const a of refs){const payload=file.files?.[a.id],key=attachmentKey(session,a.id);if(payload&&!await read(key))await putFile(key,{payload,uploaded:false})}return saveInside(book)})}
-export function lock(){const name=session?.name;clearDeviceActivity(name);locking=true;clearInterval(backupTimer);document.removeEventListener('visibilitychange',backupVisible);clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;window.removeEventListener('online',online);document.removeEventListener('visibilitychange',visible);return serial(async()=>{clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;session=undefined;current=undefined;try{if(name)await deleteFile(resumeKey(name))}finally{await releaseLock?.();releaseLock=undefined;locking=false}})}
+export async function importBackup(file,method='merge'){return serial(async()=>{if(!session)throw Error('دفتر قفل است');if(file.format!=='sba-encrypted-v1'||file.name!==session.name)throw Error('نسخه پشتیبان متعلق به این دفتر نیست');const book=await unseal(session,file.payload);const refs=attachmentRefs(book);for(const a of refs){const payload=file.files?.[a.id];if(payload)await unsealAttachment(session,a,payload);else{const local=await read(attachmentKey(session,a.id));if(!local)throw Error('نسخه پشتیبان فاقد پیوست است');await unsealAttachment(session,a,local.payload)}}for(const a of refs){const payload=file.files?.[a.id],key=attachmentKey(session,a.id);if(payload&&!await read(key))await putFile(key,{payload,uploaded:false})}return restoreBook(book,method)})}
+export function lock(){const name=session?.name;clearDeviceActivity(name);locking=true;clearInterval(backupTimer);document.removeEventListener('visibilitychange',backupVisible);clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;window.removeEventListener('online',online);document.removeEventListener('visibilitychange',visible);return serial(async()=>{clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;session=undefined;current=undefined;link=undefined;archives=[];try{if(name)await deleteFile(resumeKey(name))}finally{await releaseLock?.();releaseLock=undefined;locking=false}})}
 
 // Separate encrypted device-only inbox; never included in book, sync, or backups.
 const smsEnc=new TextEncoder(),smsDec=new TextDecoder();
@@ -276,10 +300,10 @@ async function cloudSmsAdd(candidates,details){
  if(add.length)await saveInside({...current,smsQueue:mergeSmsQueue(queue,add,current.entries)});
  return details?{accepted,added:add.filter(a=>!a.done).length,duplicates,deferred,historyFull:seen.size>=100000||estimated>449500}:accepted
 }
-export async function smsInbox(owner){return serial(async()=>{if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');if(session.url||current.smsQueue){await migrateCloudSms();return (current.smsQueue||[]).filter(a=>!a.done).sort((a,b)=>b.receivedAt-a.receivedAt)}const x=await smsState(session);const pending=x.pending.filter(a=>!current.entries.some(e=>e.id===a.entryId));if(pending.length!==x.pending.length)await writeSmsState(session,{...x,pending});return pending})}
+export async function smsInbox(owner){return serial(async()=>{if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');if(session.url||current.smsQueue||link){await migrateCloudSms();return (current.smsQueue||[]).filter(a=>!a.done).sort((a,b)=>b.receivedAt-a.receivedAt)}const x=await smsState(session);const pending=x.pending.filter(a=>!current.entries.some(e=>e.id===a.entryId));if(pending.length!==x.pending.length)await writeSmsState(session,{...x,pending});return pending})}
 export async function addSmsCandidates(owner,candidates,{details=false}={}){return serial(async()=>{
  if(!session||locking||session.name!==owner)throw Error('برنامه قفل است');
- if(session.url||current.smsQueue)return cloudSmsAdd(candidates,details);
+ if(session.url||current.smsQueue||link)return cloudSmsAdd(candidates,details);
  const v=session,x=await smsState(v),accepted=[],seen=new Set(x.seen),pendingIds=new Set(x.pending.map(p=>p.id));let added=0,duplicates=0,deferred=0;
  for(const raw of candidates){const a=cleanCandidate(raw);
   if(seen.has(a.id)||pendingIds.has(a.id)){accepted.push(a.id);duplicates++;continue}
@@ -385,7 +409,7 @@ export function renameDeviceProfile(name,title){
   const label=await checkedProfileLabel(title,name);
   if(!active||session!==active||locking||!await localVault(name))throw Error('حساب در دسترس نیست.');
   await putFile('profile-label:'+name,label);
-  profileLabels.set(name,label);
+  profileLabels.set(name,label);queueCollection();
   window.dispatchEvent(new Event('mb-profile-label'))
  })
 }
@@ -401,7 +425,7 @@ export function createDeviceProfile(title){
    const payload=await seal(v,validateBook(seedDefaultAccounts(emptyBook())));
    if(session!==active||locking)throw Error('ابتدا قفل برنامه را باز کنید.');
    await write({name,url:'',device,payload},[{key:'profile-label:'+name,row:label}]);
-   profileLabels.set(name,label);
+   profileLabels.set(name,label);queueCollection();
    return {name,url:''}
   }finally{bytes.fill(0)}
  })
@@ -432,7 +456,7 @@ export function removeDeviceProfile(name){
    store.put(next,'directory');store.put(active.name,'lastProfile');
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)
   });
-  profileLabels.delete(name);clearDeviceActivity(name);
+  profileLabels.delete(name);queueCollection();clearDeviceActivity(name);
   for(const key of ['moneybox-security:'+name,'moneybox-backup:'+name,'mb-file-export:'+name,'mb-first-backup-check:'+name,'mb-first-backup-check:'+name+':remind','mb-first-backup-check:'+name+':later'])try{localStorage.removeItem(key)}catch{}
   window.dispatchEvent(new Event('mb-profile-label'));
  })
@@ -557,7 +581,7 @@ async function stageFiles(target,files,book){
  }
  return rows
 }
-export async function mergePortable(file,password,code=false){
+export async function mergePortable(file,password,code=false,method='merge'){
  if(file?.format!=='sba-encrypted-v1'||!file.name)throw Error('فایل پشتیبان نامعتبر است');
  if(!await createLocalBackup(true))throw Error('پشتیبان‌گیری در جریان است. دوباره تلاش کنید.');
  return serial(async()=>{
@@ -565,11 +589,10 @@ export async function mergePortable(file,password,code=false){
   const material=file.credentials?await openCredentials(file.name,file.credentials,code?'recovery':'password',password):await deriveMaterial(file.name,password);
   try{
    const from=await sessionFromMaterial(file.name,material),incoming=await unseal(from,file.payload);
-   const merged=mergeBooks(await withQueue(v,current),incoming);
+   const merged=method==='replace'?incoming:mergeBooks(await withQueue(v,current),incoming);
    const rows=await stageFiles(v,await rekeyFiles(from,v,incoming,file.files),incoming);
    if(locking||session!==v)throw Error('دفتر قفل است');
-   for(const f of rows)await putFile(f.key,f.row);
-   return saveInside(merged)
+   return restoreBook(merged,method,rows)
   }finally{material.fill(0)}
  })
 }
@@ -644,9 +667,9 @@ export async function continueCloud(){
  })
 }
 
-async function remoteStorage(v,path,method='GET',revision){
+async function remoteStorage(v,path,method='GET',revision,payload){
  if(!v?.url||locking)throw Error('دفتر ابری در دسترس نیست');
- const r=await fetch(v.url+'/api/v1/vault/'+v.id+'/'+path,{method,headers:{Authorization:'Bearer '+v.token,...(revision?{'Content-Type':'application/json'}:{})},body:revision?JSON.stringify({revision}):undefined,cache:'no-store',signal:AbortSignal.timeout(15000)});
+ const r=await fetch(v.url+'/api/v1/vault/'+v.id+'/'+path,{method,headers:{Authorization:'Bearer '+v.token,...(revision?{'Content-Type':'application/json'}:{})},body:revision?JSON.stringify({revision,payload}):undefined,cache:'no-store',signal:AbortSignal.timeout(15000)});
  if(!r.ok)throw Error(r.status===409?'نسخهٔ دفتر تغییر کرد. دوباره همگام کنید.':r.status===401?'اطلاعات ورود ابری نامعتبر است؛ دوباره وارد شوید.':r.status===404?'حساب یا نسخهٔ ابری پیدا نشد.':'سرویس ابری در دسترس نیست ('+r.status+')');
  return r.json()
 }
@@ -869,7 +892,14 @@ export function configureDevice({secret,password,code,accountPassword,recover=fa
    const items=[[DEVICE_LOCK,next],['biometry:'+DEVICE_LOCK,null]];
    let activeDevice;
    if(!previous||!next){
-    for(const p of (await profile()).list){
+    const profiles=(await profile()).list
+    const saved=await read(OLD)||[]
+    const state=await read(LINK)
+    if(state){
+     const keyName=LINK+state.name,raw=await deviceMaterial(keyName,state.device)
+     try{items.push([LINK,{...state,device:next?await gateWrap(keyName,raw,key):await wrapDeviceMaterial(keyName,raw)}])}finally{raw.fill(0)}
+    }
+    for(const p of [...profiles,...saved.flatMap(a=>a.rows)]){
      const local=await localVault(p.name);
      if(!local)throw Error('اطلاعات حساب در دسترس نیست.');
      const access=await read(accessKey(p.name));
@@ -896,6 +926,7 @@ export function configureDevice({secret,password,code,accountPassword,recover=fa
    if(locking||session!==active)throw Error('برنامه قفل است.');
    await gateBatch(items,previous?.generation);
    if(activeDevice)active.device=activeDevice;
+   if(link)link=await read(LINK);
    gateKey=next&&!recover?key:undefined;gateGeneration=gateKey?next.generation:undefined;
    window.dispatchEvent(new Event('mb-lock-policy'))
   }finally{bytes.fill(0)}
@@ -925,6 +956,21 @@ export async function restoreSeparate(file,secret,byCode,newPassword){
     const data=await unsealAttachment(v,a,payload);data.fill(0);
     rows.push({key:attachmentKey(v,a.id),row:{payload,uploaded:false}})
    }
+   if(session.device){
+    const targetName='local-'+crypto.randomUUID(),material=crypto.getRandomValues(new Uint8Array(64))
+    try{
+     const target=await sessionFromMaterial(targetName,material),device=await wrapHere(targetName,material)
+     const files=await stageFiles(target,await rekeyFiles(v,target,book,file.files),book)
+     let title='بازیابی '+new Date().toLocaleString('fa-IR')+' '+targetName.slice(-4)
+     if(!/^(backup|local)-/.test(name)&&name.length<=40){
+      const known=(await profile()).list.map(p=>(profileTitle(p.name)||'MONEYBOX').toLowerCase())
+      if(!known.includes(name.toLowerCase()))title=name
+     }
+     guard()
+     await write({name:targetName,url:'',device,payload:await seal(target,book)},[...files,{key:'profile-label:'+targetName,row:title}])
+     profileLabels.set(targetName,title);queueCollection();return {name:targetName,url:''}
+    }finally{material.fill(0)}
+   }
    if(byCode)credentials=await makeCredentials(name,newPassword,secret,bytes);
    const target={name,url:'',payload:file.payload,...(credentials?{credentials}:{})};
    if(gateKey)rows.push({key:gateSlot(name),row:await gateAccount(target,bytes,gateKey)});
@@ -933,5 +979,381 @@ export async function restoreSeparate(file,secret,byCode,newPassword){
    const restored=await credentialSession(name,bytes,credentials);
    return {name,url:'',openRestored:()=>openVault(async()=>restored,'','','login')}
   }finally{bytes.fill(0)}
+ })
+}
+
+// A single authenticated collection per installation. The cloud key is wrapped
+// by the same device policy as the individual, independently encrypted ledgers.
+import {checkWorkspace,reconcile,pack,unpack} from './workspace.mjs'
+const LINK='moneybox:collection:1', OLD='moneybox:previous:1', REMOVED='moneybox:removed'
+let link,archives=[],remoteRemoved=false
+export function workspaceSync(){
+ return {username:link?.name||'',active:!!link&&!link.paused,paused:!!link?.paused,last:link?.last||0,removed:remoteRemoved}
+}
+export function archivedAccounts(){return archives.map(({created,rows})=>({created,names:rows.map(r=>r.label)}))}
+function publishLink(next){
+ link=next
+ window.dispatchEvent(new Event('mb-collection'))
+}
+export async function acknowledgeRemoval(){await deleteFile(REMOVED);remoteRemoved=false}
+function guard(){
+ if(!session||locking||!session.device)throw Error('ابتدا حساب مالی این دستگاه را باز کنید.')
+}
+const wrapHere=(name,raw)=>gateKey?gateWrap(name,raw,gateKey):wrapDeviceMaterial(name,raw)
+async function loadCollection(){
+ archives=await read(OLD)||[]
+ remoteRemoved=!!await read(REMOVED)
+ link=await read(LINK)
+ if(link&&!session.device)throw Error('ابتدا از حساب کاربری خارج شوید.')
+}
+async function cloudSession(state=link){
+ guard()
+ if(!state)throw Error('وارد حساب کاربری شوید.')
+ const raw=await deviceMaterial(LINK+state.name,state.device)
+ try{return {...await sessionFromMaterial(state.name,raw),url:state.url}}finally{raw.fill(0)}
+}
+async function localEntry(name){
+ const row=await localVault(name)
+ if(!row?.device||row.url||row.pausedUrl)throw Error('یک حساب قدیمی با رمز جداگانه روی دستگاه وجود دارد. ابتدا پشتیبان آن را به یک حساب محلی منتقل کنید.')
+ const raw=await deviceMaterial(name,row.device)
+ try{
+  const v={...await sessionFromMaterial(name,raw),device:row.device,url:''}
+  const book=await withQueue(v,await unseal(v,row.payload))
+  return {v,book,label:profileTitle(name)||'MONEYBOX'}
+ }finally{raw.fill(0)}
+}
+async function localCollection(state){
+ const rows=await profile(),entries=new Map(),accounts=[]
+ for(const {name} of rows.list){
+  const row=await localEntry(name),base=state?.members.find(m=>m.name===name)
+  const id=base?.id||name.slice(6)
+  entries.set(id,row)
+  accounts.push({id,epoch:state?.resets?.[id]||base?.epoch||id,label:row.label,book:row.book})
+ }
+ return {doc:checkWorkspace({format:'moneybox-collection-v1',accounts}),entries}
+}
+async function stageCollection(doc,entries,cloud,state,extra=[]){
+ const items=[...extra],members=[],directory=[]
+ let selected
+ for(const a of doc.accounts){
+  const prev=entries.get(a.id)
+  let v=prev?.v
+  if(!v){
+   const name='local-'+crypto.randomUUID(),raw=crypto.getRandomValues(new Uint8Array(64))
+   try{v={...await sessionFromMaterial(name,raw),url:'',device:await wrapHere(name,raw)}}finally{raw.fill(0)}
+  }
+  for(const file of attachmentRefs(a.book)){
+   const key=attachmentKey(v,file.id)
+   if(prev&&await read(key))continue
+   const response=await attachmentRequest(cloud,'GET',file.id)
+   const bytes=await unsealAttachment(cloud,file,response.payload)
+   try{items.push([key,{payload:await sealAttachment(v,file,bytes),uploaded:false}])}finally{bytes.fill(0)}
+  }
+  const name=v.name
+  if(!prev||!equalBooks(prev.book,a.book)||!equalBooks(await unseal(v,(await localVault(name)).payload),a.book)){
+   items.push(['vault:'+name,{name,url:'',device:v.device,payload:await seal(v,a.book)}])
+  }
+  if(!prev||prev.label!==a.label)items.push(['profile-label:'+name,a.label])
+  items.push([smsKey(v),null])
+  members.push({name,id:a.id,label:a.label,epoch:a.epoch})
+  directory.push({name,url:''})
+  if(!selected||name===session.name)selected={v,book:a.book}
+ }
+ const next={...state,members,last:Date.now(),resets:{},pendingFiles:false}
+ items.push([LINK,next],['directory',directory],['lastProfile',selected.v.name],[REMOVED,null])
+ return async()=>{
+  guard()
+  const switched=session.name!==selected.v.name
+  await gateBatch(items,gateGeneration)
+  const old=items.find(([k])=>k===OLD)
+  if(old)archives=old[1]
+  remoteRemoved=false
+  for(const member of members)profileLabels.set(member.name,member.label)
+  if(switched)session=selected.v
+  current=selected.book;lastSuccess=next.last;pendingSince=0
+  publishLink(next);changed();emit('synced')
+  window.dispatchEvent(new Event('mb-profile-label'))
+  if(switched)window.dispatchEvent(new CustomEvent('mb-current-account',{detail:session.name}))
+ }
+}
+async function sendFiles(v,entries,doc,known){
+ const present=new Set(known?.accounts.flatMap(a=>attachmentRefs(a.book).map(f=>f.id)))
+ for(const a of doc.accounts)for(const f of attachmentRefs(a.book)){
+  if(present.has(f.id))continue
+  const from=entries.get(a.id)?.v
+  if(!from)throw Error('پیوست حساب روی دستگاه پیدا نشد.')
+  const bytes=await unsealAttachment(from,f,(await getAttachment(from,f)).payload)
+  try{
+   try{await attachmentRequest(v,'PUT',f.id,await sealAttachment(v,f,bytes))}
+   catch(e){
+    if(e.status!==409)throw e
+    const saved=await attachmentRequest(v,'GET',f.id)
+    ;(await unsealAttachment(v,f,saved.payload)).fill(0)
+   }
+  }finally{bytes.fill(0)}
+  present.add(f.id)
+ }
+}
+function armCollection(){
+ clearInterval(timer)
+ timer=setInterval(autoSync,300000)
+ window.addEventListener('online',online);document.addEventListener('visibilitychange',visible)
+}
+async function credentialsFor(name,url,secret,kind='password'){
+ let d
+ try{d=await credentialRequest(name,url)}catch(e){if(e.status===404)throw Error('حساب کاربری پیدا نشد.');throw e}
+ if(!d.credentials)throw Error('حساب کاربری پیدا نشد.')
+ return remoteCredentialMaterial(name,url,d.credentials,kind,secret)
+}
+function archiveRows(rows){
+ return [...rows.values()].map(({v,label})=>({name:v.name,label}))
+}
+export function connectWorkspace({name,password,url,create,code,verification}){
+ return serial(async()=>{
+  guard()
+  if(link)throw Error('ابتدا از حساب کاربری فعلی خارج شوید.')
+  name=canonicalName(name);url=endpoint(url)
+  if(!url||navigator.onLine===false)throw Error('اتصال به اینترنت لازم است.')
+  const auth=create?{material:crypto.getRandomValues(new Uint8Array(64))}:await credentialsFor(name,url,password)
+  const raw=auth.material
+  try{
+   const v={...await sessionFromMaterial(name,raw),url}
+   const state={name,url,device:await wrapHere(LINK+name,raw),paused:false,members:[]}
+   if(create){
+    if(!verification||password.length<8)throw Error('رمز عبور و تأیید امنیتی را بررسی کنید.')
+    const record=await makeCredentials(name,password,code,raw)
+    const {entries,doc}=await localCollection()
+    const payload=await pack(v,doc)
+    const commit=await stageCollection(doc,entries,v,state)
+    guard()
+    try{await request(v,'POST',{record,payload},verification)}
+    catch(e){if(e.status===409)throw Error('این نام کاربری قبلاً ثبت شده است.');throw e}
+    // Remember the authenticated registration before sending any large files.
+    const pending={...state,pendingFiles:true,members:doc.accounts.map(({id,epoch,label})=>({id,epoch,label,name:entries.get(id).v.name}))}
+    await gateBatch([[LINK,pending]],gateGeneration)
+    publishLink(pending);armCollection()
+    await sendFiles(v,entries,doc)
+    await commit()
+   }else{
+    const remote=await request(v,'GET')
+    const doc=await unpack(v,remote.payload)
+    const previous=await localCollection()
+    for(const {book,v:from} of previous.entries.values())for(const f of attachmentRefs(book)){
+      const row=await getAttachment(from,f);(await unsealAttachment(from,f,row.payload)).fill(0)
+    }
+    const prior=[{created:Date.now(),rows:archiveRows(previous.entries)},...archives]
+    const commit=await stageCollection(doc,new Map(),v,state,[[OLD,prior]])
+    await commit();armCollection()
+   }
+  }finally{raw.fill(0)}
+ })
+}
+async function forgetLink(removed=false){
+ guard()
+ await gateBatch([[LINK,null],[REMOVED,removed||null]],gateGeneration)
+ clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined
+ window.removeEventListener('online',online);document.removeEventListener('visibilitychange',visible)
+ remoteRemoved=removed;publishLink(null);emit('local')
+}
+async function refreshCollection(resume=false){
+ guard()
+ if(!link||link.paused&&!resume)throw Error('همگام‌سازی فعال نیست.')
+ const v=await cloudSession()
+ const local=await localCollection(link)
+ for(let i=0;i<4;i++){
+  let remote
+  try{remote=await request(v,'GET')}
+  catch(e){
+   if(e.vaultMissing){await forgetLink(true);return}
+   if(e.status===401)throw Error('رمز حساب کاربری تغییر کرده است. از حساب خارج شوید و دوباره وارد شوید.')
+   throw e
+  }
+  const doc=await unpack(v,remote.payload)
+  const next=reconcile(local.doc,doc,link.members)
+  const extra=[]
+  // Keep data displaced by a remote reset or deletion in a device-only archive.
+  const lost=local.doc.accounts.filter(a=>!next.accounts.some(b=>a.id===b.id&&a.epoch===b.epoch))
+  const staged=new Map(local.entries)
+  if(lost.length){
+   extra.push([OLD,[{created:Date.now(),rows:archiveRows(lost.map(a=>local.entries.get(a.id)))},...archives]])
+   for(const a of lost)staged.delete(a.id)
+  }
+  const commit=await stageCollection(next,staged,v,{...link,paused:false},extra)
+  await sendFiles(v,local.entries,next,link.pendingFiles?null:doc)
+  guard()
+  if(JSON.stringify(next)!==JSON.stringify(doc)){
+   try{await request(v,'PUT',{revision:remote.revision,payload:await pack(v,next)})}
+   catch(e){if(e.status===409)continue;throw e}
+  }
+  await commit()
+  return {v,doc:next}
+ }
+ throw Error('اطلاعات در دستگاه دیگری تغییر کرد. دوباره تلاش کنید.')
+}
+export function workspaceAction(action,password){
+ return serial(async()=>{
+  guard()
+  if(!link)throw Error('حساب کاربری متصل نیست.')
+  if(action==='disconnect')return forgetLink()
+  if(action==='pause'){
+   const next={...link,paused:true}
+   await gateBatch([[LINK,next]],gateGeneration);publishLink(next);emit('local');return
+  }
+  if(action==='resume'||action==='sync'){
+   await refreshCollection(action==='resume');return
+  }
+  if(action!=='delete')throw Error('درخواست نامعتبر است.')
+  const v=await cloudSession(),auth=await credentialsFor(v.name,v.url,password)
+  try{
+   if((await sessionFromMaterial(v.name,auth.material)).token!==v.token)throw Error('دوباره وارد حساب کاربری شوید.')
+   const remote=await request(v,'GET')
+   await unpack(v,remote.payload)
+   guard()
+   await remoteStorage(v,'erase','POST',remote.revision)
+   await forgetLink()
+  }finally{auth.material.fill(0)}
+ })
+}
+export function updateWorkspaceSecret({mode,name,url,secret,password,code}){
+ return serial(async()=>{
+  guard()
+  const recover=mode==='recover'
+  if(!recover){name=link.name;url=link.url}
+  name=canonicalName(name);url=endpoint(url)
+  const {record,material}=await credentialsFor(name,url,secret,recover?'recovery':'password')
+  const raw=rotateMaterial(material)
+  try{
+   const v={...await sessionFromMaterial(name,material),url}
+   if(!recover&&(await cloudSession()).token!==v.token)throw Error('دوباره وارد حساب کاربری شوید.')
+   const remote=await request(v,'GET')
+   const doc=await unpack(v,remote.payload)
+   const next=await sessionFromMaterial(name,raw)
+   const updated=await makeCredentials(name,mode==='replace'?secret:password,code,raw)
+   const payload=await pack(next,doc)
+   const state=recover?null:{...link,device:await wrapHere(LINK+name,raw)}
+   guard()
+   await credentialRequest(name,url,'PUT',v.token,{expectedGeneration:record.generation,expectedRevision:remote.revision,record:updated,newToken:next.token,payload})
+   if(state){await gateBatch([[LINK,state]],gateGeneration);publishLink(state)}
+  }finally{material.fill(0);raw.fill(0)}
+ })
+}
+function activeMember(){
+ const a=link?.members.find(m=>m.name===session?.name)
+ if(!a)throw Error('ابتدا همگام‌سازی را انجام دهید.')
+ return a
+}
+const historyPath=m=>'history/'+m.id.replaceAll('-','')
+export function collectionHistory(save=false){
+ return serial(async()=>{
+  if(!link||link.paused)throw Error('ابتدا همگام‌سازی را روشن کنید.')
+  const name=session.name
+  if(save||!link.members.some(m=>m.name===name))await refreshCollection()
+  if(name!==session.name)throw Error('حساب مالی تغییر کرد.')
+  const v=await cloudSession(),member=activeMember(),path=historyPath(member)
+  if(save){
+   const remote=await request(v,'GET'),doc=await unpack(v,remote.payload)
+   const a=doc.accounts.find(a=>a.id===member.id)
+   if(!a||a.epoch!==member.epoch||!equalBooks(current,a.book))throw Error('حساب تغییر کرده است. دوباره تلاش کنید.')
+   await remoteStorage(v,path,'POST',remote.revision,await pack(v,{format:doc.format,accounts:[a]}))
+  }
+  return (await remoteStorage(v,path)).dates.map(Number)
+ })
+}
+async function restoreBook(book,method,rows=[]){
+ if(method==='merge'){
+  for(const row of rows)await putFile(row.key,row.row)
+  return saveInside(book)
+ }
+ if(method!=='replace'||session.url||session.pausedUrl)throw Error('جایگزینی برای این حساب قدیمی امکان‌پذیر نیست.')
+ const items=rows.map(({key,row})=>[key,row])
+ const v=session
+ const next=validateBook(book)
+ const local=await localVault(v.name)
+ items.push(['vault:'+v.name,{...local,payload:await seal(v,next)}],[smsKey(v),null])
+ let state
+ if(link){
+  const m=link.members.find(m=>m.name===v.name)
+  if(m){
+   state={...link,resets:{...link.resets,[m.id]:crypto.randomUUID()}}
+   items.push([LINK,state])
+  }
+ }
+ if(locking)throw Error('برنامه قفل است.')
+ await gateBatch(items,gateGeneration)
+ if(state)publishLink(state)
+ current=next;changed();queueCollection()
+ return current
+}
+export async function restoreSnapshot(source,id,method){
+ const v=session
+ if(!v||locking)throw Error('برنامه قفل است.')
+ // Read before the safety copy can evict the oldest snapshot.
+ const file=source==='local'?JSON.parse(await readLocalBackup(id)):null
+ if(session!==v||!await createLocalBackup(true))throw Error('پشتیبان‌گیری در جریان است. دوباره تلاش کنید.')
+ if(source==='local'){
+  if(session!==v)throw Error('حساب مالی تغییر کرد.')
+  return importBackup(file,method)
+ }
+ return serial(async()=>{
+  if(!link||link.paused||v!==session||!/^\d{13}$/.test(id))throw Error('نسخه در دسترس نیست.')
+  const member=activeMember(),cloud=await cloudSession()
+  const r=await remoteStorage(cloud,historyPath(member)+'/'+id)
+  const book=(await unpack(cloud,r.payload)).accounts.find(a=>a.id===member.id)?.book
+  if(!book)throw Error('حساب در این نسخه پیدا نشد.')
+  const rows=await stageFiles(v,await rekeyRemote(cloud,v,book),book)
+  return restoreBook(book,method,rows)
+ })
+}
+async function rekeyRemote(v,to,book){
+ const source={}
+ for(const a of attachmentRefs(book))source[a.id]=(await attachmentRequest(v,'GET',a.id)).payload
+ return rekeyFiles(v,to,book,source)
+}
+function queueCollection(){
+ if(link&&!link.paused){emit('pending');schedule()}
+}
+// Preserve pre-login vaults under their original device encryption. Exports
+// contain only password-encrypted portable backups, never device keys.
+export function exportArchive(created,password){
+ return serial(async()=>{
+  guard()
+  const group=archives.find(x=>x.created===created)
+  if(!group||password.length<8)throw Error('رمز فایل باید حداقل ۸ کاراکتر باشد.')
+  if(group.rows.length>100)throw Error('بیش از ۱۰۰ حساب در این مجموعه وجود دارد.')
+  const files=[]
+  for(const {name,label} of group.rows){
+   const {v,book}=await localEntry(name)
+   const target=await derive('backup-'+crypto.randomUUID(),password)
+   files.push({name:target.name,payload:await seal(target,{...book,archiveLabel:label}),files:await rekeyFiles(v,target,book)})
+  }
+  const data=JSON.stringify({format:'moneybox-archive-v1',accounts:files})
+  if(new TextEncoder().encode(data).length>MAX_BACKUP)throw Error('حجم فایل از سقف مجاز بیشتر است.')
+  return data
+ })
+}
+export function restoreArchive(file,password){
+ return serial(async()=>{
+  guard()
+  if(file?.format!=='moneybox-archive-v1'||!Array.isArray(file.accounts)||!file.accounts.length||file.accounts.length>100)throw Error('فایل نامعتبر است.')
+  const {list}=await profile(),items=[]
+  const names=new Set(list.map(p=>(profileTitle(p.name)||'MONEYBOX').toLowerCase()))
+  for(const entry of file.accounts){
+   const from=await derive(entry.name,password),book=await unseal(from,entry.payload)
+   const {archiveLabel}=book
+   delete book.archiveLabel
+   const original=String(archiveLabel||'حساب').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,32)||'حساب'
+   let label=original,i=1
+   while(names.has(label.toLowerCase()))label=original+' '+(++i)
+   names.add(label.toLowerCase())
+   const name='local-'+crypto.randomUUID(),raw=crypto.getRandomValues(new Uint8Array(64))
+   try{
+    const v=await sessionFromMaterial(name,raw),device=await wrapHere(name,raw)
+    items.push(['vault:'+name,{name,url:'',device,payload:await seal(v,book)}],['profile-label:'+name,label])
+    const files=await rekeyFiles(from,v,book,entry.files)
+    for(const f of await stageFiles(v,files,book))items.push([f.key,f.row])
+    list.push({name,url:''})
+   }finally{raw.fill(0)}
+  }
+  guard();await gateBatch([...items,['directory',list]],gateGeneration);queueCollection()
  })
 }

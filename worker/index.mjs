@@ -53,12 +53,13 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPu
   if(origin!==u.origin)return json({error:'origin'},403);
   try{return await pushDeviceRoute(req,env,null,anonymous[1],json)}catch{return json({error:'push unavailable'},503)}
  }
- const history=/^\/api\/v1\/vault\/([a-f0-9]{64})\/(history|erase)(?:\/(\d{13}))?$/.exec(u.pathname);
+ const history=/^\/api\/v1\/vault\/([a-f0-9]{64})\/(history|erase)(?:\/([a-f0-9]{32}))?(?:\/(\d{13}))?$/.exec(u.pathname);
  if(history){
+  if(history[2]==='erase'&&(history[3]||history[4]))return json({error:'path'},400);
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   const auth=req.headers.get('Authorization')||'';
   if(!/^Bearer [a-f0-9]{64}$/.test(auth))return json({error:'auth'},401);
-  try{return await ledgerHistory(req,env,history[1],history[2],history[3],await hash(auth.slice(7)),json)}catch{return json({error:'storage unavailable'},503)}
+  try{return await ledgerHistory(req,env,history[1],history[2],history[4],await hash(auth.slice(7)),json,history[3],validPayload)}catch{return json({error:'storage unavailable'},503)}
  }
  const push=/^\/api\/v1\/vault\/([a-f0-9]{64})\/reminder-push\/([a-f0-9]{32})$/.exec(u.pathname);
  if(push){if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==u.origin)return json({error:'origin'},403);try{return await pushDeviceRoute(req,env,push[1],push[2],json)}catch{return json({error:'push unavailable'},503)}}
@@ -88,7 +89,7 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPu
   if(r.meta.changes===1)return json({stored:true},201);
   const existing=await env.DB.prepare('SELECT payload FROM vaults WHERE id=? AND EXISTS (SELECT 1 FROM vaults WHERE id=? AND token_hash=?)').bind(key,id,token).first();return existing?(existing.payload===payload?json({stored:true}):json({error:'conflict'},409)):json({error:'quota'},413)
  }
- if(req.method==='GET')return row?json({revision:row.revision,payload:dataPayload(JSON.parse(row.payload))}):json({error:'not found'},404);
+ if(req.method==='GET')return row?json({revision:row.revision,payload:dataPayload(JSON.parse(row.payload))}):json({error:'vault missing'},404);
  if(req.method==='POST'&&row)return json({error:'exists'},409);
  if(req.method==='POST'){let reason;const status=await verifyRegistration(req,env,undefined,value=>{reason=value});if(status!==200)return json({error:'registration verification',...(reason?{reason}:{})},status)}
  if(req.method==='PUT'&&!row)return json({error:'not found'},404);

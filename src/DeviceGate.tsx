@@ -79,6 +79,7 @@ export function DevicePassword({
                 ? 'بازیابی رمز عبور برنامه'
                 : 'تغییر رمز عبور برنامه'
       }
+      description={code?'این کد را در جای امنی نگه دارید. اگر رمز قفل برنامه را فراموش کنید، به این کد نیاز دارید.':start?'این رمز فقط برای باز کردن برنامه روی همین دستگاه است.':undefined}
       close={close}
       busy={busy}
     >
@@ -89,12 +90,9 @@ export function DevicePassword({
           void submit();
         }}
       >
+        <input type="hidden" autoComplete="username" name="username" value="MONEYBOX App Lock"/>
         {code ? (
           <>
-            <p>
-              این کد را برای بازیابی رمز عبور برنامه در جای امن نگه دارید.
-              {!start && ' کد قبلی پس از ذخیره غیرفعال می‌شود.'}
-            </p>
             <div className="recovery-code" dir="ltr">
               {code}
             </div>
@@ -139,7 +137,7 @@ export function DevicePassword({
                   <PasswordField
                     dir="ltr"
                     type="password"
-                    autoComplete="new-password"
+                    name="new-password" autoComplete="new-password"
                     value={next}
                     onChange={(e) => N(e.target.value)}
                     required
@@ -229,13 +227,14 @@ function Locked({ enter }: { enter: () => void }) {
               void run();
             }}
           >
+            <input type="hidden" autoComplete="username" name="username" value="MONEYBOX App Lock"/>
             <label className="signin-field">
               رمز عبور برنامه
               <PasswordField variant="signin" aria-label="رمز عبور برنامه"
                   type="password"
                   dir="ltr"
                   value={pass}
-                  autoComplete="current-password"
+                  name="password" autoComplete="current-password"
                   onChange={(e) => P(e.target.value)}
                   required/>
             </label>

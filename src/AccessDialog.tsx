@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 export function AccessDialog({
   title,
+  description,
   icon,
   className,
   close,
@@ -9,6 +10,7 @@ export function AccessDialog({
   children,
 }: {
   title: string;
+  description?: React.ReactNode;
   icon?: React.ReactNode;
   className?: string;
   close: () => void;
@@ -30,6 +32,7 @@ export function AccessDialog({
     <dialog
       className={className ? 'access-modal ' + className : 'access-modal'}
       aria-label={title}
+      aria-describedby={description?'dialog-help':undefined}
       ref={ref}
       onCancel={(e) => {
         e.preventDefault();
@@ -41,6 +44,7 @@ export function AccessDialog({
         <button type="button" aria-label="بستن پنجره" disabled={busy} onClick={close}>
           <X size={18} />
         </button>
+        {description&&<p className="dialog-help" id="dialog-help">{description}</p>}
       </div>
       <div className="access-content">{children}</div>
     </dialog>

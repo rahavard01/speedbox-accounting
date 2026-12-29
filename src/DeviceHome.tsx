@@ -1,3 +1,5 @@
+import {RestoreDialog} from './RestoreDialog'
+import {exportArchive,restoreArchive} from './storage.mjs'
 import { Flash } from './Flash';
 import { PasswordField } from './PasswordField';
 import { SigninBrand } from './SigninBrand';
@@ -112,11 +114,13 @@ export function BackupHint({ name, open }: { name: string; open: () => void }) {
   );
 }
 export function FileExport({
+  archive,
   snapshot,
   close,
   legacy = false,
 }: {
   snapshot?: string;
+  archive?:number;
   close: () => void;
   legacy?: boolean;
 }) {
@@ -131,7 +135,7 @@ export function FileExport({
     E('');
     try {
       if (!reuse && password !== repeat) throw Error('رمز فایل و تکرار آن یکسان نیستند.');
-      const raw = reuse
+      const raw = archive?await exportArchive(archive,password):reuse
         ? snapshot
           ? await readLocalBackup(snapshot)
           : await encryptedBackup()
@@ -144,7 +148,7 @@ export function FileExport({
         )
       ) {
         D(true);
-        if (!snapshot)
+        if (!snapshot&&!archive)
           try {
             localStorage.setItem(lastExport(connection().name), String(Date.now()));
           } catch {}
@@ -165,12 +169,7 @@ export function FileExport({
         </p>
       ) : (
         <>
-          <p className="subtle">
-            {appleMobile()
-              ? 'فایل را در Files یا iCloud Drive ذخیره کنید.'
-              : 'فایل را در یک پوشهٔ امن یا روی حافظهٔ جانبی ذخیره کنید.'}{' '}
-            برای بازیابی، رمز فایل لازم است.
-          </p>
+          {legacy&&<p className="subtle">برای بازیابی، رمز فایل لازم است.</p>}
           {!connection().automatic && (
             <label className="mb-check">
               <input type="checkbox" checked={reuse} onChange={(e) => U(e.target.checked)} />
@@ -238,6 +237,7 @@ export function FileImport({
     [existing, H] = useState(false),
     [next, N] = useState(''),
     [again, A] = useState('');
+  const [choose,showChoice]=useState(false);
   async function select(f?: File) {
     if (!f) return;
     B(true);
@@ -252,6 +252,7 @@ export function FileImport({
     try {
       if (f.size > MAX_BACKUP) throw Error();
       const raw = JSON.parse(await f.text());
+      if(raw?.format==='moneybox-archive-v1'&&Array.isArray(raw.accounts)){T('group');F(raw);L(f.name);return}
       if (raw?.format !== 'sba-encrypted-v1' || typeof raw.name !== 'string' || !raw.payload) throw Error();
       H((await profile()).list.some((p) => p.name === raw.name));
       F(raw);
@@ -263,18 +264,19 @@ export function FileImport({
     }
   }
   const separate = dest === 'new';
+  if(choose)return <RestoreDialog source="فایل پشتیبان" id={file} account={displayName(connection().name)} apply={async method=>{await mergePortable(data,password,code,method)}} close={()=>showChoice(false)}/>;
   async function submit() {
     if (!data || !password || !dest || busy) return;
     B(true);
     E('');
     try {
+      if(dest==='group'){await restoreArchive(data,password);location.reload();return}
       if (separate) {
         if (code && next !== again) throw Error('تکرار رمز یکسان نیست.');
         const target = await restoreSeparate(data, password, code, next);
         await onSwitch(target);
       } else {
-        await mergePortable(data, password, code);
-        location.reload();
+        showChoice(true);
       }
     } catch (e: any) {
       E(e.message);
@@ -283,7 +285,7 @@ export function FileImport({
     }
   }
   return (
-    <AccessDialog title="بازیابی فایل پشتیبان" close={close} busy={busy}>
+    <AccessDialog title="بازیابی فایل پشتیبان" description={dest==='group'?'حساب‌های این فایل جداگانه اضافه می‌شوند. حساب‌های فعلی باقی می‌مانند.':!data?'فایل پشتیبان مانی‌باکس را از دستگاه خود انتخاب کنید.':!dest?'حساب مقصد را برای بازیابی انتخاب کنید.':separate?'اطلاعات فایل در یک حساب مالی جداگانه قرار می‌گیرد.':'پیش از بازیابی، از اطلاعات فعلی این حساب پشتیبان گرفته می‌شود.'} close={close} busy={busy}>
       <div className="mb-form">
         <label>
           <span className="mb-picker">
@@ -314,13 +316,7 @@ export function FileImport({
         )}
         {dest && (
           <>
-            <b>{separate ? 'بازیابی در حساب جدید' : 'بازیابی در حساب فعلی'}</b>
-            <p className="subtle">
-              {separate
-                ? 'حساب فعلی تغییر نمی‌کند. حساب جدید را در «حساب‌های من» می‌بینید.'
-                : 'پس از پشتیبان‌گیری، اطلاعات فایل با این حساب ادغام می‌شود.' +
-                  (connection().cloud ? ' تغییرات با حساب ابری همگام می‌شوند.' : '')}
-            </p>
+            <b>{dest==='group'?'بازیابی حساب‌های مالی':separate ? 'بازیابی در حساب جدید' : 'بازیابی در حساب فعلی'}</b>
             <label>
               {code ? 'کد بازیابی' : 'رمز فایل'}
               <PasswordField
@@ -363,7 +359,7 @@ export function FileImport({
               <button
                 disabled={busy}
                 onClick={() => {
-                  T('');
+                  if(dest==='group'){F(null);L('')}T('');
                   P('');
                   E('');
                 }}
@@ -390,7 +386,7 @@ export function BackupActions({
   M: (v: string) => void;
 }) {
   return mode === 'save' ? (
-    <AccessDialog title="ذخیره فایل پشتیبان" close={() => M('')}>
+    <AccessDialog title="ذخیره فایل پشتیبان" description="فایل را در جای امنی نگه دارید. برای بازیابی اطلاعات به رمز فایل نیاز دارید." close={() => M('')}>
       <FileExport close={() => M('')} />
     </AccessDialog>
   ) : mode === 'load' ? (

@@ -60,7 +60,7 @@ for (const width of [320, 390, 1366]) {
         }
       } else {
         await expect(tab.locator('section')).toHaveCount(6);
-        await expect(tab.locator('article')).toContainText('متن آن‌ها را به حساب ابری نمی‌فرستد');
+        await expect(tab.locator('article')).toContainText('متن آن‌ها را به فضای ابری نمی‌فرستد');
         await expect(tab.locator('article')).toContainText('جزئیات تراکنش‌های در انتظار ثبت');
         await expect(tab.locator('article')).toContainText('فقط روی همین دستگاه می‌ماند');
       }

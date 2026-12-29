@@ -1,3 +1,6 @@
+import {RestoreDialog} from './RestoreDialog';
+import {archivedAccounts} from './storage.mjs';
+import {displayName} from './DeviceHome';
 import { Flash } from './Flash';
 import { AccessDialog } from './AccessDialog';
 import { AnchoredSelect } from './AnchoredSelect';
@@ -27,6 +30,8 @@ const intervals: Record<number, string> = {
   168: 'هر هفته',
 };
 export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabled: boolean) => void }) {
+  const groups=archivedAccounts();
+  const [chosen,pick]=useState<number>(),[exporting,setExporting]=useState(false);const prior=groups.find(a=>a.created===chosen)
   const reminderKey = 'mb-first-backup-check:' + name + ':remind';
   const [remind, setRemind] = useState(() => localStorage.getItem(reminderKey) === 'yes');
   const [snapshot, setSnapshot] = useState('');
@@ -160,7 +165,18 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
         </div>
         {expanded && (
           <div className="backup-list">
-            <CloudHistory />
+            <CloudHistory account={displayName(name)}/>
+            {groups.map(prior=><div key={prior.created} className="old-collection">
+              <div className="mb-row"><b>حساب‌های قبلی این دستگاه</b><bdi dir="ltr">{date(prior.created)}</bdi></div>
+              <p className="subtle">این حساب‌ها قبل از جایگزینی اطلاعات روی دستگاه شما بودند. نسخه پشتیبان آن‌ها فقط روی همین دستگاه است.</p>
+              <button onClick={()=>pick(prior.created)}>مشاهده حساب‌ها</button>
+            </div>)}
+            {prior&&!exporting&&<AccessDialog title="نسخه پشتیبان حساب‌های مالی" description="این فایل شامل حساب‌های مالی قبلی این دستگاه است." close={()=>pick(undefined)}>
+              <div className="saved-accounts">{[...prior.names].sort((a,b)=>a==='MONEYBOX'?-1:b==='MONEYBOX'?1:a.localeCompare(b,'fa')).map((title:string)=><div key={title} className="mb-row"><span>حساب</span><bdi dir="auto">{title}</bdi></div>)}</div>
+              <button className="primary" onClick={()=>setExporting(true)}>دریافت فایل پشتیبان</button>
+              <button onClick={()=>pick(undefined)}>بستن</button>
+            </AccessDialog>}
+             {exporting&&prior&&<AccessDialog title="ذخیره فایل پشتیبان" description="برای بازیابی این حساب‌ها به رمز فایل نیاز دارید." close={()=>setExporting(false)}><FileExport archive={prior.created} close={()=>setExporting(false)}/></AccessDialog>}
             <b>نسخه‌های این دستگاه</b>
             {!status.rows.length && <p className="subtle">هنوز نسخه‌ای ذخیره نشده است.</p>}
             {status.rows.map((row: any) => (
@@ -199,36 +215,18 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
           </div>
         )}
         {snapshot && (
-          <AccessDialog title="ذخیره فایل پشتیبان" close={() => setSnapshot('')}>
+          <AccessDialog title="ذخیره فایل پشتیبان" description="فایل را در جای امنی نگه دارید. برای بازیابی اطلاعات به رمز فایل نیاز دارید." close={() => setSnapshot('')}>
             <FileExport snapshot={snapshot} close={() => setSnapshot('')} />
           </AccessDialog>
         )}
-        {confirm && (
+        {confirm?.action==='restore'&&<RestoreDialog id={confirm.id} source="نسخه محلی" account={displayName(name)} close={()=>setConfirm(null)}/>}
+        {confirm?.action==='delete' && (
           <AccessDialog title="نسخهٔ پشتیبان" close={() => setConfirm(null)} busy={busy}>
             <p>
-              {confirm.action === 'restore'
-                ? 'اطلاعات این نسخه را به اطلاعات فعلی اضافه کنیم؟'
-                : 'این نسخه محلی حذف شود؟'}
+              این نسخه محلی حذف شود؟
             </p>
-            <div className="actions">
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() =>
-                  act(
-                    async () => {
-                      if (confirm.action === 'delete') return deleteLocalBackup(confirm.id);
-                      const data = JSON.parse(await readLocalBackup(confirm.id));
-                      if (!(await createLocalBackup(true))) throw Error('کمی صبر کنید و دوباره تلاش کنید.');
-                      await importBackup(data);
-                      location.reload();
-                    },
-                    confirm.action === 'restore' ? 'بازیابی انجام شد.' : 'نسخه حذف شد.',
-                  )
-                }
-              >
-                تأیید
-              </button>
+            <div className="mb-access-actions">
+              <button data-tone="danger" disabled={busy} onClick={()=>act(()=>deleteLocalBackup(confirm.id),'نسخه حذف شد.')}>حذف نسخه</button>
               <button className="ghost" disabled={busy} onClick={() => setConfirm(null)}>
                 انصراف
               </button>

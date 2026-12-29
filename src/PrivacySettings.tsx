@@ -3,7 +3,9 @@ import { Flash } from './Flash';
 import { AccessDialog } from './AccessDialog';
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, Pencil, Plus, RefreshCw, HardDrive, ArrowLeftRight, Cloud, Trash2, LogOut } from 'lucide-react';
-import { CloudPanel } from './AccountAccess';
+import {WorkspaceSync} from './WorkspaceSync';
+import {workspaceSync} from './storage.mjs';
+import {CloudPanel} from './AccountAccess';
 import { SecurityPanel } from './SecurityPanel';
 import { AutoBackupPanel } from './AutoBackupPanel';
 import { displayName, BackupActions } from './DeviceHome';
@@ -23,14 +25,16 @@ export function PrivacySettings({
     }),
     [access, setAccess] = useState(''),
     [auto, setAuto] = useState(() => backupPreferences(name).enabled);
-  const info = connection();
+  const [syncInfo,setSyncInfo]=useState(workspaceSync());
+  useEffect(()=>{const update=()=>setSyncInfo(workspaceSync());window.addEventListener('mb-collection',update);return()=>window.removeEventListener('mb-collection',update)},[]);
   const [picker, pick] = useState(false),
     [rowsList, L] = useState<{ name: string; url: string; cloud?: boolean; paused?: boolean }[]>([]);
   const show = async () => {
     setError('');
-    L(await Promise.all((await profile()).list.map(async p => ({...p,...await profileDetails(p.name)}))));
+    L((await Promise.all((await profile()).list.map(async p => ({...p,...await profileDetails(p.name)})))).sort((a,b)=>displayName(a.name)==='MONEYBOX'?-1:displayName(b.name)==='MONEYBOX'?1:displayName(a.name).localeCompare(displayName(b.name),'fa')));
     pick(true);
   };
+
   const [fileMode, setFileMode] = useState('');
   useEffect(() => {
     appAccess(name).then(setAccess);
@@ -40,18 +44,8 @@ export function PrivacySettings({
     [label, setLabel] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
-  const [cloudLogin, setCloudLogin] = useState(false), [username,U] = useState(''), [password,P] = useState('');
-  const [deleting, setDeleting] = useState('');
-  const reset = () => {setError('');setCloudLogin(false);U('');P('');setDeleting('');};
-  async function login() {
-    if(busy)return;
-    setBusy(true);setError('');
-    try {
-      const target=await stageCloudLogin({name:username,password,url:cloud.url});
-      P('');
-      await cloud.onSwitch(target);
-    } catch(e:any) {setError(e.message);setBusy(false)}
-  }
+  const [deleting,setDeleting]=useState('');
+  const reset=()=>{setError('');setDeleting('')};
   async function remove() {
     if(busy)return;
     setBusy(true);setError('');
@@ -79,8 +73,9 @@ export function PrivacySettings({
       setBusy(false);
     }
   };
+  const legacy=!connection().automatic
   const rows = [
-    ['sync', 'همگام‌سازی بین دستگاه‌ها', info.cloud ? 'روشن' : 'خاموش', RefreshCw],
+    ...(legacy?[['sync','همگام‌سازی بین دستگاه‌ها',connection().cloud?'روشن':'خاموش',RefreshCw] as const]:[]),
     ['backup', 'پشتیبان‌گیری و بازیابی', auto ? 'خودکار' : 'دستی', HardDrive],
   ] as const;
   return (
@@ -96,6 +91,7 @@ export function PrivacySettings({
       <div className="access-section" id="lock-area">
         <SecurityPanel name={name} onLock={onLock} access={access} />
       </div>
+      {!legacy&&<div className="access-section" id="sync-area"><WorkspaceSync url={cloud.url}/></div>}
       {rows.map(([key, title, value, Icon]) => (
         <div key={key} className="access-section" id={key + '-area'}>
           <button
@@ -120,28 +116,18 @@ export function PrivacySettings({
           </button>
           {open === key && (
             <div className="access-body">
-              {key === 'sync' ? (
-                <CloudPanel
-                  {...cloud}
-                  onConnected={(target, url) => {
-                    sessionStorage.setItem('mb-reopen-sync', '1');
-                    cloud.onConnected(target, url);
-                  }}
-                  onLock={onLock}
-                />
-              ) : (
-                <>
-                  <AutoBackupPanel name={name} onAuto={setAuto} />
-                  <BackupActions mode={fileMode} M={setFileMode} onSwitch={cloud.onSwitch} />
+              <>
+                  {key==='sync'?<CloudPanel {...cloud} onLock={onLock}/>:<><AutoBackupPanel name={name} onAuto={setAuto} />
+                  <BackupActions mode={fileMode} M={setFileMode} onSwitch={cloud.onSwitch} /></>}
                 </>
-              )}
             </div>
           )}
         </div>
       ))}
       {adding && (
         <AccessDialog
-          title={editing ? 'تغییر نام حساب' : 'افزودن حساب محلی'}
+          title={editing ? 'تغییر نام حساب' : 'افزودن حساب'}
+          description={editing?undefined:syncInfo.active?'این حساب جداگانه به فهرست حساب‌های شما در همه دستگاه‌های متصل اضافه می‌شود.':'اطلاعات مالی این حساب جدا از حساب‌های دیگر نگهداری می‌شود.'}
           close={() => setAdding(false)}
           busy={busy}
         >
@@ -162,15 +148,6 @@ export function PrivacySettings({
                 required
               />
             </label>
-            {editing ? (
-              rowsList.find((p) => p.name === editing)?.url && (
-                <p className="subtle">
-                  فقط نام نمایشی روی این دستگاه تغییر می‌کند. نام کاربری <bdi>{editing}</bdi> باقی می‌ماند.
-                </p>
-              )
-            ) : (
-              <p className="subtle">حساب جدید روی همین دستگاه ساخته می‌شود.</p>
-            )}
             {error && (
               <Flash text={error}/>
             )}
@@ -189,18 +166,12 @@ export function PrivacySettings({
         </AccessDialog>
       )}
       {picker && !adding && (
-        <AccessDialog title={cloudLogin ? 'افزودن حساب ابری' : deleting ? 'حذف حساب از دستگاه' : 'حساب‌های من'}
-          close={() => {if(busy)return;if(cloudLogin||deleting)reset();else pick(false)}} busy={busy}>
-          {cloudLogin ? <form className="mb-form account-login-form" onSubmit={e=>{e.preventDefault();void login()}}>
-            <label>نام کاربری<input dir="ltr" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={username} onChange={e=>U(e.target.value)}/></label>
-            <label>رمز عبور<PasswordField value={password} autoComplete="current-password" required minLength={4} disabled={busy} onChange={e=>P(e.target.value)}/></label>
-            <p className="subtle">حساب ابری به‌صورت مستقل اضافه می‌شود و اطلاعات حساب فعلی تغییر نمی‌کند.</p>
-            <div className="mb-access-actions"><button type="submit" className="primary" disabled={busy||!username.trim()||password.length<4}>{busy?'در حال ورود …':'ورود'}</button><button type="button" disabled={busy} onClick={reset}>بازگشت</button></div>
-            <button type="button" className="text-action" disabled={busy} onClick={()=>void cloud.onSwitch(undefined,username)}>رمز عبور را فراموش کرده‌ام</button>
-          </form> : deleting ? <>
-            <p>حساب «<bdi>{displayName(deleting)}</bdi>» از این دستگاه حذف شود؟</p>
-            <p className="subtle">{rowsList.find(p=>p.name===deleting)?.cloud?'اطلاعات و نسخه‌های پشتیبان محلی این حساب حذف می‌شوند. حساب ابری و اطلاعات سرور باقی می‌مانند.':'اطلاعات و نسخه‌های پشتیبان این حساب روی دستگاه برای همیشه حذف می‌شوند. پیش از حذف، فایل پشتیبان تهیه کنید.'}</p>
-            <div className="mb-access-actions"><button data-tone="danger" disabled={busy} onClick={remove}>حذف از این دستگاه</button><button disabled={busy} onClick={reset}>انصراف</button></div>
+        <AccessDialog title={deleting ? 'حذف حساب مالی' : 'حساب‌های من'}
+          description={deleting?(syncInfo.active?'این حساب و اطلاعاتش از همه دستگاه‌های همگام‌شده حذف می‌شود. سایر حساب‌ها تغییری نمی‌کنند.':syncInfo.paused?'با ادامه همگام‌سازی، این حساب از سایر دستگاه‌ها هم حذف می‌شود.':'اطلاعات و نسخه‌های پشتیبان این حساب از دستگاه حذف می‌شوند.'):undefined}
+          close={() => {if(busy)return;if(deleting)reset();else pick(false)}} busy={busy}>
+          {deleting ? <>
+            <p>حساب «<bdi>{displayName(deleting)}</bdi>» حذف شود؟</p>
+            <div className="mb-access-actions"><button data-tone="danger" disabled={busy} onClick={remove}>حذف حساب</button><button disabled={busy} onClick={reset}>انصراف</button></div>
           </> : <>
           <div className="profile-list-scroll">
           {rowsList.map((p) => (
@@ -208,7 +179,7 @@ export function PrivacySettings({
               <button className="mb-row profile-choice" aria-current={p.name===name ? true : undefined} disabled={busy||p.name===name}
                 onClick={async()=>{setBusy(true);try{await cloud.onSwitch(p)}catch(e:any){setError(e.message);setBusy(false)}}}>
                 <b dir="auto">{displayName(p.name)}</b>
-                <span>{p.cloud ? 'حساب ابری' : 'حساب محلی'}</span>
+                {p.name===name&&<span>فعال</span>}
               </button>
               <button type="button" className="edit-profile" disabled={busy}
                 aria-label={'تغییر نام '+displayName(p.name)} onClick={()=>{
@@ -221,9 +192,8 @@ export function PrivacySettings({
             </div>
           ))}
           </div>
-          <button className="primary" onClick={()=>{setEditing('');setLabel('');setError('');setAdding(true)}}><Plus size={16}/> افزودن حساب محلی</button>
-          <button onClick={()=>{reset();setCloudLogin(true)}}><Cloud size={17}/> افزودن حساب ابری</button>
-          {onSignOut&&<button data-tone="danger" disabled={busy} onClick={async()=>{setBusy(true);try{await onSignOut()}catch(e:any){setError(e.message)}finally{setBusy(false)}}}><LogOut size={17}/> خروج از حساب</button>}
+          <button className="primary" onClick={()=>{setEditing('');setLabel('');setError('');setAdding(true)}}><Plus size={16}/> افزودن حساب</button>
+
           </>}
           {error&&<Flash text={error}/>}
         </AccessDialog>
