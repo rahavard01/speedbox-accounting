@@ -1,3 +1,4 @@
+import { useConfirmation } from './Confirmation';
 import {MoneyInput} from './MoneyInput';
 import {BankLogo} from "./BankFields";
 import {Badge,ListHead,ReviewRow} from "./ReviewRows";
@@ -63,6 +64,7 @@ export function ObligationsPanel({
   unit = "IRT",
   onDismiss,
 }: Props) {
+  const {ask,confirmation}=useConfirmation();
   const currencyLabel = unitLabel(unit),
     cash = (n: number | bigint) => formatAmount(n, unit);
   const check = kind === "check",
@@ -178,7 +180,7 @@ export function ObligationsPanel({
     onDismiss?.();
   }
   async function remove(o: any) {
-    if (!confirm(check ? "این چک حذف شود؟" : "این وام حذف شود؟")) return;
+    if (!(await ask(check ? "check" : "loan"))) return;
     try {
       if (await commit(archiveObligation(book, o.id, o.date > today() ? o.date : today(), localTime()), "حذف شد")) {
         setActive("");
@@ -244,7 +246,7 @@ export function ObligationsPanel({
       if ((event === "settled" || event === "all" || event === "installment") && !banks.some((a) => a.id === settleBank))
         throw Error("حساب فعال را انتخاب کنید");
       if (event === "cancelled") {
-        if (!confirm("تغییر وضعیت چک و بازگشت حساب مقابل تأیید شود؟")) return;
+        if (!(await ask("changeCheck"))) return;
       }
       const next = check
         ? settleCheck(book, o.id, event, settleBank, settleDate, settleTime)
@@ -259,15 +261,21 @@ export function ObligationsPanel({
       onError(e.message);
     }
   }
+  const editedStatus = metadataOnly ? obligationState(book, edited).status : '';
+  const editReason = !metadataOnly ? undefined :
+    (editedStatus === 'cancelled' ? 'این مورد لغو شده است.' :
+      check ? (editedStatus === 'returned' ? 'این چک برگشت خورده است.' : 'این چک تسویه شده است.') :
+      editedStatus === 'settled' ? 'این وام تسویه شده است.' : 'بخشی از این وام پرداخت شده است.') +
+    ' فقط اطلاعات غیرمالی را می‌توانید ویرایش کنید.';
   const editor = (
     <RecordEditor
       title={editing ? (check ? "ویرایش چک" : "ویرایش وام") : check ? "چک جدید" : "وام جدید"}
       busy={busy || fileBusy}
       error={error}
+      description={editReason}
       onClose={closeEditor}
     >
       <form className="inline-form obligation-form" onSubmit={submit}>
-        {metadataOnly && <p className="subtle obligation-warning">سوابق تسویه محفوظ است؛ فقط اطلاعات غیرمالی قابل ویرایش است.</p>}
         <fieldset className="obligation-financial" disabled={metadataOnly}>
           <label>
             عنوان
@@ -280,7 +288,7 @@ export function ObligationsPanel({
               <option value="pay">{check ? "پرداختی" : "وام پرداخت‌شده"}</option>
             </AnchoredSelect>
           </label>
-          <label>
+          <label className={check ? undefined : "loan-amount"}>
             مبلغ ({currencyLabel})<MoneyInput required value={f.amount} onValue={value => change("amount", value)} />
           </label>
           {check && !metadataOnly && (
@@ -291,7 +299,7 @@ export function ObligationsPanel({
           )}
           {!check && (
             <>
-              <label>نحوه ثبت<AnchoredSelect value={f.opening?'old':'new'} onChange={e=>change("opening",e.target.value==='old')}><option value="new">وام جدید</option><option value="old">مانده وام قبلی</option></AnchoredSelect></label>
+              <label className="loan-origin">نحوه ثبت<AnchoredSelect value={f.opening?'old':'new'} onChange={e=>change("opening",e.target.value==='old')}><option value="new">وام جدید</option><option value="old">مانده وام قبلی</option></AnchoredSelect></label>
               <SolarDateTime
                 label="زمان ثبت"
                 date={f.date}
@@ -314,7 +322,7 @@ export function ObligationsPanel({
             </label>
           )}
           {check && (
-            <label>
+            <label className={metadataOnly ? "settled-party" : undefined}>
               {f.direction === "receive" ? "دریافت از (شخص یا حساب)" : "پرداخت به (شخص یا حساب)"}
               <AnchoredSelect
                 aria-label={f.direction === "receive" ? "دریافت از (شخص یا حساب)" : "پرداخت به (شخص یا حساب)"}
@@ -453,7 +461,7 @@ export function ObligationsPanel({
  const back=()=>{setIndex(null);setSettleAction('');setFull(false);onError('')};
  const field=(key:string,value:React.ReactNode)=><div><dt>{key}</dt><dd>{value}</dd></div>
  const date=(d:string,t?:string)=><bdi dir="ltr">{solarText(d)}{t?' – '+t:''}</bdi>
- return <RecordEditor key={o.id+title} title={title} className={'mb-dialog '+(check?'mb-check':'mb-loan')} busy={busy} error={error} onClose={closeDetails}>
+ return <RecordEditor description={confirming&&settleAction==='returned'?'با ثبت برگشت، وضعیت چک و گردش مالی آن اصلاح می‌شود.':undefined} key={o.id+title} title={title} className={'mb-dialog '+(check?'mb-check':'mb-loan')} busy={busy} error={error} onClose={closeDetails}>
  <div className="mb-summary">
  <div className="mb-top">{logo(o)}<b>{o.title}</b>{badge(state.status)}</div>
  <dl>
@@ -470,7 +478,7 @@ export function ObligationsPanel({
  <div className="mb-pair">{check?'مبلغ چک':incoming?'مبلغ قابل پرداخت':'مبلغ قابل دریافت'}<strong>{money(amount)}</strong></div>
  {settleAction!=='returned'&&<label>حساب تسویه<AnchoredSelect aria-label="حساب تسویه" value={settleBank} onChange={e=>setSettleBank(e.target.value)}>{bankOptions}</AnchoredSelect></label>}
  <SolarDateTime label={settleAction==='returned'?'زمان برگشت':'زمان تسویه'} date={settleDate} time={settleTime} onDate={setSettleDate} onTime={setSettleTime}/>
- {settleAction==='returned'&&<p className="subtle form-wide">با ثبت برگشت، وضعیت و گردش مالی چک اصلاح می‌شود.</p>}
+
  <div className="mb-footer"><button className="primary" disabled={busy}>{check?'ثبت '+action:full?'تأیید تسویه کامل':'تأیید '+action+' قسط'}</button><button className="ghost" type="button" disabled={busy} onClick={back}>بازگشت</button></div></form>
  :check?pending&&<div className="mb-footer"><button className="primary" onClick={()=>setSettleAction('settled')}>{action}</button><button className="ghost" data-tone="pay" onClick={()=>setSettleAction('returned')}>برگشت چک</button></div>
  :<div className="mb-plan" role="table" aria-label="برنامه اقساط"><ListHead labels={['قسط','سررسید','اصل','کارمزد','مبلغ ('+currencyLabel+')','عملیات']}/>
@@ -483,6 +491,7 @@ export function ObligationsPanel({
  if(onDismiss&&!target&&!open)return <RecordEditor title="مورد یافت نشد" onClose={onDismiss}><p>این مورد دیگر در دسترس نیست.</p></RecordEditor>;
  const visible=records.filter((o:any)=>filter==='all'||obligationState(book,o).status===filter);
  return <>
+ {confirmation}
  {!onDismiss&&<>
  <section className="panel"><div className="panel-title"><h2>{check?'چک‌ها':'وام و اقساط'}</h2><button className="primary" disabled={busy} onClick={()=>{reset();onError('');setOpen(true)}}>{check?'چک جدید +':'وام جدید +'}</button></div></section>
  <section className="panel"><div className="panel-title"><h2>{check?'فهرست چک‌ها':'فهرست وام‌ها'}</h2>

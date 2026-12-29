@@ -97,6 +97,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
           <span />
         </button>
       </div>
+      <p className="form-note">{connection().automatic && 'هر نسخه پشتیبان شامل همه حساب‌های مالی و پیوست‌هاست. '}نسخه‌های پشتیبان خودکار فقط روی همین دستگاه ذخیره می‌شوند.</p>
       <details className="access-options">
         <summary>تنظیمات و نسخه‌های قبلی</summary>
         {prefs.enabled && (
@@ -144,7 +145,6 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
             '—'
           )}
         </div>
-        <p className="subtle">{connection().automatic && 'هر نسخه پشتیبان شامل همه حساب‌های مالی و پیوست‌هاست. '}نسخه‌های پشتیبان خودکار فقط روی همین دستگاه ذخیره می‌شوند.</p>
         <div className="actions">
           <button
             type="button"

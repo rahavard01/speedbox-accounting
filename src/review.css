@@ -120,8 +120,8 @@
  .app .mb-badge{font-size:10.25px;border-radius:5px;min-height:19px;line-height:15px;padding:1px 5px}
 }
 @media(max-width:720px){
- .app .record-editor-backdrop:has(.mb-dialog){padding:0;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
- .app .record-editor-modal.mb-dialog{width:100%;max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - 16px);padding:15px 15px max(20px,env(safe-area-inset-bottom));border-radius:19px 19px 0 0;margin:0}
+ .app .record-editor-backdrop:has(.mb-dialog){padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+ .app .record-editor-modal.mb-dialog{width:100%;max-width:none;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);margin:0}
  .app .mb-dialog .mb-payment{grid-template-columns:minmax(0,1fr)}
  .mb-dialog .mb-summary{padding:13px}
  .mb-summary dl{gap:12px 14px}.mb-summary dt{font-size:11.75px}.mb-summary dd{font-size:13px;margin-top:2px}

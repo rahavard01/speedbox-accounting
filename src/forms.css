@@ -1,0 +1,157 @@
+/* Dialog headers share a single bottom rule. Inline panels only use the note style. */
+.app .modal:is(.record-editor-modal,.entry-modal),
+dialog.access-modal {
+  --form-inset:20px;
+  padding:0;
+  border-radius:16px;
+  border:1px solid var(--line);
+}
+.app .modal:is(.record-editor-modal,.entry-modal)>.panel-title,
+dialog.access-modal>.access-title,
+dialog.access-modal>.access-title:has(.dialog-help) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 36px;
+  gap:4px 8px;
+  align-items:center;
+  margin:0;
+  padding:13px var(--form-inset);
+  border-bottom:1px solid var(--line);
+  background:var(--surface);
+  min-height:0;
+  height:auto;
+}
+.app .modal:is(.record-editor-modal,.entry-modal)>.panel-title h2,
+dialog.access-modal>.access-title>b {
+  margin:0;
+  font-size:16px;
+  font-weight:750;
+  line-height:1.75;
+  overflow-wrap:anywhere;
+}
+.app .modal:is(.record-editor-modal,.entry-modal)>.panel-title button,
+dialog.access-modal>.access-title button {
+  width:36px;
+  min-height:36px;
+  height:36px;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  padding:0;
+  justify-self:end;
+}
+.app .modal>.panel-title .dialog-help,
+dialog.access-modal>.access-title .dialog-help,
+.app p.form-note,
+.app details.form-guide p {
+  grid-column:1/-1;
+  min-width:0;
+  margin:0;
+  text-align:right;
+  font-size:13px;
+  font-weight:400;
+  line-height:1.95;
+  color:var(--muted);
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-wrap:pretty;
+}
+.app .record-editor-modal>.record-editor-scroll,
+.app .entry-modal>form,
+.app .entry-modal>.operation-choices,
+dialog.access-modal>.access-content {
+  padding:18px var(--form-inset);
+}
+.app .entry-modal>.operation-choices {min-height:0;overflow:auto}
+.app .record-editor-scroll form>.editor-actions {bottom:-1px}
+.picker-dialog>.picker-title {padding-bottom:10px;border-bottom:1px solid var(--line)}
+.app .mb-check .mb-payment>.mb-pair:has(strong) {
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--surface2);
+  padding:11px 14px;
+  color:var(--text);
+  font-size:14px;
+}
+.app p.form-note {margin:8px 0 14px}
+.app details.form-guide {
+  margin:12px 0;
+  padding:12px 14px;
+  background:var(--surface2);
+  border-radius:10px;
+  font-size:13px;
+}
+.app details.form-guide summary {cursor:pointer;color:var(--accent);font-weight:650}
+.app details.form-guide p {margin-top:10px}
+.app :is(.financial-summary,.account-reports)>.panel-title {
+  display:flex;
+  flex-direction:row;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+}
+.app :is(.financial-summary,.account-reports)>.panel-title>.actions.compact {
+  display:flex;
+  width:auto;
+  gap:6px;
+}
+.app :is(.financial-summary,.account-reports)>.panel-title>.actions.compact>button {width:auto;padding-inline:10px}
+.app .account-reports .report-selector {margin-bottom:10px}
+.app #backup-area .auto-backup-panel>.security-setting:first-child {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding-bottom:0;
+  border-bottom:0;
+}
+.app #backup-area .auto-backup-panel>.security-setting:first-child b {font-size:14px}
+.app #backup-area .auto-backup-panel>p.form-note {margin:4px 0 8px}
+.app #backup-area .auto-backup-panel>.access-options>.actions {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  width:100%;
+}
+.app #backup-area .backup-list:has(>.cloud-history) {border-top:none;padding-top:0}
+.app .access-body .cloud-history>.mb-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:13px 0;
+  border-top:1px solid var(--line);
+}
+.app .cloud-history .backup-meta {font-size:13px}
+.app .cloud-history .backup-names summary {font-size:12px}
+.app .cloud-history .history-actions {display:flex;gap:6px}
+.app .access-body .cloud-history .history-actions>button {
+  margin:0;
+  width:auto;
+  min-width:44px;
+  min-height:44px;
+  padding:6px 11px;
+  font-size:13px;
+}
+.app .cloud-history .history-actions>button[data-tone=danger] {color:var(--negative,#ff8296);background:transparent}
+.app .cloud-history .date-stamp {direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-size:13px}
+.app .cloud-history>.mb-access-actions,.app .access-content .mb-access-actions {width:100%;max-width:none}
+.app .cloud-history .mb-access-actions>button,.app .access-content .mb-access-actions>button,
+.app #backup-area .auto-backup-panel>.access-options>.actions>button {
+  margin:0;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  padding-inline:5px;
+  white-space:normal;
+}
+@media(min-width:721px) {
+  .app .obligation-financial>label:is(.loan-amount,.loan-origin) {grid-column:1/-1}
+}
+@media(max-width:720px) {
+  .app .obligation-financial>label.settled-party {grid-column:1/-1}
+  .app .modal:is(.record-editor-modal,.entry-modal),dialog.access-modal {--form-inset:16px}
+  .app .record-editor-modal>.record-editor-scroll,.app .entry-modal>form,
+  dialog.access-modal>.access-content {padding-block:16px}
+  .app .access-body .cloud-history .history-actions>button {padding-inline:9px}
+}

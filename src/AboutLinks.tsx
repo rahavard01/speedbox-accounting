@@ -48,8 +48,8 @@ function ContactDialog({ close }: { close: () => void }) {
     }
   }
   return (
-    <AccessDialog close={close} title="تماس با پشتیبانی" className="mb-contact">
-      <p>برای حفظ امنیت حسابتان، رمز عبور، کد بازیابی یا اطلاعات بانکی را در ایمیل ننویسید.</p>
+    <AccessDialog close={close} title="تماس با پشتیبانی" className="mb-contact"
+      description="برای حفظ امنیت حسابتان، رمز عبور، کد بازیابی یا اطلاعات بانکی را در ایمیل ننویسید.">
       <div className="mb-access-actions">
         <button type="button" className="primary" onClick={compose}>
           <Send size={16} />

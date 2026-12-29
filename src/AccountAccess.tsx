@@ -465,6 +465,41 @@ export function CloudPanel({
     </section>
   );
 }
+type HistoryKind = 'collection' | 'member' | 'standalone';
+
+function HistoryActions({date, kind, disabled, restore, removed}: {
+  date:number|string; kind:HistoryKind; disabled:boolean; restore:()=>void; removed:()=>void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState('');
+  const close = () => { setConfirming(false); setError(''); };
+  async function remove() {
+    if (deleting || disabled) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await deleteHistoryEntry(date, kind);
+      removed();
+    } catch (e) {
+      setError(syncErrorText(e));
+      setDeleting(false);
+    }
+  }
+  return <div className="history-actions">
+    <button type="button" disabled={disabled || deleting} onClick={restore}>بازیابی</button>
+    <button type="button" data-tone="danger" disabled={disabled || deleting} onClick={()=>setConfirming(true)}>حذف</button>
+    {confirming && <AccessDialog title="حذف نسخه ابری" close={close} busy={deleting}
+      description={<>نسخه پشتیبان <bdi dir="ltr" className="date-stamp">{localTimestampText(Number(date))}</bdi> از فضای ابری حذف شود؟</>}>
+      <div className="mb-access-actions">
+        <button type="button" data-tone="danger" disabled={disabled || deleting} onClick={remove}>حذف نسخه</button>
+        <button type="button" disabled={deleting} onClick={close}>انصراف</button>
+      </div>
+      {error && <Flash text={error}/>}
+    </AccessDialog>}
+  </div>;
+}
+
 function LegacyHistory() {
   const [mode, choose] = useState(''),
     [busy, B] = useState(false),
@@ -499,7 +534,7 @@ function LegacyHistory() {
         </button>
       )}
       {mode === 'history' && (
-        <div className="mb-form">
+        <div className="mb-form cloud-history">
           <b>نسخه‌های ابری</b>
           {!history.length && <p>هنوز نسخه‌ای ذخیره نشده است.</p>}
           {selected > 0 && (
@@ -528,7 +563,8 @@ function LegacyHistory() {
           {history.map((x) => (
             <div className="mb-row" key={x}>
               <bdi dir="ltr" className="date-stamp">{localTimestampText(Number(x))}</bdi>
-              <button onClick={() => select(x)}>بازیابی</button>
+              <HistoryActions date={x} kind="standalone" disabled={busy} restore={()=>select(x)}
+                removed={()=>H(rows=>rows.filter(row=>row!==x))}/>
             </div>
           ))}
           <div className="mb-access-actions">
@@ -556,7 +592,7 @@ function LegacyHistory() {
 }
 
 import {RestoreDialog} from './RestoreDialog'
-import {workspaceSync,collectionHistory} from './storage.mjs'
+import {workspaceSync,collectionHistory,deleteHistoryEntry} from './storage.mjs'
 import {BackupNames} from './RestoreDialog'
 export function CloudHistory({account}:{account:string}) {
   const [mode, choose] = useState(''),
@@ -592,16 +628,17 @@ export function CloudHistory({account}:{account:string}) {
         </button>
       )}
       {mode === 'history' && (
-        <div className="mb-form">
+        <div className="mb-form cloud-history">
           <b>نسخه‌های ابری</b>
-          <p className="subtle">با انتخاب «ذخیره نسخه ابری» از همه حساب‌های مالی پشتیبان می‌گیرید. ۷ نسخه آخر نگهداری می‌شود.</p>
+          <p className="form-note">با انتخاب «ذخیره نسخه ابری» از همه حساب‌های مالی پشتیبان می‌گیرید. ۷ نسخه آخر نگهداری می‌شود.</p>
           {!history.length && <p>هنوز نسخه‌ای ذخیره نشده است.</p>}
           {selected && <RestoreDialog id={selected.date} names={selected.names} source="نسخه ابری" account={account} close={()=>select(undefined)}/>}
           {history.map((x) => (
             <div className="mb-row" key={String(x.date)+!!x.legacy}><div className="backup-meta">
               <bdi dir="ltr" className="date-stamp">{localTimestampText(x.date)}</bdi>
               {x.names?<BackupNames names={x.names}/>:<small>نسخه قدیمی حساب «{account}»</small>}</div>
-              <button onClick={() => select(x)}>بازیابی</button>
+              <HistoryActions date={x.date} kind={x.legacy?'member':'collection'} disabled={busy}
+                restore={()=>select(x)} removed={()=>H(rows=>rows.filter(row=>row!==x))}/>
             </div>
           ))}
           <div className="mb-access-actions">

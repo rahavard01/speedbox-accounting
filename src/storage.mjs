@@ -1440,6 +1440,26 @@ async function cloudCopy(v,id){
  const doc=await unpack(v,r.payload)
  return {doc,bytes:async(_,f)=>unsealAttachment(v,f,(await attachmentRequest(v,'GET',f.id)).payload)}
 }
+// Bind a delete to the same device profile and cloud history that supplied the row.
+export function deleteHistoryEntry(date, kind) {
+ const owner = session, state = link
+ return serial(async () => {
+  if (!owner || owner !== session || state !== link || locking || !/^\d{13}$/.test(String(date)))
+   throw Error('فهرست نسخه‌های ابری را دوباره باز کنید.')
+  let vault, path = 'history'
+  if (kind === 'standalone' && !state && owner.url) {
+   vault = owner
+  } else if (state && !state.paused && (kind === 'collection' || kind === 'member')) {
+   if (kind === 'member') path = historyPath(activeMember())
+   vault = await cloudSession(state)
+  } else throw Error('همگام‌سازی فعال نیست.')
+  const {revision} = await request(vault,'GET')
+  if (owner !== session || state !== link || locking || !Number.isSafeInteger(revision) || revision < 1)
+   throw Error('فهرست نسخه‌های ابری را دوباره باز کنید.')
+  const result = await remoteStorage(vault, path + '/' + date, 'DELETE', revision)
+  if (result?.deleted !== true) throw Error('حذف نسخه ابری تأیید نشد.')
+ })
+}
 export function collectionHistory(save=false){
  return serial(async()=>{
   if(!link||link.paused)throw Error('ابتدا همگام‌سازی را روشن کنید.')

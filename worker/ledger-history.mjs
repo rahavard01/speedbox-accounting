@@ -19,8 +19,9 @@ export async function ledgerHistory(req, env, id, op, date, token, json, scope, 
       .first();
     return old ? json({ payload: JSON.parse(old.payload) }) : json({ error: 'missing' }, 404);
   }
-  if (req.method !== 'POST' || date) return json({ error: 'method' }, 405);
-  const limit = scope ? 691000 : 100;
+  const deleting = req.method === 'DELETE' && op === 'history' && /^\d{13}$/.test(date);
+  if (!deleting && (req.method !== 'POST' || date)) return json({ error: 'method' }, 405);
+  const limit = scope && !deleting ? 691000 : 100;
   if (
     !/^application\/json/i.test(req.headers.get('Content-Type') || '') ||
     Number(req.headers.get('Content-Length') || 0) > limit
@@ -39,10 +40,16 @@ export async function ledgerHistory(req, env, id, op, date, token, json, scope, 
   }
   try {data=JSON.parse(new TextDecoder().decode(bytes.subarray(0,length)))}
   catch {return json({error:'body'},400)}
-  if(scope&&!validPayload(data?.payload))return json({error:'payload'},400);
+  if(scope&&!deleting&&!validPayload(data?.payload))return json({error:'payload'},400);
   if (row.revision !== data?.revision) return json({ error: 'conflict' }, 409);
   const guard = 'EXISTS (SELECT 1 FROM vaults WHERE id=? AND token_hash=? AND revision=?)';
   const args = [id, token, row.revision];
+  if (deleting) {
+    // Attachment objects may still be referenced by live data or other snapshots.
+    const result = await db.prepare('DELETE FROM vaults WHERE id=? AND ' + guard)
+      .bind(prefix + date, ...args).run();
+    return result.meta.changes === 1 ? json({ deleted: true }) : json({ error: 'missing' }, 404);
+  }
   if (op === 'erase') {
     const files = 'attachment:' + id + ':';
     const results = await db.batch([

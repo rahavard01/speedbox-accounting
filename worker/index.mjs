@@ -55,6 +55,7 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPu
  }
  const history=/^\/api\/v1\/vault\/([a-f0-9]{64})\/(history|erase)(?:\/([a-f0-9]{32}))?(?:\/(\d{13}))?$/.exec(u.pathname);
  if(history){
+  if(history[2]==='history'&&history[4]&&cors)headers['Access-Control-Allow-Methods']='GET,DELETE,OPTIONS';
   if(history[2]==='erase'&&(history[3]||history[4]))return json({error:'path'},400);
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   const auth=req.headers.get('Authorization')||'';

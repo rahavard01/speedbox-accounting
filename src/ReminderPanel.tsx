@@ -1,3 +1,4 @@
+import { useConfirmation } from './Confirmation';
 import {Badge,ListHead,ReviewRow} from "./ReviewRows";
 import React, { useEffect, useState } from "react";
 import { Plus, CalendarClock, ChevronLeft, Trash2 } from "lucide-react";
@@ -56,6 +57,7 @@ export function ReminderPanel({
   editorOnly?: boolean;
   onClose?: () => void;
 }) {
+  const {ask,confirmation}=useConfirmation();
   const [filter, setFilter] = useState<"all" | "due" | "waiting" | "done">("all"),
     [open, setOpen] = useState(createRequest > 0),
     [editing, setEditing] = useState(""),
@@ -130,7 +132,7 @@ export function ReminderPanel({
     }
   };
   const dismiss = async (r: any) => {
-    if (r.status !== "done" || !confirm("این مورد از فهرست یادآوری‌ها حذف شود؟")) return;
+    if (r.status !== "done" || !(await ask("dismissReminder"))) return;
     try {
       await commit(
         r.source === "reminder" ? manage(book, "reminders", r.sourceId, {}, true) : dismissCompletedObligationReminder(book, r.id),
@@ -142,7 +144,7 @@ export function ReminderPanel({
   };
   const update = async (r: any, remove = false) => {
     if (!r) return;
-    if (remove && !confirm("این یادآوری حذف شود؟")) return;
+    if (remove && !(await ask("reminder"))) return;
     try {
       if (
         (await commit(
@@ -159,6 +161,7 @@ export function ReminderPanel({
   };
   return (
     <>
+      {confirmation}
       {!editorOnly && (
         <section className="panel reminder-list">
           <div className="panel-title">
@@ -254,6 +257,7 @@ export function ReminderPanel({
       {open && (
         <RecordEditor
           className="reminder-form"
+          description="ثبت یادآوری سند حسابداری ایجاد نمی‌کند. دریافت یا پرداخت را جداگانه ثبت کنید."
           title={editing ? "ویرایش یادآوری" : "یادآوری جدید"}
           busy={busy}
           error={error}
@@ -358,7 +362,6 @@ export function ReminderPanel({
             )}
             <EditActions editing={!!editing} busy={busy} label="ثبت یادآوری" onCancel={reset} />
           </form>
-          <p className="subtle">این یادآوری‌ها سند حسابداری ایجاد نمی‌کنند؛ ثبت دریافت یا پرداخت واقعی جداگانه انجام می‌شود.</p>
         </RecordEditor>
       )}
     </>
