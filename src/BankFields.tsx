@@ -9,9 +9,9 @@ async function copyNumber(value:string){
  try{field.focus({preventScroll:true});field.select();field.setSelectionRange(0,value.length);if(!document.execCommand('copy'))throw Error('copy failed')}finally{field.remove();previous?.focus({preventScroll:true});if(selection){selection.removeAllRanges();for(const r of ranges)selection.addRange(r)}}
 }
 export function BankDetails({account}:{account:any}){
- const [result,setResult]=useState<{key:string,ok:boolean}|null>(null);
+ const [result,setResult]=useState<{key:string,ok:boolean,revision:number}|null>(null);
  if(!account)return null;
  const fields=[['شماره کارت',account.card],['شماره حساب',account.accountNo],['شماره شبا',account.iban]].filter(([,v])=>v) as [string,string][];
  if(!fields.length)return null;
- return <div className="bank-detail"><div className="bank-detail-caption">مشخصات بانکی</div>{fields.map(([k,v])=>{const copied=result?.key===k&&result.ok;return <div className="bank-number-row" key={k}><div className="bank-number-content"><span>{k}</span><b dir="ltr">{v}</b></div><button type="button" className="bank-copy" data-tone="edit" aria-label={'کپی '+k} title={'کپی '+k} onClick={async()=>{try{await copyNumber(v);setResult({key:k,ok:true})}catch{setResult({key:k,ok:false})}}}>{copied?<Check size={18}/>:<Copy size={18}/>}</button></div>})}{result&&<Flash text={result.ok?'کپی شد.':'کپی انجام نشد.'} tone={result.ok?'success':'error'}/>}</div>
+ return <div className="bank-detail"><div className="bank-detail-caption">مشخصات بانکی</div>{fields.map(([k,v])=>{const copied=result?.key===k&&result.ok;return <div className="bank-number-row" key={k}><div className="bank-number-content"><span>{k}</span><b dir="ltr">{v}</b></div><button type="button" className="bank-copy" data-tone="edit" aria-label={'کپی '+k} title={'کپی '+k} onClick={async()=>{try{await copyNumber(v);setResult(old=>({key:k,ok:true,revision:(old?.revision||0)+1}))}catch{setResult(old=>({key:k,ok:false,revision:(old?.revision||0)+1}))}}}>{copied?<Check size={18}/>:<Copy size={18}/>}</button></div>})}{result&&<Flash text={result.ok?'کپی شد.':'کپی انجام نشد.'} tone={result.ok?'success':'error'} revision={result.revision}/>}</div>
 }
