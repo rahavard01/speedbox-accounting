@@ -1,3 +1,4 @@
+import { Flash } from './Flash';
 import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { invoke } from '@tauri-apps/api/core';
@@ -26,7 +27,7 @@ function ContactDialog({ close }: { close: () => void }) {
   const [manual, setManual] = useState(false);
   useEffect(() => {
     if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2400);
+    const timer = setTimeout(() => setCopied(false), 5000);
     return () => clearTimeout(timer);
   }, [copied]);
   async function copy() {
@@ -55,10 +56,11 @@ function ContactDialog({ close }: { close: () => void }) {
           ارسال ایمیل
         </button>
         <button type="button" onClick={copy}>
-          {copied ? <Check size={16} /> : <Copy size={16} />}
-          <span aria-live="polite">{copied ? 'کپی شد' : 'کپی آدرس ایمیل'}</span>
+          <Copy size={16} />
+          کپی آدرس ایمیل
         </button>
       </div>
+      {copied&&<Flash text="آدرس ایمیل کپی شد." tone="success"/>}
       {manual && (
         <input
           readOnly
@@ -101,7 +103,7 @@ export function AboutLinks() {
             </a>
             {failed === href && (
               <>
-                <p role="alert">لینک را در مرورگر باز کنید.</p>
+                <Flash text="لینک را در مرورگر باز کنید." tone="info"/>
                 <input
                   readOnly
                   dir="ltr"

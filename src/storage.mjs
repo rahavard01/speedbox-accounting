@@ -15,7 +15,7 @@ async function read(key){const d=await db();return new Promise((resolve,reject)=
 async function putFile(key,value){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction('state','readwrite');t.objectStore('state').put(value,key);t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}
 async function deleteFile(key){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction('state','readwrite');t.objectStore('state').delete(key);t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}
 const attachmentKey=(v,id)=>'attachment:'+v.name+':'+id;
-async function write(value,files=[]){const d=await db();const directory=(await read('directory'))||[];const next=[...directory.filter(p=>p.name!==value.name),{name:value.name,url:value.url}].sort((a,b)=>a.name.localeCompare(b.name));return new Promise((resolve,reject)=>{const t=d.transaction('state','readwrite');const s=t.objectStore('state');s.put(value,'vault:'+value.name);for(const file of files)s.put(file.row,file.key);s.put(next,'directory');s.put(value.name,'lastProfile');s.delete('book');s.delete('vault');t.oncomplete=()=>resolve();t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}
+async function write(value,files=[],activate=true){const d=await db();const directory=(await read('directory'))||[];const next=[...directory.filter(p=>p.name!==value.name),{name:value.name,url:value.url}].sort((a,b)=>a.name.localeCompare(b.name));return new Promise((resolve,reject)=>{const t=d.transaction('state','readwrite');const s=t.objectStore('state');s.put(value,'vault:'+value.name);for(const file of files)s.put(file.row,file.key);s.put(next,'directory');if(activate)s.put(value.name,'lastProfile');s.delete('book');s.delete('vault');t.oncomplete=()=>resolve();t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}
 async function removeLegacyQuickUnlocks(){const d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state'),r=store.openCursor(IDBKeyRange.bound('quick-unlock:','quick-unlock:~'));r.onsuccess=()=>{const c=r.result;if(!c)return;c.delete();c.continue()};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
 export async function profile(){await removeLegacyQuickUnlocks();const list=(await read('directory'))||[];const legacy=await read('vault');if(legacy&&!list.some(p=>p.name===legacy.name))list.push({name:legacy.name,url:legacy.url});await Promise.all(list.map(async p=>{
  const label=await read('profile-label:'+p.name);
@@ -376,7 +376,7 @@ async function checkedProfileLabel(title,except){
  const label=title.trim().normalize('NFC');
  if(!label||label.length>40||/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(label))throw Error('نام حساب معتبر نیست.');
  const known=(await profile()).list.filter(p=>p.name!==except).flatMap(p=>[p.name.toLowerCase(),profileTitle(p.name)?.toLowerCase()]);
- if(['اطلاعات من','اطلاعات بازیابی‌شده',...known].includes(label.toLowerCase()))throw Error('این نام قبلاً استفاده شده است.');
+ if(['moneybox','اطلاعات من','اطلاعات بازیابی‌شده',...known].includes(label.toLowerCase()))throw Error('این نام قبلاً استفاده شده است.');
  return label
 }
 export function renameDeviceProfile(name,title){
@@ -404,6 +404,62 @@ export function createDeviceProfile(title){
    profileLabels.set(name,label);
    return {name,url:''}
   }finally{bytes.fill(0)}
+ })
+}
+// Remove only an inactive account on this device. The remote vault and other
+// profiles are never changed. All IndexedDB keys are removed atomically.
+export async function profileDetails(name) {
+ const row=await localVault(name);
+ return {cloud:!!(row?.url||row?.pausedUrl),paused:!!row?.pausedUrl};
+}
+export function removeDeviceProfile(name){
+ const active=session;
+ return serial(async()=>{
+  if(!active||session!==active||locking||name===active.name)throw Error('ابتدا حساب دیگری را باز کنید.');
+  const p=await profile(),target=await localVault(name);
+  if(!target||!p.list.some(x=>x.name===name)||p.list.length<2)throw Error('حساب در دسترس نیست.');
+  const next=p.list.filter(x=>x.name!==name),d=await db();
+  if(session!==active||locking)throw Error('برنامه قفل است');
+  await new Promise((resolve,reject)=>{
+   const tx=d.transaction('state','readwrite'),store=tx.objectStore('state');
+   for(const key of ['vault:'+name,'profile-label:'+name,'biometry:'+name,accessKey(name),resumeKey(name),gateSlot(name),backupIndex(name),smsKey({name})])store.delete(key);
+   for(const prefix of [attachmentKey({name},''),backupPrefix(name)]){
+    const req=store.openCursor(IDBKeyRange.bound(prefix,prefix+'~'));
+    req.onsuccess=()=>{const cursor=req.result;if(cursor){cursor.delete();cursor.continue()}};
+   }
+   const legacy=store.get('vault');
+   legacy.onsuccess=()=>{if(legacy.result?.name===name)store.delete('vault')};
+   store.put(next,'directory');store.put(active.name,'lastProfile');
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)
+  });
+  profileLabels.delete(name);clearDeviceActivity(name);
+  for(const key of ['moneybox-security:'+name,'moneybox-backup:'+name,'mb-file-export:'+name,'mb-first-backup-check:'+name,'mb-first-backup-check:'+name+':remind','mb-first-backup-check:'+name+':later'])try{localStorage.removeItem(key)}catch{}
+  window.dispatchEvent(new Event('mb-profile-label'));
+ })
+}
+// Authenticate a separate cloud account while the current account stays open.
+// Only after success may the caller switch; no data from the active book is merged.
+export function stageCloudLogin({name,password,url}){
+ const active=session;
+ return serial(async()=>{
+  name=canonicalName(name);url=endpoint(url);
+  if(!active||session!==active||locking)throw Error('برنامه قفل است');
+  if(name===active.name)throw Error('این حساب هم‌اکنون باز است.');
+  if(!url||navigator.onLine===false)throw Error('اتصال به اینترنت لازم است.');
+  const local=await localVault(name);
+  if(local&&(local.url!==url||local.pausedUrl))throw Error('این حساب روی دستگاه وجود دارد؛ از بخش حساب‌های من آن را باز کنید.');
+  const target=await resolveLogin(name,password,url,'login');target.url=url;
+  let book=await unseal(target,(await request(target,'GET')).payload);
+  if(local)book=mergeBooks(book,await unseal(target,local.payload));
+  const payload=await seal(target,book);
+  if(session!==active||locking)throw Error('برنامه قفل است');
+  await write({name,url,payload,...(target.credentials?{credentials:target.credentials}:{})},[],false);
+  return {name,url,openRestored:async()=>{
+   const value=await openVault(()=>Promise.resolve(target),url,'','login');
+   await cacheGateAccount(session,password).catch(()=>{});
+   await refreshDeviceSession().catch(()=>{});
+   return value
+  }}
  })
 }
 export async function openPersonal(name){
@@ -591,7 +647,7 @@ export async function continueCloud(){
 async function remoteStorage(v,path,method='GET',revision){
  if(!v?.url||locking)throw Error('دفتر ابری در دسترس نیست');
  const r=await fetch(v.url+'/api/v1/vault/'+v.id+'/'+path,{method,headers:{Authorization:'Bearer '+v.token,...(revision?{'Content-Type':'application/json'}:{})},body:revision?JSON.stringify({revision}):undefined,cache:'no-store',signal:AbortSignal.timeout(15000)});
- if(!r.ok)throw Error(r.status===409?'نسخهٔ دفتر تغییر کرد. دوباره همگام کنید.':'سرویس ابری در دسترس نیست ('+r.status+')');
+ if(!r.ok)throw Error(r.status===409?'نسخهٔ دفتر تغییر کرد. دوباره همگام کنید.':r.status===401?'اطلاعات ورود ابری نامعتبر است؛ دوباره وارد شوید.':r.status===404?'حساب یا نسخهٔ ابری پیدا نشد.':'سرویس ابری در دسترس نیست ('+r.status+')');
  return r.json()
 }
 export async function historyList(){return (await remoteStorage(session,'history')).dates}

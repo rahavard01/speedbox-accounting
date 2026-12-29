@@ -192,6 +192,9 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await a.locator('.cloud-code input').check();
     await press(a, 'ایجاد حساب و همگام‌سازی');
     await expect(a.locator('.sidebar-bottom .sync-dot')).toHaveClass(/synced/);
+    await expect(a.locator('.sync-last')).toBeVisible();
+    await expect(a.locator('.sync-last')).toHaveCSS('text-align','right');
+    expect(await a.locator('.sync-last').evaluate(el=>el.previousElementSibling?.classList.contains('mb-access-actions'))).toBe(true);
     await press(a, 'حساب‌های من');
     await a.getByRole('button', { name: 'تغییر نام ' + account }).click();
     await a.getByLabel('نام حساب', { exact: true }).fill('فروشگاه');
@@ -234,8 +237,31 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await expect(b.locator('.sidebar-bottom .sync-dot')).toHaveClass(/synced/);
     await a.reload();
     await unlock();
-    await expect(a.locator('.signin-error')).toContainText('تغییر کرده');
+    await expect(a.locator('.mb-flash.error')).toContainText('تغییر کرده');
     await a.getByLabel('رمز عبور', { exact: true }).fill('test-second');
     await press(a, 'ورود');
     await expect(a.locator('.workspace-name')).toContainText('فروشگاه');
   }));
+
+test('separate cloud login preserves local ledger and removing local copy does not delete cloud',async({browser})=>
+ cloudPair(browser,async(a,b)=>{
+  const press=(p:Page,n:string)=>p.getByRole('button',{name:n,exact:true}).first().click();
+  const post=async(p:Page,desc:string)=>{await press(p,'داشبورد');await press(p,'ثبت سند');await press(p,'دریافت');await p.getByLabel('مبلغ (تومان)',{exact:true}).fill('1200');await p.getByLabel('توضیحات (اختیاری)',{exact:true}).fill(desc);await press(p,'ثبت دریافت');await expect(p.getByText(desc,{exact:true})).toBeVisible()};
+  const picker=async(p:Page)=>{await press(p,'تنظیمات');await press(p,'حساب‌های من')};
+  await a.goto('https://vault.test/');await post(a,'remote-only ledger');
+  await press(a,'تنظیمات');await press(a,'همگام‌سازی بین دستگاه‌ها');await press(a,'ایجاد حساب ابری');
+  await a.getByLabel('نام کاربری',{exact:true}).fill('separate-cloud');
+  await a.getByLabel('رمز عبور',{exact:true}).fill('cloud-password');
+  await a.getByLabel('تکرار رمز عبور',{exact:true}).fill('cloud-password');
+  await press(a,'ادامه');await a.locator('.cloud-code input').check();await press(a,'ایجاد حساب و همگام‌سازی');
+  await expect(a.locator('.sidebar-bottom .sync-dot')).toHaveClass(/synced/);
+  await b.goto('https://vault.test/');await post(b,'local-only ledger');await picker(b);await press(b,'افزودن حساب ابری');
+  await b.getByLabel('نام کاربری',{exact:true}).fill('separate-cloud');await b.getByLabel('رمز عبور',{exact:true}).fill('wrong-password');await press(b,'ورود');
+  await expect(b.locator('dialog .mb-flash.error')).toBeVisible();await expect(b.locator('.workspace-name')).toContainText('MONEYBOX');
+  await b.getByLabel('رمز عبور',{exact:true}).fill('cloud-password');await press(b,'ورود');
+  await expect(b.locator('.workspace-name')).toContainText('separate-cloud');await press(b,'داشبورد');await expect(b.getByText('remote-only ledger',{exact:true})).toBeVisible();await expect(b.getByText('local-only ledger',{exact:true})).toHaveCount(0);
+  await picker(b);await expect(b.locator('.profile-choice:disabled')).toContainText('ابری · فعال');await b.locator('.profile-choice').filter({hasText:'MONEYBOX'}).click();await expect(b.locator('.workspace-name')).toContainText('MONEYBOX');
+  await press(b,'داشبورد');await expect(b.getByText('local-only ledger',{exact:true})).toBeVisible();await expect(b.getByText('remote-only ledger',{exact:true})).toHaveCount(0);
+  await picker(b);await expect(b.locator('.profile-choice').filter({hasText:'separate-cloud'})).toContainText('ابری');await expect(b.locator('.profile-choice:disabled')).toContainText('محلی · فعال');await b.getByRole('button',{name:'حذف separate-cloud'}).click();await press(b,'حذف از این دستگاه');await expect(b.locator('.profile-choice')).toHaveCount(1);
+  await press(b,'افزودن حساب ابری');await b.getByLabel('نام کاربری',{exact:true}).fill('separate-cloud');await b.getByLabel('رمز عبور',{exact:true}).fill('cloud-password');await press(b,'ورود');await expect(b.locator('.workspace-name')).toContainText('separate-cloud');await press(b,'داشبورد');await expect(b.getByText('remote-only ledger',{exact:true})).toBeVisible();
+ }));

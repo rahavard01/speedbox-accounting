@@ -1,3 +1,6 @@
+import { syncErrorText } from './sync-errors.mjs';
+import { Flash } from './Flash';
+import { PasswordField } from './PasswordField';
 import { CloudCode } from './CloudCode';
 import { recoveryCode as generateCloudCode } from './credentials.mjs';
 import { displayName } from './DeviceHome';
@@ -66,7 +69,7 @@ export function BiometricControl({ name }: { name: string }) {
         <>
           <label>
             رمز عبور فعلی
-            <input
+            <PasswordField
               type="password"
               autoComplete="current-password"
               value={pass}
@@ -78,7 +81,7 @@ export function BiometricControl({ name }: { name: string }) {
           </button>
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <Flash text={error}/>}
     </div>
   );
 }
@@ -137,7 +140,7 @@ export function CloudPanel({
     try {
       await fn();
     } catch (e: any) {
-      E(e.message);
+      E(syncErrorText(e));
       if (create) {
         K((x) => x + 1);
         V('');
@@ -215,8 +218,8 @@ export function CloudPanel({
         </>
       ) : (
         <>
-          <div className="mb-row">
-            <b dir="auto">{info.name}</b>
+          <div className="mb-row sync-account-row">
+            <b dir="auto">{displayName(info.name)}</b>
             <button
               className="dashboard-section-switch"
               role="switch"
@@ -230,21 +233,7 @@ export function CloudPanel({
           </div>
           {active ? (
             <>
-              <p className="subtle" role="status">
-                {status.status === 'error' ? (
-                  status.detail
-                ) : status.status === 'pending' ? (
-                  'در انتظار همگام‌سازی'
-                ) : status.status === 'syncing' ? (
-                  'در حال همگام‌سازی…'
-                ) : status.lastSuccess ? (
-                  <>
-                    آخرین همگام‌سازی <bdi dir="ltr">{localTimestampText(status.lastSuccess)}</bdi>
-                  </>
-                ) : (
-                  'در انتظار اتصال به اینترنت'
-                )}
-              </p>
+
               <div className="mb-access-actions">
                 <button
                   className="primary"
@@ -256,6 +245,21 @@ export function CloudPanel({
                 </button>
                 <button onClick={() => choose('manage')}>مدیریت حساب</button>
               </div>
+              <p className="subtle sync-last" role="status">
+                {status.status === 'error' ? (
+                  status.detail
+                ) : status.status === 'pending' ? (
+                  'در انتظار همگام‌سازی'
+                ) : status.status === 'syncing' ? (
+                  'در حال همگام‌سازی …'
+                ) : status.lastSuccess ? (
+                  <>
+                    آخرین همگام‌سازی <bdi dir="ltr">{localTimestampText(status.lastSuccess)}</bdi>
+                  </>
+                ) : (
+                  'در انتظار اتصال به اینترنت'
+                )}
+              </p>
             </>
           ) : null}
         </>
@@ -283,7 +287,7 @@ export function CloudPanel({
                 </label>
                 <label>
                   رمز عبور
-                  <input
+                  <PasswordField
                     type="password"
                     dir="ltr"
                     autoComplete={create ? 'new-password' : 'current-password'}
@@ -296,7 +300,7 @@ export function CloudPanel({
                   <>
                     <label>
                       تکرار رمز عبور
-                      <input
+                      <PasswordField
                         dir="ltr"
                         type="password"
                         autoComplete="new-password"
@@ -316,7 +320,7 @@ export function CloudPanel({
                 className="primary"
                 disabled={busy || (create && (!verification || (!!code && !saved)))}
               >
-                {busy ? 'در حال بررسی…' : create ? (code ? 'ایجاد حساب و همگام‌سازی' : 'ادامه') : 'ورود'}
+                {busy ? 'در حال بررسی …' : create ? (code ? 'ایجاد حساب و همگام‌سازی' : 'ادامه') : 'ورود'}
               </button>
               {code && (
                 <button
@@ -361,7 +365,7 @@ export function CloudPanel({
                 </div>
               ) : (
                 <button disabled={busy} onClick={close}>
-                  {busy ? 'در حال ورود…' : 'بازگشت'}
+                  {busy ? 'در حال ورود …' : 'بازگشت'}
                 </button>
               )}
             </>
@@ -421,7 +425,7 @@ export function CloudPanel({
               </p>
               <label>
                 رمز عبور حساب ابری
-                <input
+                <PasswordField
                   type="password"
                   value={pass}
                   autoComplete="current-password"
@@ -453,13 +457,11 @@ export function CloudPanel({
             </>
           )}
           {error && (
-            <p role="alert" className="message bad">
-              {error}
-            </p>
+            <Flash text={error}/>
           )}
         </AccessDialog>
       )}
-      {!mode && error && <p role="alert">{error}</p>}
+      {!mode && error && <Flash text={error}/>}
     </section>
   );
 }
@@ -476,7 +478,7 @@ export function CloudHistory() {
     try {
       await fn();
     } catch (e: any) {
-      E(e.message);
+      E(syncErrorText(e));
     } finally {
       B(false);
     }
@@ -502,8 +504,10 @@ export function CloudHistory() {
           {!history.length && <p>هنوز نسخه‌ای ذخیره نشده است.</p>}
           {selected > 0 && (
             <AccessDialog busy={busy} title="بازیابی نسخهٔ ابری" close={() => select(0)}>
-              <p>اطلاعات این نسخه به حساب اضافه و همگام شود؟</p>
+              <p>اطلاعات این نسخه را به اطلاعات فعلی اضافه کنیم؟</p>
+              <div className="mb-access-actions">
               <button
+                className="primary"
                 disabled={busy}
                 onClick={() =>
                   act(async () => {
@@ -516,7 +520,9 @@ export function CloudHistory() {
               >
                 تأیید
               </button>
-              {error && <p role="alert">{error}</p>}
+              <button disabled={busy} onClick={()=>select(0)}>انصراف</button>
+              </div>
+              {error && <Flash text={error}/>}
             </AccessDialog>
           )}
           {history.map((x) => (
@@ -544,7 +550,7 @@ export function CloudHistory() {
           </div>
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {!selected && error && <Flash text={error}/>}
     </>
   );
 }

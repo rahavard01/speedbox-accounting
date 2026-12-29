@@ -1,3 +1,5 @@
+import { Flash } from './Flash';
+import { PasswordField } from './PasswordField';
 import { SigninBrand } from './SigninBrand';
 import { AccessDialog } from './AccessDialog';
 import React, { useEffect, useState } from 'react';
@@ -30,7 +32,7 @@ export const installOnly = () => webApp() && appleMobile() && !standalone();
 export const displayName = (id: string) =>
   profileTitle(id) ||
   (/^local-[0-9a-f-]{36}$/.test(id)
-    ? 'اطلاعات من'
+    ? 'MONEYBOX'
     : /^backup-[0-9a-f-]{36}$/.test(id)
       ? 'اطلاعات بازیابی‌شده'
       : id);
@@ -179,7 +181,7 @@ export function FileExport({
             <div className="mb-fields">
               <label>
                 رمز فایل
-                <input
+                <PasswordField
                   type="password"
                   dir="ltr"
                   autoComplete="new-password"
@@ -190,7 +192,7 @@ export function FileExport({
               </label>
               <label>
                 تکرار رمز فایل
-                <input
+                <PasswordField
                   dir="ltr"
                   type="password"
                   autoComplete="new-password"
@@ -203,9 +205,7 @@ export function FileExport({
         </>
       )}
       {error && (
-        <p role="alert" className="message bad">
-          {error}
-        </p>
+        <Flash text={error}/>
       )}
       <div className="mb-access-actions">
         {!ready && (
@@ -323,7 +323,7 @@ export function FileImport({
             </p>
             <label>
               {code ? 'کد بازیابی' : 'رمز فایل'}
-              <input
+              <PasswordField
                 type="password"
                 dir="ltr"
                 autoComplete="off"
@@ -348,11 +348,11 @@ export function FileImport({
               <>
                 <label>
                   رمز عبور جدید
-                  <input type="password" value={next} onChange={(e) => N(e.target.value)} />
+                  <PasswordField type="password" value={next} onChange={(e) => N(e.target.value)} />
                 </label>
                 <label>
                   تکرار رمز عبور جدید
-                  <input type="password" value={again} onChange={(e) => A(e.target.value)} />
+                  <PasswordField type="password" value={again} onChange={(e) => A(e.target.value)} />
                 </label>
               </>
             )}
@@ -374,9 +374,7 @@ export function FileImport({
           </>
         )}
         {error && (
-          <p className="message bad" role="alert">
-            {error}
-          </p>
+          <Flash text={error}/>
         )}
       </div>
     </AccessDialog>
@@ -513,7 +511,7 @@ export function InstallGuide() {
                   ))}
                 </select>
                 {needsPass && (
-                  <input
+                  <PasswordField
                     aria-label="رمز قبلی"
                     type="password"
                     placeholder="رمز قبلی"
@@ -528,7 +526,7 @@ export function InstallGuide() {
             )}
           </section>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <Flash text={error}/>}
       </div>
     </main>
   );

@@ -1,3 +1,4 @@
+import { Flash } from './Flash';
 import { AccessDialog } from './AccessDialog';
 import { AnchoredSelect } from './AnchoredSelect';
 import React, { useEffect, useState } from 'react';
@@ -146,7 +147,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
             disabled={busy || status.running}
             onClick={() => act(() => createLocalBackup(true), 'نسخه پشتیبان ذخیره شد.')}
           >
-            {status.running ? 'در حال پشتیبان‌گیری…' : 'پشتیبان‌گیری'}
+            {status.running ? 'در حال پشتیبان‌گیری …' : 'پشتیبان‌گیری'}
           </button>
           <button
             type="button"
@@ -254,14 +255,10 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
         </details>
       </details>
       {(error || status.error) && (
-        <p role="alert" className="message bad">
-          {error || status.error}
-        </p>
+        <Flash text={error || status.error}/>
       )}
       {notice && (
-        <p role="status" className="message good">
-          {notice}
-        </p>
+        <Flash text={notice} tone="success"/>
       )}
     </div>
   );

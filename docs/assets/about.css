@@ -32,11 +32,11 @@ body {
 main {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  width: min(820px, 100%);
+  width: 100%;
   height: 100vh;
   height: 100dvh;
   margin: 0 auto;
-  --gutter: clamp(12px, 4vw, 20px);
+  --gutter: clamp(12px, 3vw, 32px);
   padding-left: max(var(--gutter), env(safe-area-inset-left));
   padding-right: max(var(--gutter), env(safe-area-inset-right));
 }
@@ -297,4 +297,16 @@ footer svg {
 
 .reader:focus-visible {
   outline-offset: -2px;
+}
+
+/* Public document pages respect the system colour scheme. */
+@media (prefers-color-scheme: light) {
+  body { background:#f4f6f8; color:#19252e; --mint:#087c70; --line:#d6dfe4; }
+  article { background:#fff; }
+  .logo { background-image:linear-gradient(105deg,#385590,#087c70); }
+  header span { background:#dcefeb; }
+  p, footer, a { color:#435463; }
+  summary svg:last-child { color:#617381; }
+  footer a { background:var(--mint); color:#fff; }
+  .reader { scrollbar-color:#a5b2bb transparent; }
 }

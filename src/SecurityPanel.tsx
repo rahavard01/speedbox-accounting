@@ -1,3 +1,4 @@
+import { Flash } from './Flash';
 import { BiometricControl } from './AccountAccess';
 import { DEVICE_LOCK, gateOpen, connection, refreshDeviceSession } from './storage.mjs';
 import { DevicePassword } from './DeviceGate';
@@ -123,7 +124,7 @@ export function SecurityPanel({
             }}
           />
         ))}
-      {error && <p role="alert">{error}</p>}
+      {error && <Flash text={error}/>}
     </section>
   );
 }

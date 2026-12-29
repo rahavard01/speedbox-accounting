@@ -35,7 +35,7 @@ test('device lock gates every profile, survives recovery, and keeps restored dat
   await press('ذخیره رمز عبور جدید');
   await expect(page.locator('dialog')).toHaveCount(0);
   await login('start-test');
-  await expect(page.locator('.signin-error')).toBeVisible();
+  await expect(page.locator('.mb-flash.error')).toBeVisible();
   await login('replacement');
   await press('تنظیمات');
   await press('پشتیبان‌گیری و بازیابی');
@@ -67,8 +67,8 @@ test('device lock gates every profile, survives recovery, and keeps restored dat
   await login('replacement');
   await press('تنظیمات');
   await press('حساب‌های من');
-  await page.locator('dialog button').filter({ hasText: 'اطلاعات من' }).click();
-  await expect(page.locator('.workspace-name')).toContainText('اطلاعات من');
+  await page.locator('dialog button').filter({ hasText: 'MONEYBOX' }).click();
+  await expect(page.locator('.workspace-name')).toContainText('MONEYBOX');
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -102,8 +102,8 @@ test('a second named account survives reload and keeps its own data behind the s
     await press('حساب‌های من');
   };
   await enter();
-  await press('افزودن حساب');
-  await page.getByLabel('نام حساب', { exact: true }).fill('اطلاعات من');
+  await press('افزودن حساب محلی');
+  await page.getByLabel('نام حساب', { exact: true }).fill('MONEYBOX');
   await press('ایجاد حساب');
   await expect(page.locator('dialog [role=alert]')).toBeVisible();
   await page.getByLabel('نام حساب', { exact: true }).fill('فروشگاه');
@@ -114,7 +114,7 @@ test('a second named account survives reload and keeps its own data behind the s
   await expect(page.locator('.app,.mb-profiles')).toHaveCount(0);
   await enter();
   await expect(page.locator('dialog .profile-choice:disabled')).toContainText('فروشگاه');
-  await page.locator('dialog button').filter({ hasText: 'اطلاعات من' }).click();
-  await expect(page.locator('.workspace-name')).toContainText('اطلاعات من');
+  await page.locator('dialog button').filter({ hasText: 'MONEYBOX' }).click();
+  await expect(page.locator('.workspace-name')).toContainText('MONEYBOX');
   await expect(entry.first()).toBeVisible();
 });

@@ -1,3 +1,5 @@
+import { Flash } from './Flash';
+import { PasswordField } from './PasswordField';
 import React,{useRef,useState} from 'react';
 import {Upload} from 'lucide-react';
 import {MAX_BACKUP} from './attachments.mjs';
@@ -12,8 +14,8 @@ export function LocalBackupRestore({onDone,onCancel}:{onDone:(name:string)=>void
  return <div className="signin-task-form">
  <p className="subtle">برای بازیابی اطلاعات، فایل پشتیبان را انتخاب کنید.</p>
  {!recover&&<><input ref={input} hidden style={{display:'none'}} aria-label="فایل پشتیبان" type="file" accept=".json,application/json" disabled={busy} onChange={e=>{void select(e.target.files?.[0]);e.target.value=''}}/><button type="button" className="ghost backup-file-button" disabled={busy} onClick={()=>input.current?.click()}><Upload size={19}/> انتخاب فایل پشتیبان</button>{filename&&<div className="backup-filename" dir="auto">{filename}</div>}
- {file&&<><label className="signin-field">رمز فایل پشتیبان<input type="password" dir="ltr" autoComplete="current-password" aria-label="رمز فایل پشتیبان" value={password} onChange={e=>setPassword(e.target.value)} disabled={busy}/></label>{file.credentials&&<button type="button" className="signin-mode" disabled={busy} onClick={()=>{setRecover(true);setPassword('');setError('')}}>بازیابی با کد اضطراری</button>}</>}
- <div className="signin-task-actions"><button type="button" className="primary" disabled={busy||!file||!password} onClick={restore}>{busy?'در حال بررسی…':'بازیابی'}</button><button type="button" className="ghost" disabled={busy} onClick={onCancel}>بازگشت</button></div></>}
+ {file&&<><label className="signin-field">رمز فایل پشتیبان<PasswordField type="password" dir="ltr" autoComplete="current-password" aria-label="رمز فایل پشتیبان" value={password} onChange={e=>setPassword(e.target.value)} disabled={busy}/></label>{file.credentials&&<button type="button" className="signin-mode" disabled={busy} onClick={()=>{setRecover(true);setPassword('');setError('')}}>بازیابی با کد اضطراری</button>}</>}
+ <div className="signin-task-actions"><button type="button" className="primary" disabled={busy||!file||!password} onClick={restore}>{busy?'در حال بررسی …':'بازیابی'}</button><button type="button" className="ghost" disabled={busy} onClick={onCancel}>بازگشت</button></div></>}
  {recover&&file&&<PasswordRecoveryForm mode="recover" name={file.name} restoreFile={file} onDone={done} onCancel={()=>setRecover(false)}/>}
- {error&&<p role="alert" className="message bad">{error}</p>}</div>
+ {error&&<Flash text={error}/>}</div>
 }

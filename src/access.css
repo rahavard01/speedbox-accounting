@@ -1006,3 +1006,57 @@ dialog.access-modal {
     min-height: 44px;
   }
 }
+
+/* Common password, feedback and account chooser controls. */
+input::-ms-reveal, input::-ms-clear { display:none !important; }
+.mb-password-field {position:relative;display:block;width:100%;min-width:0;}
+.mb-password-field:not(.signin-input) > input:not([type=checkbox]) {width:100%;padding-right:42px!important;display:block}
+.mb-password-field.signin-input {display:flex;flex-direction:row;gap:8px;padding:0 12px}
+.mb-password-field > .mb-password-eye,
+.access-modal .access-content .mb-password-field > .mb-password-eye,
+.app .mb-password-field > .mb-password-eye {
+  position:absolute;right:2px;top:50%;transform:translateY(-50%);
+  display:grid;place-items:center;min-height:0;width:38px;height:38px;min-width:0;
+  color:var(--muted);background:transparent!important;border:0!important;padding:0;box-shadow:none;
+}
+.mb-password-field.signin-input > input {padding-right:36px!important}
+.mb-password-eye:focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
+.mb-flash, .access-modal .mb-flash, .app .mb-flash {
+ position:fixed;z-index:10000;top:calc(max(14px,env(safe-area-inset-top)) + var(--mbx-title-height, 0px));
+ left:50%;transform:translateX(-50%);width:max-content;max-width:min(460px,calc(100vw - 28px));
+ display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0;
+ color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:10px;
+ box-shadow:0 8px 26px #0003;font-size:13px;font-weight:550;line-height:1.75;overflow-wrap:anywhere;
+}
+.mb-flash > svg {flex:none;color:var(--accent)}
+.mb-flash.error > svg {color:var(--negative)}
+.mb-flash.success > svg {color:var(--positive)}
+.mb-flash > span {min-width:0}
+.mb-flash .mb-flash-close, .access-modal .access-content .mb-flash .mb-flash-close, .app .mb-flash .mb-flash-close {
+ flex:none;background:transparent;border:0;box-shadow:none;color:var(--muted);padding:3px;
+ min-width:28px;width:28px;height:28px;min-height:28px;border-radius:6px;display:grid;place-items:center;
+}
+.profile-list-scroll {display:grid;gap:8px;max-height:min(300px,38dvh);overflow-y:auto;overscroll-behavior:contain}
+.profile-line {grid-template-columns:minmax(0,1fr) 44px 44px;align-items:stretch}
+.profile-line .profile-choice {min-width:0;text-align:start}
+.profile-line .profile-choice b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.profile-line .profile-choice span {font-size:11px;flex-shrink:0;max-width:56%;white-space:normal;overflow-wrap:normal;text-align:end}
+.access-modal .account-login-form {margin:0;padding:0;border:0}
+/* Keep the device and toggle together; status follows the action buttons. */
+.sync-account-row {display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;text-align:right}
+.sync-account-row > b {display:block;text-align:right;min-width:0;overflow-wrap:anywhere}
+.app .access-settings .mb-sync > .sync-last {text-align:right;line-height:1.6;margin:0;overflow-wrap:anywhere}
+/* Compact visual switch, with a 44px minimum vertical touch target. */
+.app .dashboard-section-switch {width:44px;height:26px;min-height:26px;flex-basis:44px;position:relative}
+.app .dashboard-section-switch::before {content:'';position:absolute;inset:-9px 0}
+.app .dashboard-section-switch>span {width:22px;height:22px;flex-basis:22px}
+.app .dashboard-section-switch[aria-checked=true]>span {transform:translateX(18px)}
+@media(min-width:850px) {
+ .signin-layout {align-content:center;align-items:center}
+ .app .dashboard-section-switch {width:42px;height:24px;min-height:24px;flex-basis:42px}
+ .app .dashboard-section-switch::before {inset:-10px -1px}
+ .app .dashboard-section-switch>span {width:20px;height:20px;flex-basis:20px}
+}
+.registration-check, .registration-check iframe {background:transparent!important}
+.registration-check iframe {height:70px!important;overflow:hidden}
+.registration-check.compact iframe {height:145px!important}

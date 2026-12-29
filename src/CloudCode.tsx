@@ -1,3 +1,4 @@
+import { Flash } from './Flash';
 import React, { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 
@@ -27,6 +28,7 @@ export function CloudCode({
           try {
             await navigator.clipboard.writeText(code);
             setCopied(true);
+            window.setTimeout(()=>setCopied(false),5000);
             setError(false);
           } catch {
             setError(true);
@@ -34,9 +36,10 @@ export function CloudCode({
         }}
       >
         {copied ? <Check size={16} /> : <Copy size={16} />}
-        {copied ? 'کپی شد' : 'کپی کد'}
+        کپی کد
       </button>
-      {error && <small role="alert">کد را انتخاب و کپی کنید.</small>}
+      {copied && <Flash text="کد کپی شد" tone="success"/>}
+      {error && <Flash text="کد را انتخاب و کپی کنید."/>}
       <label className="mb-check">
         <input type="checkbox" checked={saved} onChange={(e) => onSaved(e.target.checked)} />
         کد بازیابی حساب ابری را ذخیره کردم.

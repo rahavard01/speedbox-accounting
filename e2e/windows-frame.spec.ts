@@ -37,8 +37,10 @@ test('Windows native frame uses host window controls',async({page})=>{
  await expect(titlebar.locator('button').first()).toHaveCSS('border-radius','0px');
  await expect(titlebar.locator('button').first()).toHaveCSS('width','44px');
  await expect(titlebar).toHaveCSS('box-shadow','none');
- // The titlebar on the sign-in screen uses the exact current body background.
- await page.evaluate(()=>document.documentElement.dataset.theme='light');
+ // Wait for the default workspace theme to initialize before changing it.
+ await expect(page.locator('.app')).toBeVisible();
+ await page.getByRole('button',{name:'تنظیمات',exact:true}).first().click();
+ await page.locator('.theme-option').filter({hasText:'روشن'}).first().click();
  await expect.poll(()=>titlebar.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor));
  await expect(titlebar.locator('button').first()).toHaveCSS('color','rgb(104, 120, 144)');
  // Entering the workspace must not split the chrome into sidebar and main colors.

@@ -33,7 +33,7 @@ test('two devices synchronize encrypted independent transactions',async({browser
  await press('دریافت کد بازیابی');await a.locator('dialog .mb-check input').check();await press('فعال‌سازی و قفل برنامه');
  await expect(a.locator('.signin-returning')).toBeVisible();await expect(a.getByRole('button',{name:'ورود با رمز عبور حساب'})).toHaveCount(0);
  await a.locator('.signin-input input').fill('wrong-password');await press('ورود');
- await expect(a.locator('.signin-error')).toBeVisible();
+ await expect(a.locator('.mb-flash.error')).toBeVisible();
  await a.locator('.signin-input input').fill('only-on-device-a');await press('ورود');
  await expect(a.getByText('device A income',{exact:true})).toBeVisible();
  await sync(b);

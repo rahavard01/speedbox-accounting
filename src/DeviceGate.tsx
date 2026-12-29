@@ -1,3 +1,5 @@
+import { Flash } from './Flash';
+import { PasswordField } from './PasswordField';
 import { SigninBrand } from './SigninBrand';
 import React, { useState, useEffect, useRef } from 'react';
 import { LockKeyhole, Eye, EyeOff } from 'lucide-react';
@@ -120,7 +122,7 @@ export function DevicePassword({
             {(!start || credential) && (
               <label>
                 {recover ? 'کد بازیابی برنامه' : start ? credential : 'رمز عبور فعلی'}
-                <input
+                <PasswordField
                   dir="ltr"
                   type={recover ? 'text' : 'password'}
                   autoComplete={recover ? 'off' : 'current-password'}
@@ -134,7 +136,7 @@ export function DevicePassword({
               <>
                 <label>
                   {start ? 'رمز عبور' : 'رمز عبور جدید'}
-                  <input
+                  <PasswordField
                     dir="ltr"
                     type="password"
                     autoComplete="new-password"
@@ -145,7 +147,7 @@ export function DevicePassword({
                 </label>
                 <label>
                   {start ? 'تکرار رمز عبور' : 'تکرار رمز عبور جدید'}
-                  <input
+                  <PasswordField
                     dir="ltr"
                     type="password"
                     autoComplete="new-password"
@@ -159,9 +161,7 @@ export function DevicePassword({
           </>
         )}
         {error && (
-          <p role="alert" className="message bad">
-            {error}
-          </p>
+          <Flash text={error}/>
         )}
         <button
           type="submit"
@@ -170,7 +170,7 @@ export function DevicePassword({
           disabled={busy || (!!code && !saved)}
         >
           {busy
-            ? 'در حال بررسی…'
+            ? 'در حال بررسی …'
             : off
               ? 'غیرفعال کردن'
               : !code
@@ -189,8 +189,7 @@ function Locked({ enter }: { enter: () => void }) {
     [pass, P] = useState(''),
     [error, E] = useState(''),
     [busy, B] = useState(false),
-    [recover, R] = useState(false),
-    [show, S] = useState(false);
+    [recover, R] = useState(false);
   useEffect(() => {
     biometricRecord(DEVICE_LOCK)
       .then((r) => D(!!r))
@@ -232,30 +231,16 @@ function Locked({ enter }: { enter: () => void }) {
           >
             <label className="signin-field">
               رمز عبور برنامه
-              <div className="signin-input">
-                <input
-                  aria-label="رمز عبور برنامه"
-                  type={show ? 'text' : 'password'}
+              <PasswordField variant="signin" aria-label="رمز عبور برنامه"
+                  type="password"
                   dir="ltr"
                   value={pass}
                   autoComplete="current-password"
                   onChange={(e) => P(e.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className="signin-reveal"
-                  aria-label={show ? 'پنهان کردن رمز' : 'نمایش رمز'}
-                  onClick={() => S(!show)}
-                >
-                  {show ? <EyeOff size={19} /> : <Eye size={19} />}
-                </button>
-              </div>
+                  required/>
             </label>
             {error && (
-              <p role="alert" className="signin-error">
-                {error}
-              </p>
+              <Flash text={error}/>
             )}
             <button type="submit" className="primary signin-submit" disabled={busy}>
               ورود

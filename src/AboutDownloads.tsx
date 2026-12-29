@@ -1,4 +1,5 @@
 import { AboutLinks } from './AboutLinks';
+import { Flash } from './Flash';
 import React, { useEffect, useState } from 'react';
 import { Download, Link2, Share2 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
@@ -93,7 +94,7 @@ function DownloadDialog({ os, close }: { os: Platform; close: () => void }) {
   }, [os, retry]);
   useEffect(() => {
     if (!message) return;
-    const timer = setTimeout(() => setMessage(''), 3000);
+    const timer = setTimeout(() => setMessage(''), 5000);
     return () => clearTimeout(timer);
   }, [message]);
   async function copy(fallback = false) {
@@ -174,7 +175,7 @@ function DownloadDialog({ os, close }: { os: Platform; close: () => void }) {
         </>
       ) : error ? (
         <>
-          <p role="alert">دریافت مشخصات فایل ممکن نشد.</p>
+          <Flash text="دریافت مشخصات فایل ممکن نشد."/>
           <button
             onClick={() => {
               setError(false);
@@ -201,7 +202,7 @@ function DownloadDialog({ os, close }: { os: Platform; close: () => void }) {
           </button>
         </>
       ) : (
-        <p role="status">در حال دریافت مشخصات فایل…</p>
+        <p role="status">در حال دریافت مشخصات فایل …</p>
       )}
       <div className="mb-access-actions">
         <button onClick={() => copy()}>
@@ -224,9 +225,7 @@ function DownloadDialog({ os, close }: { os: Platform; close: () => void }) {
         />
       )}
       {message && (
-        <p className="subtle" role="status">
-          {message}
-        </p>
+        <Flash text={message} tone={manual?'info':'success'}/>
       )}
     </AccessDialog>
   );
