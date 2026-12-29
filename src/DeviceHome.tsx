@@ -391,7 +391,7 @@ export function BackupActions({
   M: (v: string) => void;
 }) {
   return mode === 'save' ? (
-    <AccessDialog title="ذخیره فایل پشتیبان" description={connection().automatic?"همه حساب‌های مالی و پیوست‌ها در یک فایل ذخیره می‌شوند. برای بازیابی، رمز فایل را نگه دارید.":"برای بازیابی اطلاعات به رمز فایل نیاز دارید."} close={() => M('')}>
+    <AccessDialog title="ذخیره فایل پشتیبان" description={connection().automatic?"همه حساب‌های مالی و پیوست‌ها در یک فایل ذخیره می‌شوند. برای بازیابی، رمز فایل را به خاطر بسپارید.":"برای بازیابی اطلاعات به رمز فایل نیاز دارید."} close={() => M('')}>
       <FileExport close={() => M('')} />
     </AccessDialog>
   ) : mode === 'load' ? (

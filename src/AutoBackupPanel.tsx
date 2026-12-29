@@ -144,7 +144,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
             '—'
           )}
         </div>
-        <p className="subtle">{connection().automatic?'هر نسخه شامل همه حساب‌های مالی و پیوست‌هاست. نسخه‌های خودکار فقط روی همین دستگاه ذخیره می‌شوند.':'نسخه‌های خودکار فقط روی همین دستگاه ذخیره می‌شوند.'}</p>
+        <p className="subtle">{connection().automatic && 'هر نسخه پشتیبان شامل همه حساب‌های مالی و پیوست‌هاست. '}نسخه‌های پشتیبان خودکار فقط روی همین دستگاه ذخیره می‌شوند.</p>
         <div className="actions">
           <button
             type="button"
@@ -191,7 +191,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
               </div>
             </AccessDialog>}
              {exporting&&prior&&<AccessDialog title="ذخیره فایل پشتیبان" description="برای بازیابی این حساب‌ها به رمز فایل نیاز دارید." close={()=>setExporting(false)}><FileExport archive={prior.created} close={()=>setExporting(false)}/></AccessDialog>}
-            <b>نسخه‌های این دستگاه</b>
+            <b>نسخه‌های پشتیبان این دستگاه</b>
             {!status.rows.length && <p className="subtle">هنوز نسخه‌ای ذخیره نشده است.</p>}
             {status.rows.map((row: any) => (
               <div className="backup-row" key={row.id}>
@@ -230,7 +230,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
           </div>
         )}
         {snapshot && (
-          <AccessDialog title="ذخیره فایل پشتیبان" description="فایل را در جای امنی نگه دارید. برای بازیابی اطلاعات به رمز فایل نیاز دارید." close={() => setSnapshot('')}>
+          <AccessDialog title="ذخیره فایل پشتیبان" description="فایل را در جای امنی نگه دارید. برای بازیابی، رمز فایل را به خاطر بسپارید." close={() => setSnapshot('')}>
             <FileExport snapshot={snapshot} close={() => setSnapshot('')} />
           </AccessDialog>
         )}

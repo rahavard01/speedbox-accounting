@@ -166,7 +166,7 @@ export function PrivacySettings({
       )}
       {picker && !adding && (
         <AccessDialog title={deleting ? 'حذف حساب مالی' : 'حساب‌های من'}
-          description={deleting?(syncInfo.active?'این حساب و اطلاعاتش از همه دستگاه‌های همگام‌شده حذف می‌شود.':syncInfo.paused?'با ادامه همگام‌سازی، این حساب از سایر دستگاه‌ها هم حذف می‌شود.':connection().automatic?'این حساب از دستگاه حذف می‌شود. نسخه‌های کامل قبلی باقی می‌مانند.':'اطلاعات و نسخه‌های پشتیبان این حساب از دستگاه حذف می‌شوند.'):undefined}
+          description={deleting?(syncInfo.active?'این حساب و اطلاعاتش از همه دستگاه‌های همگام‌شده حذف می‌شود.':syncInfo.paused?'با ادامه همگام‌سازی، این حساب از سایر دستگاه‌ها هم حذف می‌شود.':connection().automatic?undefined:'اطلاعات و نسخه‌های پشتیبان این حساب از دستگاه حذف می‌شوند.'):undefined}
           close={() => {if(busy)return;if(deleting)reset();else pick(false)}} busy={busy}>
           {deleting ? <>
             <p>حساب «<bdi>{displayName(deleting)}</bdi>» حذف شود؟</p>

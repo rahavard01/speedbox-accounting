@@ -33,8 +33,8 @@ export function RestoreDialog({source,account,close,id,apply,names}:{source:stri
    <i/><span><b id={'restore-'+k}>{t}</b><small id={'restore-info-'+k}>{d}</small></span>
   </button>)}
  </div>
- {names&&method==='merge'&&notice&&<p className="subtle">{notice}</p>}
- {method==='replace'&&<p className="subtle restore-warning" role="status">{names?'حساب‌هایی که در این نسخه نیستند و تغییرات جدیدتر حذف می‌شوند.':'تغییرات بعد از تهیه این نسخه از دست می‌روند.'} {notice}</p>}
+ {names&&notice&&<p className="subtle">{notice}</p>}
+ {!names&&method==='replace'&&<p className="subtle restore-warning" role="status">تغییرات بعد از تهیه این نسخه از دست می‌روند. {notice}</p>}
  <div className="mb-access-actions"><button className="primary" disabled={busy} onClick={()=>method==='replace'?C(true):void execute()}>{method==='replace'?'ادامه':'ادغام اطلاعات'}</button><button disabled={busy} onClick={close}>انصراف</button></div>
  {error&&<Flash text={error}/>}</AccessDialog>
 }
