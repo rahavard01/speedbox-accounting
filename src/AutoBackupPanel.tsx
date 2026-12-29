@@ -1,5 +1,6 @@
-import {RestoreDialog} from './RestoreDialog';
-import {archivedAccounts,deleteArchive} from './storage.mjs';
+import {reminderKey as deviceReminder} from './backup-prefs.mjs';
+import {RestoreDialog,BackupNames} from './RestoreDialog';
+import {connection,archivedAccounts,deleteArchive} from './storage.mjs';
 import {displayName} from './DeviceHome';
 import { Flash } from './Flash';
 import { AccessDialog } from './AccessDialog';
@@ -15,9 +16,7 @@ import {
 import {
   backupStatus,
   createLocalBackup,
-  readLocalBackup,
   deleteLocalBackup,
-  importBackup,
 } from './storage.mjs';
 import { localTimestampText } from './calendar.mjs';
 import { CloudHistory } from './AccountAccess';
@@ -33,7 +32,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
   const groups=archivedAccounts();
   const [chosen,pick]=useState<number>(),[exporting,setExporting]=useState(false);const prior=groups.find(a=>a.created===chosen)
   const [deletingArchive,askDelete]=useState(false)
-  const reminderKey = 'mb-first-backup-check:' + name + ':remind';
+  const reminderKey = deviceReminder + ':remind';
   const [remind, setRemind] = useState(() => localStorage.getItem(reminderKey) === 'yes');
   const [snapshot, setSnapshot] = useState('');
   const [prefs, setPrefs] = useState(() => backupPreferences(name)),
@@ -137,7 +136,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
         </div>
         <div className="security-setting">
           <b>آخرین پشتیبان</b>
-          {status.rows[0] ? (
+          {status.rows[0] && (status.rows[0].names||!connection().automatic) ? (
             <bdi dir="ltr" className="date-stamp">
               {date(status.rows[0].created)}
             </bdi>
@@ -145,7 +144,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
             '—'
           )}
         </div>
-        <p className="subtle">نسخه‌های خودکار فقط روی همین دستگاه ذخیره می‌شوند.</p>
+        <p className="subtle">{connection().automatic?'هر نسخه شامل همه حساب‌های مالی و پیوست‌هاست. نسخه‌های خودکار فقط روی همین دستگاه ذخیره می‌شوند.':'نسخه‌های خودکار فقط روی همین دستگاه ذخیره می‌شوند.'}</p>
         <div className="actions">
           <button
             type="button"
@@ -201,6 +200,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
                     {date(row.created)}
                   </span>
                 </b>
+                {row.names?<BackupNames names={row.names}/>:<small>نسخه قدیمی حساب «{displayName(name)}»</small>}
                 <small>
                   {(row.size / 1048576).toLocaleString('fa-IR', { maximumFractionDigits: 2 })} مگابایت
                 </small>
@@ -234,7 +234,7 @@ export function AutoBackupPanel({ name, onAuto }: { name: string; onAuto: (enabl
             <FileExport snapshot={snapshot} close={() => setSnapshot('')} />
           </AccessDialog>
         )}
-        {confirm?.action==='restore'&&<RestoreDialog id={confirm.id} source="نسخه محلی" account={displayName(name)} close={()=>setConfirm(null)}/>}
+        {confirm?.action==='restore'&&<RestoreDialog id={confirm.id} source="نسخه محلی" names={status.rows.find((row:any)=>row.id===confirm.id)?.names} account={displayName(name)} close={()=>setConfirm(null)}/>}
         {confirm?.action==='delete' && (
           <AccessDialog title="نسخهٔ پشتیبان" close={() => setConfirm(null)} busy={busy}>
             <p>

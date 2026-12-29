@@ -527,7 +527,7 @@ function LegacyHistory() {
           )}
           {history.map((x) => (
             <div className="mb-row" key={x}>
-              <span>{localTimestampText(Number(x))}</span>
+              <bdi dir="ltr" className="date-stamp">{localTimestampText(Number(x))}</bdi>
               <button onClick={() => select(x)}>بازیابی</button>
             </div>
           ))}
@@ -557,12 +557,13 @@ function LegacyHistory() {
 
 import {RestoreDialog} from './RestoreDialog'
 import {workspaceSync,collectionHistory} from './storage.mjs'
+import {BackupNames} from './RestoreDialog'
 export function CloudHistory({account}:{account:string}) {
   const [mode, choose] = useState(''),
     [busy, B] = useState(false),
-    [history, H] = useState<number[]>([]),
+    [history, H] = useState<{date:number;names?:string[];legacy?:boolean}[]>([]),
     [error, E] = useState('');
-  const [selected, select] = useState(0);
+  const [selected, select] = useState<{date:number;names?:string[];legacy?:boolean}>();
   if (!workspaceSync().active) return connection().cloud?<LegacyHistory/>:null;
   const act = async (fn: () => Promise<void>) => {
     B(true);
@@ -587,18 +588,19 @@ export function CloudHistory({account}:{account:string}) {
             })
           }
         >
-          نسخه‌های ابری این حساب
+          نسخه‌های ابری
         </button>
       )}
       {mode === 'history' && (
         <div className="mb-form">
-          <b>نسخه‌های ابری حساب «{account}»</b>
-          <p className="subtle">با زدن «ذخیره نسخه ابری» از همین حساب پشتیبان می‌گیرید. ۷ نسخه آخر در فضای ابری نگهداری می‌شوند.</p>
+          <b>نسخه‌های ابری</b>
+          <p className="subtle">با انتخاب «ذخیره نسخه ابری» از همه حساب‌های مالی پشتیبان می‌گیرید. ۷ نسخه آخر نگهداری می‌شود.</p>
           {!history.length && <p>هنوز نسخه‌ای ذخیره نشده است.</p>}
-          {selected > 0 && <RestoreDialog id={selected} source="نسخه ابری" account={account} close={()=>select(0)}/>}
+          {selected && <RestoreDialog id={selected.date} names={selected.names} source="نسخه ابری" account={account} close={()=>select(undefined)}/>}
           {history.map((x) => (
-            <div className="mb-row" key={x}>
-              <span>{localTimestampText(Number(x))}</span>
+            <div className="mb-row" key={String(x.date)+!!x.legacy}><div className="backup-meta">
+              <bdi dir="ltr" className="date-stamp">{localTimestampText(x.date)}</bdi>
+              {x.names?<BackupNames names={x.names}/>:<small>نسخه قدیمی حساب «{account}»</small>}</div>
               <button onClick={() => select(x)}>بازیابی</button>
             </div>
           ))}

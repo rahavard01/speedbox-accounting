@@ -328,7 +328,7 @@ test('replace with an earlier encrypted cloud snapshot, then merge the local saf
   }
   const history=async()=>{
     await backups()
-    await press('نسخه‌های ابری این حساب')
+    await press('نسخه‌های ابری')
   }
   await page.goto('https://vault.test/')
   await press('تنظیمات')
@@ -356,8 +356,8 @@ test('replace with an earlier encrypted cloud snapshot, then merge the local saf
   await history()
   await page.locator('.mb-row').getByRole('button',{name:'بازیابی',exact:true}).click()
   const replace=page.getByRole('radio',{name:'جایگزینی'})
-  await expect(replace).toHaveAccessibleDescription(/«MONEYBOX»/)
-  await expect(page.getByRole('radio',{name:'ادغام'})).toHaveAccessibleDescription(/«MONEYBOX»/)
+  await expect(replace).toHaveAccessibleDescription(/حساب‌های/)
+  await expect(page.getByRole('radio',{name:'ادغام'})).toHaveAccessibleDescription(/حساب‌های/)
   await replace.click()
   await press('ادامه')
   await Promise.all([page.waitForEvent('load',{timeout:15000}),press('جایگزینی')])
@@ -369,3 +369,68 @@ test('replace with an earlier encrypted cloud snapshot, then merge the local saf
   await press('داشبورد')
   await expect(payment).toBeVisible()
  }))
+test('full cloud backup restores all ledgers across devices including attachment and pre-restore safety copy',async({browser})=>cloudPair(browser,async(a,b)=>{
+ let p=a
+ const click=async(name:string)=>p.getByRole('button',{name,exact:true}).first().click()
+ const field=(name:string,text:string)=>p.getByLabel(name,{exact:true}).fill(text)
+ const picker=async()=>{await click('تنظیمات');await click('حساب‌های من')}
+ const add=async(name:string)=>{
+  await picker();await click('افزودن حساب');await field('نام حساب',name);await click('ایجاد حساب')
+  await expect(p.locator('.workspace-name')).toContainText(name)
+ }
+ const login=async(create:boolean)=>{
+  await click('تنظیمات')
+  await p.getByRole('switch',{name:'همگام‌سازی بین دستگاه‌ها'}).click()
+  await click(create?'ایجاد حساب کاربری':'ورود به حساب کاربری')
+  await field('نام کاربری','collection-backup');await field('رمز عبور','cloud-test-pass')
+  if(create){
+   await field('تکرار رمز عبور','cloud-test-pass')
+   await click('ادامه');await p.locator('.cloud-code input').check();await click('ایجاد حساب و همگام‌سازی')
+  }else await click('ورود')
+  await expect(p.locator('.sync-last')).toBeVisible()
+ }
+ const history=async()=>{
+  await click('پشتیبان‌گیری و بازیابی')
+  await p.getByText('تنظیمات و نسخه‌های قبلی',{exact:true}).click()
+  await click('نسخه‌های قبلی');await click('نسخه‌های ابری')
+ }
+ const sync=async(count:number)=>{
+  await click('تنظیمات');await click('همگام‌سازی')
+  await expect(p.getByRole('button',{name:'همگام‌سازی',exact:true})).toBeEnabled()
+  await click('حساب‌های من');await expect(p.locator('.profile-choice')).toHaveCount(count)
+  await click('بستن پنجره')
+ }
+ await a.goto('https://vault.test/')
+ await add('خانه');await add('پس‌انداز')
+ await click('ثبت سند');await click('دریافت')
+ await field('مبلغ (تومان)','7000');await field('توضیحات (اختیاری)','receipt')
+ await a.locator('.attachment-editor input[type=file][multiple]').setInputFiles({
+  name:'receipt.png',mimeType:'image/png',buffer:Buffer.from(await a.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1]),'base64')
+ })
+ await expect(a.locator('.attachment-edit-row')).toContainText('receipt.png')
+ await click('ثبت دریافت')
+ await expect(a.getByText('receipt',{exact:true})).toBeVisible()
+ await login(true);await history();await click('ذخیره نسخه ابری')
+ await expect(p.locator('.backup-meta summary')).toContainText('۳')
+ await click('داشبورد');await add('فروشگاه');await sync(4)
+ p=b;await b.goto('https://vault.test/');await login(false)
+ await click('حساب‌های من');await expect(b.locator('.profile-choice')).toHaveCount(4);await click('بستن پنجره')
+ await history()
+ await expect(p.locator('.backup-meta summary')).toContainText('۳')
+ await p.locator('.mb-row').getByRole('button',{name:'بازیابی',exact:true}).click()
+ await p.getByRole('radio',{name:'جایگزینی'}).click();await click('ادامه')
+ await Promise.all([p.waitForEvent('load'),click('جایگزینی')])
+ await sync(3)
+ await click('پشتیبان‌گیری و بازیابی')
+ await p.getByText('تنظیمات و نسخه‌های قبلی',{exact:true}).click()
+ await click('نسخه‌های قبلی')
+ await expect(p.locator('.backup-row summary').first()).toContainText('۴')
+ p=a;await click('داشبورد');await sync(3)
+ await click('حساب‌های من')
+ const savings=a.locator('.profile-choice').filter({hasText:'پس‌انداز'})
+ if(await savings.isDisabled())await click('بستن پنجره')
+ else await savings.click()
+ await click('تراکنش‌ها')
+ await a.getByRole('row').filter({hasText:'receipt'}).getByRole('button',{name:'۱ پیوست'}).click()
+ await expect.poll(()=>a.locator('.attachment-preview').evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0)
+}))

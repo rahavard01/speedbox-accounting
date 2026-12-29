@@ -259,12 +259,166 @@ async function backupRows(name){
  const d=await db(),prefix=backupPrefix(name);return new Promise((resolve,reject)=>{const tx=d.transaction('state'),r=tx.objectStore('state').openCursor(IDBKeyRange.bound(prefix,prefix+'~')),rows=[];r.onsuccess=()=>{const c=r.result;if(!c)return;rows.push({id:String(c.key).slice(prefix.length),created:c.value.created,size:c.value.size});c.continue()};tx.oncomplete=()=>resolve(rows.sort((a,b)=>b.created-a.created||b.id.localeCompare(a.id)));tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})
 }
 function notifyBackup(){window.dispatchEvent(new Event('moneybox-backup'))}
-export async function backupStatus(){if(!session||locking)throw Error('دفتر قفل است');return {rows:await backupRows(session.name),error:backupFailure,running:backupRunning}}
-export async function createLocalBackup(force=true){if(!session||locking||backupRunning)return false;const v=session;backupRunning=true;backupAttempt=Date.now();notifyBackup();try{return await serial(async()=>{if(session!==v||locking)return false;const prefs=backupPreferences(v.name),rows=await backupRows(v.name);if(!force&&(!prefs.enabled||!backupDue(rows[0]?.created,prefs.interval)))return false;const data=await buildBackup(),created=Date.now(),id=created+'-'+crypto.randomUUID(),prefix=backupPrefix(v.name),d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state');const size=new TextEncoder().encode(data).length;store.put({created,size,data},prefix+id);store.put([{id,created,size},...rows.slice(0,prefs.retention-1)],backupIndex(v.name));for(const row of rows.slice(prefs.retention-1))store.delete(prefix+row.id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});backupFailure='';return true})}catch(e){backupFailure=e?.message||'پشتیبان‌گیری انجام نشد';if(force)throw e;return false}finally{backupRunning=false;notifyBackup()}}
-async function autoBackup(){if(!session||locking||backupRunning||document.visibilityState==='hidden'||Date.now()-backupAttempt<60000)return;const prefs=backupPreferences(session.name);if(!prefs.enabled)return;try{const rows=await backupRows(session.name);if(backupDue(rows[0]?.created,prefs.interval))await createLocalBackup(false)}catch(e){backupFailure=e?.message||'پشتیبان‌گیری انجام نشد';notifyBackup()}}
+import {encodeFull,decodeFull,restoredCollection} from './full-backup.mjs'
+const DEVICE_COPIES='moneybox:backups:v2'
+const COPY_KEY='moneybox-backup-key-v2'
+const identity=name=>'moneybox:identity:'+name
+const copyKey=id=>DEVICE_COPIES+':'+id
+const isFull=id=>typeof id==='string'&&/^full-[a-f0-9-]{36}$/.test(id)
+async function deviceCopies(){return await read(DEVICE_COPIES)||[]}
+async function backupKey(items){
+ const wrapped=await read(COPY_KEY)
+ if(!wrapped&&(!items||(await deviceCopies()).length))throw Error('کلید پشتیبان در دسترس نیست.')
+ const raw=wrapped?await deviceMaterial(COPY_KEY,wrapped):crypto.getRandomValues(new Uint8Array(64))
+ try{
+  if(!wrapped)items.push([COPY_KEY,await wrapHere(COPY_KEY,raw)])
+  return await sessionFromMaterial(COPY_KEY,raw)
+ }finally{raw.fill(0)}
+}
+function localSource(collection){
+ return {doc:collection.doc,bytes:async(id,a)=>{
+  const v=collection.entries.get(id).v
+  return unsealAttachment(v,a,(await getAttachment(v,a)).payload)
+ }}
+}
+async function stageBackup(collection,items){
+ const key=await backupKey(items)
+ const data=await encodeFull(localSource(collection),key)
+ const rows=await deviceCopies(),retention=backupPreferences(session.name).retention
+ const id='full-'+crypto.randomUUID()
+ const row={id,created:Date.now(),size:data.size,names:collection.doc.accounts.map(a=>a.label)}
+ items.push([copyKey(id),data],[DEVICE_COPIES,[row,...rows.slice(0,retention-1)]])
+ for(const old of rows.slice(retention-1))items.push([copyKey(old.id),null])
+}
+async function loadFull(id){
+ guard()
+ if(!isFull(id))throw Error('شناسه پشتیبان نامعتبر است.')
+ const file=await read(copyKey(id))
+ if(!file)throw Error('نسخه پشتیبان پیدا نشد.')
+ return decodeFull(file,await backupKey())
+}
+export async function backupStatus(){
+ if(!session||locking)throw Error('دفتر قفل است')
+ const legacy=await backupRows(session.name)
+ const complete=session.device?await deviceCopies():[]
+ return {rows:[...complete,...legacy],error:backupFailure,running:backupRunning}
+}
+export async function createLocalBackup(force=true){
+ if(!session||locking||backupRunning)return false
+ if(!session.device)return singleLocalBackup(force)
+ const v=session
+ backupRunning=true;backupAttempt=Date.now();notifyBackup()
+ try{
+  return await serial(async()=>{
+   if(session!==v||locking)return false
+   const prefs=backupPreferences(v.name)
+   if(!force&&(!prefs.enabled||!backupDue((await deviceCopies())[0]?.created,prefs.interval)))return false
+   const items=[]
+   await stageBackup(await localCollection(link),items)
+   guard()
+   await gateBatch(items,gateGeneration)
+   backupFailure=''
+   return true
+  })
+ }catch(e){
+  backupFailure=e.name==='QuotaExceededError'?'فضای کافی برای ذخیره نسخه کامل وجود ندارد.':e.message||'پشتیبان‌گیری انجام نشد.'
+  if(force)throw Error(backupFailure)
+  return false
+ }finally{backupRunning=false;notifyBackup()}
+}
+export async function deleteLocalBackup(id){
+ if(!isFull(id))return deleteSingleBackup(id)
+ return serial(async()=>{
+  guard()
+  const keep=(await deviceCopies()).filter(row=>row.id!==id)
+  await gateBatch([[copyKey(id),null],[DEVICE_COPIES,keep]],gateGeneration)
+  notifyBackup()
+ })
+}
+export function exportFull(password,snapshot){
+ return serial(async()=>{
+  guard()
+  if(!password||password.length<8)throw Error('رمز فایل باید حداقل ۸ کاراکتر باشد.')
+  const source=snapshot?await loadFull(snapshot):localSource(await localCollection(link))
+  const file=await encodeFull(source,await derive('backup-'+crypto.randomUUID(),password))
+  guard()
+  return file
+ })
+}
+export function inspectFull(file,password){
+ return serial(async()=>{
+  guard()
+  const source=await decodeFull(file,password)
+  guard()
+  return source.doc.accounts.map(a=>a.label)
+ })
+}
+export function restoreFullFile(file,password,method){
+ return serial(async()=>applyFull(await decodeFull(file,password),method))
+}
+async function applyFull(source,method){
+ guard()
+ const before=await localCollection(link)
+ const next=restoredCollection(before.doc,source.doc,method)
+ // Check sync limits before writing anything, including while paused.
+ if(link)await pack(await cloudSession(),next)
+ const items=[],directory=[],targets=new Map()
+ const incoming=new Map(source.doc.accounts.map(a=>[a.id,a]))
+ const resets={...link?.resets}
+ for(const a of next.accounts){
+  const prev=before.entries.get(a.id)
+  if(!incoming.has(a.id)){
+   directory.push({name:prev.v.name,url:''})
+   targets.set(a.id,prev.v)
+   continue
+  }
+  let v=prev?.v
+  if(!v){
+   const name='local-'+crypto.randomUUID(),raw=crypto.getRandomValues(new Uint8Array(64))
+   try{v={...await sessionFromMaterial(name,raw),device:await wrapHere(name,raw),url:''}}
+   finally{raw.fill(0)}
+  }
+  for(const f of attachmentRefs(incoming.get(a.id).book)){
+   const bytes=await source.bytes(a.id,f)
+   try{
+    const key=attachmentKey(v,f.id),existing=await read(key)
+    if(existing)(await unsealAttachment(v,f,existing.payload)).fill(0)
+    else items.push([key,{payload:await sealAttachment(v,f,bytes),uploaded:false}])
+   }finally{bytes.fill(0)}
+  }
+  attachmentRefs(a.book)
+  const payload=await seal(v,a.book)
+  if(payload.ct.length>30000000)throw Error('حجم اطلاعات حساب بیش از حد مجاز است.')
+  items.push(['vault:'+v.name,{name:v.name,url:'',device:v.device,payload}],
+    ['profile-label:'+v.name,a.label],[identity(v.name),a.id])
+  if(method==='replace'){items.push([smsKey(v),null]);resets[a.id]=a.epoch}
+  directory.push({name:v.name,url:''})
+  targets.set(a.id,v)
+ }
+ const removed=[...before.entries].filter(([id])=>!targets.has(id)).map(([,row])=>row.v.name)
+ const active=next.accounts.find(a=>targets.get(a.id).name===session.name)||next.accounts[0]
+ const selected=targets.get(active.id)
+ items.push(['directory',directory],['lastProfile',selected.name])
+ // Keep the previous membership as the sync base, including removed accounts.
+ const state=link&&{...link,resets,members:link.members.map(m=>({...m,name:targets.get(m.id)?.name||m.name}))}
+ if(state)items.push([LINK,state])
+ // Safety copy, retention and all restored accounts commit together or not at all.
+ await stageBackup(before,items)
+ guard()
+ await gateBatch(items,gateGeneration,removed)
+ session=selected;current=active.book
+ removed.forEach(clearProfilePreferences)
+ for(const a of next.accounts)profileLabels.set(targets.get(a.id).name,a.label)
+ if(state)publishLink(state)
+ backupFailure=''
+ changed();notifyBackup();queueCollection()
+}
+
+async function singleLocalBackup(force=true){if(!session||locking||backupRunning)return false;const v=session;backupRunning=true;backupAttempt=Date.now();notifyBackup();try{return await serial(async()=>{if(session!==v||locking)return false;const prefs=backupPreferences(v.name),rows=await backupRows(v.name);if(!force&&(!prefs.enabled||!backupDue(rows[0]?.created,prefs.interval)))return false;const data=await buildBackup(),created=Date.now(),id=created+'-'+crypto.randomUUID(),prefix=backupPrefix(v.name),d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state');const size=new TextEncoder().encode(data).length;store.put({created,size,data},prefix+id);store.put([{id,created,size},...rows.slice(0,prefs.retention-1)],backupIndex(v.name));for(const row of rows.slice(prefs.retention-1))store.delete(prefix+row.id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});backupFailure='';return true})}catch(e){backupFailure=e?.message||'پشتیبان‌گیری انجام نشد';if(force)throw e;return false}finally{backupRunning=false;notifyBackup()}}
+async function autoBackup(){if(!session||locking||backupRunning||document.visibilityState==='hidden'||Date.now()-backupAttempt<60000)return;const prefs=backupPreferences(session.name);if(!prefs.enabled)return;try{const rows=session.device?await deviceCopies():await backupRows(session.name);if(backupDue(rows[0]?.created,prefs.interval))await createLocalBackup(false)}catch(e){backupFailure=e?.message||'پشتیبان‌گیری انجام نشد';notifyBackup()}}
 function backupVisible(){if(document.visibilityState==='visible')void autoBackup()}
 export async function readLocalBackup(id){return serial(async()=>{if(!session||locking||typeof id!=='string'||!/^\d+-[a-f0-9-]{36}$/.test(id))throw Error('نسخه پشتیبان نامعتبر است');const row=await read(backupPrefix(session.name)+id);if(!row)throw Error('نسخه پشتیبان پیدا نشد');if(!session.credentials)return row.data;const file=JSON.parse(row.data);if(file.name!==session.name)throw Error('نسخه پشتیبان نامعتبر است');return JSON.stringify({...file,credentials:session.credentials})})}
-export async function deleteLocalBackup(id){return serial(async()=>{if(!session||locking||typeof id!=='string'||!/^\d+-[a-f0-9-]{36}$/.test(id))throw Error('نسخه پشتیبان نامعتبر است');const name=session.name,rows=await backupRows(name),d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state');store.delete(backupPrefix(name)+id);store.put(rows.filter(row=>row.id!==id),backupIndex(name));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});notifyBackup()})}
+async function deleteSingleBackup(id){return serial(async()=>{if(!session||locking||typeof id!=='string'||!/^\d+-[a-f0-9-]{36}$/.test(id))throw Error('نسخه پشتیبان نامعتبر است');const name=session.name,rows=await backupRows(name),d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state');store.delete(backupPrefix(name)+id);store.put(rows.filter(row=>row.id!==id),backupIndex(name));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});notifyBackup()})}
 
 export async function importBackup(file,method='merge'){return serial(async()=>{if(!session)throw Error('دفتر قفل است');if(file.format!=='sba-encrypted-v1'||file.name!==session.name)throw Error('نسخه پشتیبان متعلق به این دفتر نیست');const book=await unseal(session,file.payload);const refs=attachmentRefs(book);for(const a of refs){const payload=file.files?.[a.id];if(payload)await unsealAttachment(session,a,payload);else{const local=await read(attachmentKey(session,a.id));if(!local)throw Error('نسخه پشتیبان فاقد پیوست است');await unsealAttachment(session,a,local.payload)}}for(const a of refs){const payload=file.files?.[a.id],key=attachmentKey(session,a.id);if(payload&&!await read(key))await putFile(key,{payload,uploaded:false})}return restoreBook(book,method)})}
 export function lock(){const name=session?.name;clearDeviceActivity(name);locking=true;clearInterval(backupTimer);document.removeEventListener('visibilitychange',backupVisible);clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;window.removeEventListener('online',online);document.removeEventListener('visibilitychange',visible);return serial(async()=>{clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined;session=undefined;current=undefined;link=undefined;archives=[];try{if(name)await deleteFile(resumeKey(name))}finally{await releaseLock?.();releaseLock=undefined;locking=false}})}
@@ -437,7 +591,7 @@ export async function profileDetails(name) {
  return {cloud:!!(row?.url||row?.pausedUrl),paused:!!row?.pausedUrl};
 }
 function deleteProfileData(store,name){
- for(const key of ['vault:'+name,'profile-label:'+name,'biometry:'+name,accessKey(name),resumeKey(name),gateSlot(name),backupIndex(name),smsKey({name})])store.delete(key)
+ for(const key of [identity(name),'vault:'+name,'profile-label:'+name,'biometry:'+name,accessKey(name),resumeKey(name),gateSlot(name),backupIndex(name),smsKey({name})])store.delete(key)
  for(const prefix of [attachmentKey({name},''),backupPrefix(name)]){
   store.delete(IDBKeyRange.bound(prefix,prefix+'~'))
  }
@@ -825,14 +979,17 @@ export async function enterDevice(secret){
  }finally{bytes.fill(0)}
 }
 export function leaveDevice(){gateKey=undefined;gateGeneration=undefined}
-async function gateBatch(items,expected){
+async function gateBatch(items,expected,removed=[]){
  const database=await db();
  await new Promise((resolve,reject)=>{
   const tx=database.transaction('state','readwrite'),store=tx.objectStore('state');
   const check=store.get(DEVICE_LOCK);
   check.onsuccess=()=>{
    if(check.result?.generation!==expected){tx.abort();return}
-   for(const [id,data] of items)data==null?store.delete(id):store.put(data,id)
+   try{
+    for(const name of removed)deleteProfileData(store,name)
+    for(const [id,data] of items)data==null?store.delete(id):store.put(data,id)
+   }catch{tx.abort()}
   };
   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('تنظیمات قفل تغییر کرده است.'));
  })
@@ -897,6 +1054,12 @@ export function configureDevice({secret,password,code,accountPassword,recover=fa
    const items=[[DEVICE_LOCK,next],['biometry:'+DEVICE_LOCK,null]];
    let activeDevice;
    if(!previous||!next){
+    const copyDevice=await read(COPY_KEY)
+    if(copyDevice){
+     const raw=await deviceMaterial(COPY_KEY,copyDevice)
+     try{items.push([COPY_KEY,next?await gateWrap(COPY_KEY,raw,key):await wrapDeviceMaterial(COPY_KEY,raw)])}
+     finally{raw.fill(0)}
+    }
     const profiles=(await profile()).list
     const saved=await read(OLD)||[]
     const state=await read(LINK)
@@ -1031,7 +1194,7 @@ async function localCollection(state){
  const rows=await profile(),entries=new Map(),accounts=[]
  for(const {name} of rows.list){
   const row=await localEntry(name),base=state?.members.find(m=>m.name===name)
-  const id=base?.id||name.slice(6)
+  const id=base?.id||await read(identity(name))||name.slice(6)
   entries.set(id,row)
   accounts.push({id,epoch:state?.resets?.[id]||base?.epoch||id,label:row.label,book:row.book})
  }
@@ -1060,6 +1223,7 @@ async function stageCollection(doc,entries,cloud,state,extra=[]){
   }
   if(!prev||prev.label!==a.label)items.push(['profile-label:'+name,a.label])
   items.push([smsKey(v),null])
+  items.push([identity(name),a.id])
   members.push({name,id:a.id,label:a.label,epoch:a.epoch})
   directory.push({name,url:''})
   if(!selected||name===session.name)selected={v,book:a.book}
@@ -1155,7 +1319,9 @@ export function connectWorkspace({name,password,url,create,code,verification}){
 }
 async function forgetLink(removed=false){
  guard()
- await gateBatch([[LINK,null],[REMOVED,removed||null]],gateGeneration)
+ const live=new Set((await profile()).list.map(p=>p.name))
+ const identities=link.members.filter(m=>live.has(m.name)).map(m=>[identity(m.name),m.id])
+ await gateBatch([...identities,[LINK,null],[REMOVED,removed||null]],gateGeneration)
  clearInterval(timer);clearTimeout(flushTimer);flushTimer=undefined
  window.removeEventListener('online',online);document.removeEventListener('visibilitychange',visible)
  remoteRemoved=removed;publishLink(null);emit('local')
@@ -1248,20 +1414,41 @@ function activeMember(){
  return a
 }
 const historyPath=m=>'history/'+m.id.replaceAll('-','')
+async function cloudCopy(v,id){
+ if(!/^\d{13}$/.test(String(id)))throw Error('شناسه نسخه نامعتبر است.')
+ const r=await remoteStorage(v,'history/'+id)
+ const doc=await unpack(v,r.payload)
+ return {doc,bytes:async(_,f)=>unsealAttachment(v,f,(await attachmentRequest(v,'GET',f.id)).payload)}
+}
 export function collectionHistory(save=false){
  return serial(async()=>{
   if(!link||link.paused)throw Error('ابتدا همگام‌سازی را روشن کنید.')
-  const name=session.name
-  if(save||!link.members.some(m=>m.name===name))await refreshCollection()
-  if(name!==session.name)throw Error('حساب مالی تغییر کرد.')
-  const v=await cloudSession(),member=activeMember(),path=historyPath(member)
+  if(save)await refreshCollection()
+  const v=await cloudSession()
   if(save){
-   const remote=await request(v,'GET'),doc=await unpack(v,remote.payload)
-   const a=doc.accounts.find(a=>a.id===member.id)
-   if(!a||a.epoch!==member.epoch||!equalBooks(current,a.book))throw Error('حساب تغییر کرده است. دوباره تلاش کنید.')
-   await remoteStorage(v,path,'POST',remote.revision,await pack(v,{format:doc.format,accounts:[a]}))
+   const remote=await request(v,'GET')
+   const doc=await unpack(v,remote.payload)
+   const local=await localCollection(link)
+   if(local.doc.accounts.length!==doc.accounts.length||local.doc.accounts.some(a=>
+    !doc.accounts.some(b=>a.id===b.id&&a.label===b.label&&a.epoch===b.epoch&&equalBooks(a.book,b.book))))throw Error('حساب‌ها تغییر کرده‌اند. دوباره همگام کنید.')
+   await remoteStorage(v,'history','POST',remote.revision)
   }
-  return (await remoteStorage(v,path)).dates.map(Number)
+  // Read encrypted titles in pairs to bound network and memory use.
+  const dates=(await remoteStorage(v,'history')).dates
+  const rows=[]
+  for(let i=0;i<dates.length;i+=2){
+   const pair=await Promise.all(dates.slice(i,i+2).map(async date=>{
+    const {doc}=await cloudCopy(v,date)
+    return {date:Number(date),names:doc.accounts.map(a=>a.label)}
+   }))
+   rows.push(...pair)
+  }
+  const member=link.members.find(m=>m.name===session.name)
+  if(member){
+   for(const date of (await remoteStorage(v,historyPath(member))).dates)
+    rows.push({date:Number(date),legacy:true})
+  }
+  return rows
  })
 }
 async function restoreBook(book,method,rows=[]){
@@ -1292,6 +1479,11 @@ async function restoreBook(book,method,rows=[]){
 export async function restoreSnapshot(source,id,method){
  const v=session
  if(!v||locking)throw Error('برنامه قفل است.')
+ if(source==='local'&&isFull(id))return serial(async()=>applyFull(await loadFull(id),method))
+ if(source==='collection')return serial(async()=>{
+  if(!link||link.paused||v!==session)throw Error('همگام‌سازی فعال نیست.')
+  return applyFull(await cloudCopy(await cloudSession(),id),method)
+ })
  // Read before the safety copy can evict the oldest snapshot.
  const file=source==='local'?JSON.parse(await readLocalBackup(id)):null
  if(session!==v||!await createLocalBackup(true))throw Error('پشتیبان‌گیری در جریان است. دوباره تلاش کنید.')

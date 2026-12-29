@@ -833,3 +833,13 @@ button.icon.sync-action{width:30px;height:30px;min-height:30px;border:0}
 
 .app .reminder-row.reminder-row-completed{flex-wrap:nowrap;align-items:center}
 .app .reminder-row-completed .reminder-dismiss{display:inline-flex;flex:0 0 44px;width:44px;height:44px;min-height:44px;align-items:center;justify-content:center;padding:0;margin:0;margin-inline-start:auto;border-radius:8px}
+
+.app .backup-meta{display:grid;gap:6px;min-width:0}
+.app .backup-names,dialog .backup-names{grid-column:1/-1;text-align:right;font-size:13px;font-weight:500;min-width:0}
+.app .backup-names summary,dialog .backup-names summary{cursor:pointer;color:var(--accent);padding-block:5px}
+.app .backup-names ul,dialog .backup-names ul{margin:4px 0;padding-inline-start:20px;max-height:128px;overflow:auto;overflow-wrap:anywhere;line-height:2;color:var(--text)}
+
+@media(min-width:721px){
+ .app #backup-area .backup-row>.backup-names{grid-column:1;grid-row:3}
+ .app #backup-area .backup-row>.actions{align-self:center;grid-row:1/span 2}
+}
