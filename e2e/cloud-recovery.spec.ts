@@ -10,8 +10,6 @@ async function cloudPair(browser: Browser, run: (a: Page, b: Page) => Promise<vo
   db.exec(readFileSync(new URL('../worker/migrations/0001_vault.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('../worker/migrations/0002_reminder_push.sql', import.meta.url), 'utf8'));
   const env = {
-    TURNSTILE_SITE_KEY: 'test-site-key',
-    TURNSTILE_SECRET_KEY: 'test-secret',
     REGISTRATION_LIMIT: { limit: async () => ({ success: true }) },
     DB: {
       batch: async (items:any[]) => Promise.all(items.map(item=>item.run())),
@@ -30,11 +28,6 @@ async function cloudPair(browser: Browser, run: (a: Page, b: Page) => Promise<vo
     },
     ASSETS: { fetch: async () => new Response('static') },
   };
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input: any, init: any) =>
-    String(input) === 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
-      ? new Response(JSON.stringify({ success: true, hostname: 'vault.test', action: 'register' }))
-      : originalFetch(input, init);
   const ca = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1100, height: 800 } }),
     cb = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1100, height: 800 } });
   try {
@@ -50,13 +43,7 @@ async function cloudPair(browser: Browser, run: (a: Page, b: Page) => Promise<vo
         }
         const q = route.request(),
           method = q.method();
-        if (target.pathname === '/api/v1/registration/check') {
-          await route.fulfill({
-            contentType: 'text/html',
-            body: '<script>setTimeout(()=>parent.postMessage({type:"moneybox-registration",state:"success",token:"test-token"},"https://vault.test"),200)</script>',
-          });
-          return;
-        }
+        if (target.pathname.endsWith('/register')) expect(await q.headerValue('X-Turnstile-Token')).toBeNull();
         const request = new Request(q.url(), {
           method,
           headers: await q.allHeaders(),
@@ -73,7 +60,6 @@ async function cloudPair(browser: Browser, run: (a: Page, b: Page) => Promise<vo
       b = await cb.newPage();
     await run(a, b);
   } finally {
-    globalThis.fetch = originalFetch;
     await ca.close();
     await cb.close();
     db.close();
@@ -94,8 +80,7 @@ test('cloud recovery preserves ledger and attachment across devices and revokes 
     await a.getByLabel('رمز عبور', { exact: true }).fill(old);
     await a.getByLabel('تکرار رمز عبور', { exact: true }).fill(old);
     await a.getByRole('button', { name: 'ساخت حساب', exact: true }).click();
-    expect(await a.locator('.cloud-code').evaluate(el=>el.nextElementSibling?.classList.contains('registration-check'))).toBe(true);
-    expect(await a.locator('.registration-check').evaluate(el=>el.nextElementSibling?.matches('button'))).toBe(true);
+    expect(await a.locator('.cloud-code').evaluate(el=>el.nextElementSibling?.matches('button'))).toBe(true);
     await a.locator('.cloud-code input').check();
     await a.getByRole('button', { name: 'تأیید و ساخت حساب' }).click();
     await expect(a.getByRole('heading', { name: 'داشبورد', exact: true })).toBeVisible();
@@ -194,17 +179,16 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await press(a, 'ادامه');
     const code = await a.getByTestId('cloud-recovery-code').innerText();
     await expect(a.getByRole('button', { name: 'ایجاد حساب و همگام‌سازی' })).toBeDisabled();
-    expect(await a.locator('.cloud-code').evaluate(el=>el.nextElementSibling?.classList.contains('registration-check'))).toBe(true);
-    expect(await a.locator('.registration-check').evaluate(el=>el.nextElementSibling?.matches('button'))).toBe(true);
+    expect(await a.locator('.cloud-code').evaluate(el=>el.nextElementSibling?.matches('button'))).toBe(true);
     await a.locator('.cloud-code input').check();
     let rejected=false;
     await a.route('**/api/v1/vault/*/register',async route=>{
       if(rejected)return route.fallback();
       rejected=true;
-      await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'registration verification',reason:'upstream-network'})});
+      await route.fulfill({status:429,contentType:'application/json',body:JSON.stringify({error:'rate limit'})});
     });
     await press(a, 'ایجاد حساب و همگام‌سازی');
-    await expect(a.getByRole('alert')).toContainText('بررسی امنیتی موقتاً در دسترس نیست');
+    await expect(a.getByRole('alert')).toContainText('درخواست‌های زیادی ارسال شد');
     await expect(a.getByTestId('cloud-recovery-code')).toHaveText(code);
     await expect(a.locator('.cloud-code input')).toBeChecked();
     await expect(a.getByRole('button', { name: 'ایجاد حساب و همگام‌سازی' })).toBeEnabled();

@@ -20,7 +20,7 @@ test('legacy migration caches root only and removes navigation redirect history'
  await h.life('activate');assert.equal(h.flags.claim,true);
  const shell=new Response('<html>cached redirected response</html>',{headers:{'content-type':'text/html','content-encoding':'gzip','content-length':'12'}});Object.defineProperty(shell,'redirected',{value:true});Object.defineProperty(shell,'clone',{value:()=>shell});h.maps.get(name).set('/',shell);
  const r=await h.request('/index.html');assert.equal(r.redirected,false);assert.equal(r.url,'');assert.equal(r.headers.has('content-encoding'),false);assert.equal(r.headers.has('content-length'),false);assert.equal(await r.text(),'<html>cached redirected response</html>');
- assert.equal(h.request('/api/v1/registration/check'),undefined);assert.equal(h.request('/other.html'),undefined);
+ assert.equal(h.request('/api/v1/vault/example/credentials'),undefined);assert.equal(h.request('/other.html'),undefined);
  assert.equal(await (await h.request('/assets/old.js','cors')).text(),'old');
 });
 test('failed install preserves old cache; subsequent healthy releases do not force activation',async()=>{

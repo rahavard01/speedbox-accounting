@@ -38,7 +38,7 @@ async function hold(){if(!navigator.locks)throw Error('این مرورگر از 
  released.catch(reject)})}
 async function cleanDrafts(v,book){const prefix='attachment:'+v.name+':',keep=new Set(attachmentRefs(book).map(a=>prefix+a.id)),d=await db();await new Promise((resolve,reject)=>{const tx=d.transaction('state','readwrite'),store=tx.objectStore('state'),r=store.openCursor(IDBKeyRange.bound(prefix,prefix+'~'));r.onsuccess=()=>{const c=r.result;if(!c)return;if(!keep.has(c.key)&&!c.value.uploaded)c.delete();c.continue()};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
 async function persist(book){const payload=await seal(session,book);await write({name:session.name,url:session.url,payload,...(session.device?{device:session.device}:{}),...(session.pausedUrl?{pausedUrl:session.pausedUrl}:{}),...(session.credentials?{credentials:session.credentials}:{})});current=book}
-async function openVault(getSession,url,verification,mode='login'){if(session||opening||locking)throw Error('دفتر در حال باز یا بسته شدن است');opening=true;let held=false;try{await hold();held=true;if((await read(DEVICE_LOCK))?.generation!==gateGeneration)throw Error('ابتدا قفل برنامه را باز کنید.');const v=await getSession();const old=await read('vault');const local=(await read('vault:'+v.name))||(old?.name===v.name?old:null);v.url=endpoint(url);
+async function openVault(getSession,url,mode='login'){if(session||opening||locking)throw Error('دفتر در حال باز یا بسته شدن است');opening=true;let held=false;try{await hold();held=true;if((await read(DEVICE_LOCK))?.generation!==gateGeneration)throw Error('ابتدا قفل برنامه را باز کنید.');const v=await getSession();const old=await read('vault');const local=(await read('vault:'+v.name))||(old?.name===v.name?old:null);v.url=endpoint(url);
  if(local?.url||local?.pausedUrl){
   const policy=await read(accessKey(v.name));
   if(matchesAccount(policy,local)&&policy.generation===(v.credentials?.generation||null))v.noAppLock=!!policy.device;
@@ -46,7 +46,7 @@ async function openVault(getSession,url,verification,mode='login'){if(session||o
  }
  if(local?.pausedUrl){if(v.url)throw Error('همگام‌سازی این دفتر متوقف است');v.pausedUrl=local.pausedUrl}
  if(local?.device&&!v.device)throw Error('از گزینه باز کردن دفتر محلی استفاده کنید');
- if(mode==='register'&&local)throw Error('این نام کاربری روی دستگاه وجود دارد؛ از بخش ورود استفاده کنید');if(mode==='login'&&!local&&!v.url)throw Error('حساب محلی پیدا نشد؛ برای ساخت حساب جدید اقدام کنید');if(local&&(local.name!==v.name||(local.url&&local.url!==v.url)))throw Error('نام دفتر و آدرس ابری باید با تنظیم اولیه یکسان باشند');let book=local?await unseal(v,local.payload):null;if(!book){const legacy=await read('book');if(legacy&&!(await read('directory'))?.length&&!old)book=validateBook(legacy);else book=emptyBook();}if(v.url&&(!local||!local.url)){try{const r=await request(v,'GET');if(mode==='register')throw Error('این حساب از قبل وجود دارد؛ وارد شوید');book=mergeBooks(book,await unseal(v,r.payload))}catch(e){if(e.status!==404||!verification||mode!=='register')throw e;await request(v,'POST',{payload:await seal(v,book),record:v.credentials},verification)}}book=validateBook(seedDefaultAccounts(book));session=v;await loadCollection();lastAttempt=0;lastSuccess=0;pendingSince=0;await persist(book);await cleanDrafts(v,book);backupAttempt=0;backupFailure='';backupTimer=setInterval(()=>void autoBackup(),60000);document.addEventListener('visibilitychange',backupVisible);void autoBackup();if(link&&!link.paused){armCollection();void sync()}emit(v.url?'pending':'local');if(v.url){timer=setInterval(()=>autoSync(),300000);window.addEventListener('online',online);document.addEventListener('visibilitychange',visible);void sync()}return current}catch(e){session=undefined;current=undefined;if(held){await releaseLock?.();releaseLock=undefined}throw e}finally{opening=false}}
+ if(mode==='register'&&local)throw Error('این نام کاربری روی دستگاه وجود دارد؛ از بخش ورود استفاده کنید');if(mode==='login'&&!local&&!v.url)throw Error('حساب محلی پیدا نشد؛ برای ساخت حساب جدید اقدام کنید');if(local&&(local.name!==v.name||(local.url&&local.url!==v.url)))throw Error('نام دفتر و آدرس ابری باید با تنظیم اولیه یکسان باشند');let book=local?await unseal(v,local.payload):null;if(!book){const legacy=await read('book');if(legacy&&!(await read('directory'))?.length&&!old)book=validateBook(legacy);else book=emptyBook();}if(v.url&&(!local||!local.url)){try{const r=await request(v,'GET');if(mode==='register')throw Error('این حساب از قبل وجود دارد؛ وارد شوید');book=mergeBooks(book,await unseal(v,r.payload))}catch(e){if(e.status!==404||mode!=='register')throw e;await request(v,'POST',{payload:await seal(v,book),record:v.credentials})}}book=validateBook(seedDefaultAccounts(book));session=v;await loadCollection();lastAttempt=0;lastSuccess=0;pendingSince=0;await persist(book);await cleanDrafts(v,book);backupAttempt=0;backupFailure='';backupTimer=setInterval(()=>void autoBackup(),60000);document.addEventListener('visibilitychange',backupVisible);void autoBackup();if(link&&!link.paused){armCollection();void sync()}emit(v.url?'pending':'local');if(v.url){timer=setInterval(()=>autoSync(),300000);window.addEventListener('online',online);document.addEventListener('visibilitychange',visible);void sync()}return current}catch(e){session=undefined;current=undefined;if(held){await releaseLock?.();releaseLock=undefined}throw e}finally{opening=false}}
 async function localVault(name){const old=await read('vault');return (await read('vault:'+name))||(old?.name===name?old:null)}
 async function descriptor(name,url){if(!url||navigator.onLine===false)return null;try{return await credentialRequest(name,url)}catch(e){if(e.status===404||e.status>=500||!e.status)return null;throw e}}
 async function resolveLogin(name,password,url,mode,code){
@@ -79,7 +79,7 @@ export async function refreshDeviceSession(){return serial(async()=>{
  markDeviceActivity(v.name);
  }catch(e){await revokeDeviceSession(v.name).catch(()=>{});throw e}
 })}
-export async function unlock({name,password,url,verification,mode='login',code}){const book=await openVault(()=>resolveLogin(name,password,url,mode,code),url,verification,mode);await cacheGateAccount(session,password).catch(()=>{});await refreshDeviceSession().catch(()=>{try{clearDeviceActivity(session?.name)}catch{}});return book}
+export async function unlock({name,password,url,mode='login',code}){const book=await openVault(()=>resolveLogin(name,password,url,mode,code),url,mode);await cacheGateAccount(session,password).catch(()=>{});await refreshDeviceSession().catch(()=>{try{clearDeviceActivity(session?.name)}catch{}});return book}
 export async function resumeDeviceSession(name,url){
  name=canonicalName(name);url=endpoint(url);const row=await read(resumeKey(name));if(!row)return false;
  if(!resumeAllowed(name)){await revokeDeviceSession(name);return false}
@@ -90,7 +90,7 @@ export async function resumeDeviceSession(name,url){
   const v={name,id:row.id,url,key:row.key,legacyKey:row.legacyKey,token,credentials:local.credentials};
   if(url&&navigator.onLine!==false){try{const remote=await credentialRequest(name,url);if((remote.credentials?.generation||null)!==row.generation)throw Error('رمز دفتر تغییر کرده است');await request(v,'GET')}catch(e){if(e.status||!(e instanceof TypeError||e.name==='TimeoutError'||e.name==='AbortError'))throw e}}
   if(!resumeAllowed(name))throw Error('مهلت نشست پایان یافته است');return v;
- },url,'','login');markDeviceActivity(name);return true}catch(e){if(e.message!=='دفتر در پنجره دیگری باز است')await revokeDeviceSession(name).catch(()=>{});return false}
+ },url,'login');markDeviceActivity(name);return true}catch(e){if(e.message!=='دفتر در پنجره دیگری باز است')await revokeDeviceSession(name).catch(()=>{});return false}
 }
 export async function recoveryStatus(){if(!session||locking)throw Error('دفتر قفل است');return {enabled:!!session.credentials,cloud:!!session.url}}
 async function commitCredentialRotation(v,local,oldMaterial,newPassword,newCode){
@@ -658,7 +658,7 @@ export function stageCloudLogin({name,password,url}){
   if(session!==active||locking)throw Error('برنامه قفل است');
   await write({name,url,payload,...(target.credentials?{credentials:target.credentials}:{})},[],false);
   return {name,url,openRestored:async()=>{
-   const value=await openVault(()=>Promise.resolve(target),url,'','login');
+   const value=await openVault(()=>Promise.resolve(target),url,'login');
    await cacheGateAccount(session,password).catch(()=>{});
    await refreshDeviceSession().catch(()=>{});
    return value
@@ -680,7 +680,7 @@ export async function openPersonal(name){
    material=await deviceMaterial(name,device)
   }
   try{return {...await sessionFromMaterial(name,material),device}}finally{material.fill(0)}
- },'','',create?'register':'login')
+ },'',create?'register':'login')
 }
 export async function firstRun(){
  const p=await profile();
@@ -777,7 +777,7 @@ export async function mergePortable(file,password,code=false,method='merge'){
 }
 // Keep the source profile intact. The destination is activated only after staging
 // a verified, encrypted copy of the merged ledger and all local attachments.
-export async function connectBook({name,password,url,verification,create,merge,chooseMerge,code}){
+export async function connectBook({name,password,url,create,merge,chooseMerge,code}){
  name=canonicalName(name);url=endpoint(url);
  if(!url||navigator.onLine===false)throw Error('اتصال به اینترنت لازم است');
  if(!session||session.url||session.pausedUrl||locking)throw Error('ابتدا دفتر محلی را باز کنید');
@@ -798,7 +798,7 @@ export async function connectBook({name,password,url,verification,create,merge,c
   target.url=url;
   let book=emptyBook();
   if(create){
-   if(!verification||!merge)throw Error('تأیید ساخت حساب لازم است');
+   if(!merge)throw Error('تأیید ساخت حساب لازم است');
   }else{
    book=await unseal(target,(await request(target,'GET')).payload);
    if(existing)book=mergeBooks(book,await unseal(target,existing.payload))
@@ -812,7 +812,7 @@ export async function connectBook({name,password,url,verification,create,merge,c
   const payload=await seal(target,book);
   if(payload.ct.length>690000)throw Error('حجم دفتر بیش از ظرفیت همگام‌سازی است');
   if(locking||session!==source)throw Error('دفتر قفل است');
-  if(create)await request(target,'POST',{payload:await seal(target,emptyBook()),record:target.credentials},verification);
+  if(create)await request(target,'POST',{payload:await seal(target,emptyBook()),record:target.credentials});
   await write({name,url,payload,...(target.credentials?{credentials:target.credentials}:{})},rows);
   // No background sync until the selected account has been opened successfully.
   return name
@@ -968,7 +968,7 @@ export async function openWithAppLock(name,url,password,automatic=false){
    v.noAppLock=automatic;
    return v
   }finally{bytes.fill(0)}
- },url,'','login');
+ },url,'login');
  if(!automatic&&gateKey){
   const local=await localVault(name),bytes=await accessMaterial(local,password);
   try{await putFile(gateSlot(name),await gateAccount(local,bytes,gateKey))}finally{bytes.fill(0)}
@@ -1057,7 +1057,7 @@ export async function openKnownAccount(name,url){
     }
     return await credentialSession(name,bytes,local.credentials)
    }finally{bytes.fill(0)}
-  },url,'','login');
+  },url,'login');
   return true
  }catch{return false}
 }
@@ -1165,7 +1165,7 @@ export async function restoreSeparate(file,secret,byCode,newPassword){
    if(active!==session||locking)throw Error('برنامه قفل است.');
    await write(target,rows);
    const restored=await credentialSession(name,bytes,credentials);
-   return {name,url:'',openRestored:()=>openVault(async()=>restored,'','','login')}
+   return {name,url:'',openRestored:()=>openVault(async()=>restored,'','login')}
   }finally{bytes.fill(0)}
  })
 }
@@ -1297,7 +1297,7 @@ async function credentialsFor(name,url,secret,kind='password'){
 function archiveRows(rows){
  return [...rows.values()].map(({v,label})=>({name:v.name,label}))
 }
-export function connectWorkspace({name,password,url,create,code,verification}){
+export function connectWorkspace({name,password,url,create,code}){
  return serial(async()=>{
   guard()
   if(link)throw Error('ابتدا از حساب کاربری فعلی خارج شوید.')
@@ -1309,13 +1309,13 @@ export function connectWorkspace({name,password,url,create,code,verification}){
    const v={...await sessionFromMaterial(name,raw),url}
    const state={name,url,device:await wrapHere(LINK+name,raw),paused:false,members:[]}
    if(create){
-    if(!verification||password.length<8)throw Error('رمز عبور و تأیید امنیتی را بررسی کنید.')
+    if(password.length<8)throw Error('رمز عبور باید حداقل ۸ نویسه داشته باشد.')
     const record=await makeCredentials(name,password,code,raw)
     const {entries,doc}=await localCollection()
     const payload=await pack(v,doc)
     const commit=await stageCollection(doc,entries,v,state)
     guard()
-    try{await request(v,'POST',{record,payload},verification)}
+    try{await request(v,'POST',{record,payload})}
     catch(e){if(e.status===409)throw Error('این نام کاربری قبلاً ثبت شده است.');throw e}
     // Remember the authenticated registration before sending any large files.
     const pending={...state,pendingFiles:true,members:doc.accounts.map(({id,epoch,label})=>({id,epoch,label,name:entries.get(id).v.name}))}

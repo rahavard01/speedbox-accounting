@@ -26,7 +26,7 @@ Double-entry, accounts/people, receipt/expense/transfer, journal, period financi
 ### Workspace design
 Grouped navigation, a searchable mobile drawer, bottom quick navigation, ledger-first summary and compact financial controls shared by every platform.
 
-Existing accounts sign in with username and password. New cloud accounts require verified Turnstile; local accounts do not. Existing usernames and passwords remain unchanged.
+Existing accounts sign in with username and password. The Worker rate-limits cloud registration attempts by IP. Local accounts work offline. Existing usernames and passwords remain unchanged.
 
 ### Daily finance
 Receive, pay or transfer using grouped accounts. Cash transactions may link a contact without creating a balance. Credit transactions post directly to a dedicated signed personal account without changing bank balances. Later settlements do not duplicate revenue or expense. New daily entries store Persian-calendar dates and local time plus offset; old records retain their original date and unknown time. Historic contact tags alone do not create personal debts. Existing invoice/stock and scheduled reminders remain separate. Update all clients before entering new transactions; take an encrypted backup first. Advanced check/loan accounting and recurring transaction shortcuts are not complete. Automatic synchronization polls every five minutes and batches local changes for approximately one minute while the app is running.

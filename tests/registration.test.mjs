@@ -1,33 +1,57 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {verifyRegistration,registrationPage} from '../worker/registration.mjs';
-const env={TURNSTILE_SITE_KEY:'test-site-key',TURNSTILE_SECRET_KEY:'private-secret',REGISTRATION_LIMIT:{limit:async()=>({success:true})}};
-const req=(token='good')=>new Request('https://cloud.example/api/v1/vault/a',{method:'POST',headers:{'X-Turnstile-Token':token}});
-const response=(v)=>async()=>new Response(JSON.stringify(v));
-test('registration requires configured keys, rate limit and verified action and host',async()=>{assert.equal(await verifyRegistration(req(),{}),503);assert.equal(await verifyRegistration(req(''),env),403);assert.equal(await verifyRegistration(req(),{...env,REGISTRATION_LIMIT:{limit:async()=>({success:false})}}),429);assert.equal(await verifyRegistration(req(),env,response({success:false})),403);assert.equal(await verifyRegistration(req(),env,response({success:true,hostname:'wrong.example',action:'register'})),403);assert.equal(await verifyRegistration(req(),env,response({success:true,hostname:'cloud.example',action:'other'})),403);assert.equal(await verifyRegistration(req(),env,response({success:true,hostname:'cloud.example',action:'register'})),200)});
-test('hosted check restricts parents and never returns secret',async()=>{assert.equal(registrationPage(new Request('https://cloud.example/api/v1/registration/check?parent=https://evil.example'),env).status,403);const r=registrationPage(new Request('https://cloud.example/api/v1/registration/check?parent=https://localhost'),env);assert.equal(r.status,200);const h=await r.text();assert.match(h,/test-site-key/);assert.doesNotMatch(h,/private-secret/);assert.match(r.headers.get('Content-Security-Policy'),/frame-ancestors https:\/\/localhost/)});
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../worker/index.mjs';
+import {readFileSync} from 'node:fs';
 
-test('challenge uses requested theme and safe background',async()=>{const r=registrationPage(new Request('https://cloud.example/api/v1/registration/check?parent=https://localhost&theme=dark&bg=%23111318'),env);const h=await r.text();assert.match(h,/background:#111318;color-scheme:dark/);assert.match(h,/theme:"dark"/);const s=await registrationPage(new Request('https://cloud.example/api/v1/registration/check?parent=https://localhost&theme=light&bg=%3Cscript%3E&size=compact'),env).text();assert.match(s,/background:#f6f6f5;color-scheme:light/);assert.match(s,/size:"compact"/);assert.doesNotMatch(s,/<script><script>/);});
-
-test('Siteverify uses explicit JSON, retries transient failures with the same idempotency key',async()=>{
- const calls=[];
- const status=await verifyRegistration(req(),env,async(url,init)=>{
-  assert.equal(url,'https://challenges.cloudflare.com/turnstile/v0/siteverify');
-  assert.equal(init.headers['Content-Type'],'application/json');
-  assert.equal(init.redirect,'manual');
-  const body=JSON.parse(init.body);assert.equal(body.response,'good');assert.equal(body.secret,env.TURNSTILE_SECRET_KEY);assert.match(body.idempotency_key,/^[a-f0-9-]{36}$/);
-  calls.push(body);if(calls.length===1)throw new TypeError('network');return Response.json({success:true,hostname:'cloud.example',action:'register'});
- });
- assert.equal(status,200);assert.deepEqual(calls[0],calls[1]);
+const base='https://vault.test/api/v1/vault/'+'a'.repeat(64);
+const auth='Bearer '+'b'.repeat(64);
+function fixture(limit){
+  let writes=0;
+  const env={
+    REGISTRATION_LIMIT:limit&&{limit},
+    DB:{prepare:()=>({bind:()=>({first:async()=>null,run:async()=>{writes++;return {meta:{changes:1}}}})})}
+  };
+  const send=(path='/register',ip='192.0.2.1',headers={},method='POST')=>worker.fetch(new Request(base+path,{
+    method,headers:{Authorization:auth,Origin:'https://vault.test','CF-Connecting-IP':ip,...headers},
+    body:method==='POST'?'{}':undefined
+  }),env);
+  return {send,writes:()=>writes};
+}
+test('both creation routes share the IP budget, while reading an account does not consume it',async()=>{
+  const counts=new Map();
+  const {send,writes}=fixture(async({key})=>{
+    counts.set(key,(counts.get(key)||0)+1);
+    return {success:counts.get(key)<=5};
+  });
+  for(let i=0;i<5;i++){
+    const result=await send(i%2?'':'/register');
+    assert.equal(result.status,400);
+    assert.equal((await result.json()).error,'payload');
+  }
+  assert.equal((await send('')).status,429);
+  assert.equal((await send('/register')).status,429);
+  assert.equal((await send('/register','192.0.2.2')).status,400);
+  assert.equal((await send('',undefined,{},'GET')).status,404);
+  assert.equal(counts.get('192.0.2.1'),7);
+  assert.equal(counts.get('192.0.2.2'),1);
+  assert.equal(writes(),0);
 });
-test('Siteverify distinguishes invalid token from invalid configuration and stays fail closed',async()=>{
- let reason;
- const check=(body,status)=>verifyRegistration(req(),env,async()=>Response.json(body,{status}),r=>reason=r);
- assert.equal(await check({success:false,'error-codes':['invalid-input-response']},400),403);
- assert.equal(await check({success:false,'error-codes':['invalid-input-secret']},400),503);
- assert.equal(reason,'configuration');
- assert.equal(await check({success:false,'error-codes':['internal-error']},200),503);
- assert.equal(reason,'upstream-unavailable');
- assert.equal(await check({success:true,hostname:'cloud.example',action:'register'},500),503);
- assert.equal(await check({success:true,hostname:'cloud.example',action:'register'},302),503);
- assert.equal(await check({success:false,'error-codes':['bad-request']},400),503);
- assert.equal(reason,'upstream-response');
+test('unavailable, invalid and failed rate limiting fail closed',async()=>{
+  for(const limit of [undefined,async()=>({}),async()=>{throw Error('unavailable')}]){
+    const {send,writes}=fixture(limit);
+    for(const path of ['', '/register'])assert.equal((await send(path)).status,503);
+    assert.equal(writes(),0);
+  }
+});
+test('registration checks origin and authorization before handling data',async()=>{
+  const {send}=fixture();
+  assert.equal((await send('/register',undefined,{Origin:'https://other.test'})).status,403);
+  assert.equal((await send('/register',undefined,{Authorization:''})).status,401);
+  assert.equal((await worker.fetch(new Request('https://vault.test/api/v1/registration/check'),{})).status,404);
+});
+test('production and example configurations both limit registrations',()=>{
+  for(const file of ['wrangler.jsonc','wrangler.example.jsonc']){
+    const config=JSON.parse(readFileSync(new URL('../'+file,import.meta.url),'utf8'));
+    assert.deepEqual(config.ratelimits.find(b=>b.name==='REGISTRATION_LIMIT').simple,{limit:5,period:60});
+  }
 });

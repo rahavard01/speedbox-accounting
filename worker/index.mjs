@@ -1,6 +1,5 @@
 import {downloadRoute} from './downloads.mjs';
 import {ledgerHistory} from './ledger-history.mjs';
-import {registrationPage,verifyRegistration} from './registration.mjs';
 import {windowsUpdate} from './windows-update.mjs';
 import {pushKeyRoute,pushDeviceRoute,dispatchReminderPush} from './reminder-push.mjs';
 const allowedOrigins=new Set(['https://tauri.localhost','http://tauri.localhost','tauri://localhost','https://localhost','http://localhost','capacitor://localhost','http://127.0.0.1:5173','http://127.0.0.1:4173']);
@@ -41,7 +40,7 @@ async function credentialRoute(req,env,id,json){
 }
 
 export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPush(env))},async fetch(req,env){const u=new URL(req.url);const origin=req.headers.get('Origin');const cors=origin&&(origin===u.origin||allowedOrigins.has(origin))?origin:null;
- const headers={'Cache-Control':'no-store','Content-Type':'application/json','Vary':'Origin','X-Content-Type-Options':'nosniff',...(cors?{'Access-Control-Allow-Origin':cors,'Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Turnstile-Token'}:{})};
+ const headers={'Cache-Control':'no-store','Content-Type':'application/json','Vary':'Origin','X-Content-Type-Options':'nosniff',...(cors?{'Access-Control-Allow-Origin':cors,'Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type'}:{})};
  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
  if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  if(u.pathname.startsWith('/api/v1/windows-update/'))return windowsUpdate(req,env);
@@ -64,7 +63,6 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPu
  }
  const push=/^\/api\/v1\/vault\/([a-f0-9]{64})\/reminder-push\/([a-f0-9]{32})$/.exec(u.pathname);
  if(push){if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==u.origin)return json({error:'origin'},403);try{return await pushDeviceRoute(req,env,push[1],push[2],json)}catch{return json({error:'push unavailable'},503)}}
- if(u.pathname==='/api/v1/registration/check'&&req.method==='GET')return registrationPage(req,env);
  const credentialMatch=/^\/api\/v1\/vault\/([a-f0-9]{64})\/credentials$/.exec(u.pathname);
  if(credentialMatch){if(req.method==='OPTIONS')return new Response(null,{status:204,headers});try{return await credentialRoute(req,env,credentialMatch[1],json)}catch{return json({error:'storage unavailable'},503)}}
  // A separate create route prevents an older worker silently dropping the recovery record.
@@ -92,7 +90,14 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPu
  }
  if(req.method==='GET')return row?json({revision:row.revision,payload:dataPayload(JSON.parse(row.payload))}):json({error:'vault missing'},404);
  if(req.method==='POST'&&row)return json({error:'exists'},409);
- if(req.method==='POST'){let reason;const status=await verifyRegistration(req,env,undefined,value=>{reason=value});if(status!==200)return json({error:'registration verification',...(reason?{reason}:{})},status)}
+ if(req.method==='POST'){
+   try{
+     const ip=req.headers.get('CF-Connecting-IP')||'unknown';
+     const limit=await env.REGISTRATION_LIMIT.limit({key:ip});
+     if(limit?.success===false)return json({error:'rate limit'},429);
+     if(limit?.success!==true)return json({error:'registration unavailable'},503);
+   }catch{return json({error:'registration unavailable'},503)}
+ }
  if(req.method==='PUT'&&!row)return json({error:'not found'},404);
  const length=Number(req.headers.get('Content-Length')||0);if(length>700000)return json({error:'too large'},413);
  const reader=req.body?.getReader();if(!reader)return json({error:'body'},400);let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>700000){await reader.cancel();return json({error:'too large'},413)}chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}let data;try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{return json({error:'json'},400)}if(!validPayload(data?.payload))return json({error:'payload'},400);

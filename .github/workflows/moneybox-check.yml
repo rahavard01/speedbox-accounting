@@ -29,8 +29,7 @@ jobs:
           if (!success || !Array.isArray(result?.bindings)) throw Error('Worker metadata unavailable');
           const find = (name, type) => result.bindings.find(b => b.name === name && b.type === type);
           if (find('DB','d1')?.id !== '0ccdf474-d3d9-4392-82a1-32c850792844') throw Error('Check moneybox D1 binding DB');
-          if (!find('TURNSTILE_SECRET_KEY', 'secret_text')) throw Error('Missing TURNSTILE_SECRET_KEY');
-          console.log('Worker settings readable, expected D1 and Turnstile bindings present.');
+          console.log('Worker settings readable, expected D1 binding present.');
           if (!find('MONEYBOX_PUSH_PRIVATE_JWK','secret_text')) console.log('::notice::iPhone Web Push key still needs initial setup.');
           JS
   build:

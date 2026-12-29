@@ -21,7 +21,6 @@ import {
   historySave,
   historyRestore,
 } from './storage.mjs';
-import { RegistrationCheck } from './RegistrationCheck';
 import { AccessDialog } from './AccessDialog';
 import { PasswordRecoveryForm } from './PasswordRecoveryForm';
 import { biometricAvailable, biometricTitle, enroll, forgetBiometric } from './device-access';
@@ -106,10 +105,8 @@ export function CloudPanel({
     [name, N] = useState(''),
     [pass, P] = useState(''),
     [repeat, R] = useState(''),
-    [verification, V] = useState(''),
     [error, E] = useState(''),
-    [busy, B] = useState(false),
-    [retry, K] = useState(0);
+    [busy, B] = useState(false);
   const [code, setCode] = useState(''),
     [saved, setSaved] = useState(false);
   const [status, Z] = useState(syncStatus);
@@ -130,7 +127,6 @@ export function CloudPanel({
     N('');
     P('');
     R('');
-    V('');
   };
   const create = mode === 'create';
   const act = async (fn: () => Promise<any>) => {
@@ -141,10 +137,6 @@ export function CloudPanel({
       await fn();
     } catch (e: any) {
       E(syncErrorText(e));
-      if (create) {
-        K((x) => x + 1);
-        V('');
-      }
     } finally {
       B(false);
     }
@@ -163,13 +155,12 @@ export function CloudPanel({
         setCode(generateCloudCode());
         return;
       }
-      if (create && (!saved || !verification)) return;
+      if (create && !saved) return;
       const target = await connectBook({
         code,
         name,
         password: pass,
         url,
-        verification,
         create,
         merge: create,
         chooseMerge: () =>
@@ -315,10 +306,9 @@ export function CloudPanel({
                 )}
               </div>
               {code && <CloudCode code={code} saved={saved} onSaved={setSaved} />}
-              {create && <RegistrationCheck key={retry} url={url} onToken={V} />}
               <button
                 className="primary"
-                disabled={busy || (create && (!verification || (!!code && !saved)))}
+                disabled={busy || (create && !!code && !saved)}
               >
                 {busy ? 'در حال بررسی …' : create ? (code ? 'ایجاد حساب و همگام‌سازی' : 'ادامه') : 'ورود'}
               </button>

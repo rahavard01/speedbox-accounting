@@ -3,14 +3,13 @@ import {RefreshCw,Cloud,LogIn} from 'lucide-react';
 import {AccessDialog} from './AccessDialog';
 import {PasswordField} from './PasswordField';
 import {CloudCode} from './CloudCode';
-import {RegistrationCheck} from './RegistrationCheck';
 import {workspaceSync,connectWorkspace,workspaceAction,updateWorkspaceSecret,acknowledgeRemoval} from './storage.mjs'
 import {recoveryCode} from './credentials.mjs'
 import {localTimestampText} from './calendar.mjs'
 import {Flash} from './Flash'
 export function WorkspaceSync({url}:{url:string}){
- const [info,I]=useState(workspaceSync),[mode,M]=useState(''),[user,U]=useState(''),[pass,P]=useState(''),[repeat,R]=useState(''),[token,T]=useState(''),[saved,S]=useState(false),[code,C]=useState(''),[error,E]=useState(''),[confirmText,CT]=useState('');
- const [busy,B]=useState(false),[attempt,A]=useState(0);
+ const [info,I]=useState(workspaceSync),[mode,M]=useState(''),[user,U]=useState(''),[pass,P]=useState(''),[repeat,R]=useState(''),[saved,S]=useState(false),[code,C]=useState(''),[error,E]=useState(''),[confirmText,CT]=useState('');
+ const [busy,B]=useState(false);
  React.useEffect(()=>{
   const update=()=>{const state=workspaceSync();I(state);if(state.removed)M('removed')}
   update();window.addEventListener('mb-collection',update)
@@ -20,17 +19,17 @@ export function WorkspaceSync({url}:{url:string}){
   if(busy)return
   B(true);E('')
   try{await fn();choose(workspaceSync().removed?'removed':dest);if(mode==='recover')U(user)}
-  catch(e:any){E(e.message);if(mode==='create'){T('');A(x=>x+1)}}
+  catch(e:any){E(e.message)}
   finally{B(false)}
  }
- const choose=(x:string)=>{M(x);E('');P('');R('');T('');S(false);C('');CT('');if(x==='login'||x==='create')U('')};
+ const choose=(x:string)=>{M(x);E('');P('');R('');S(false);C('');CT('');if(x==='login'||x==='create')U('')};
  const close=()=>{if(busy)return;if(mode==='removed')void acknowledgeRemoval();choose(['create','login','recover'].includes(mode)?'choice': ['delete','change','replace','disconnect'].includes(mode)?'manage':'')};
  const create=mode==='create';
  const submit=()=>{
   if(!user.trim()||pass.length<(create?8:4))return
   if(create&&repeat!==pass){E('رمز عبور و تکرار آن یکسان نیستند.');return}
   if(create&&!code){C(recoveryCode());return}
-  if(!create||saved&&token)void run(()=>connectWorkspace({name:user,password:pass,url,create,code,verification:token}))
+  if(!create||saved)void run(()=>connectWorkspace({name:user,password:pass,url,create,code}))
  }
  const rotate=()=>{
   if(!code){C(recoveryCode());return}
@@ -64,8 +63,7 @@ export function WorkspaceSync({url}:{url:string}){
     {create&&<label>تکرار رمز عبور<PasswordField value={repeat} onChange={e=>R(e.target.value)} name="confirm-password" autoComplete="new-password" required/></label>}
     </div>
     {code&&<CloudCode code={code} saved={saved} onSaved={S}/>}
-    {create&&<RegistrationCheck key={attempt} url={url} onToken={T}/>}
-    <button className="primary" disabled={busy||!user.trim()||pass.length<(create?8:4)||(create&&(!token||!!code&&!saved))}>{create?(code?'ایجاد حساب و همگام‌سازی':'ادامه'):'ورود'}</button>
+    <button className="primary" disabled={busy||!user.trim()||pass.length<(create?8:4)||(create&&!!code&&!saved)}>{create?(code?'ایجاد حساب و همگام‌سازی':'ادامه'):'ورود'}</button>
     <button type="button" disabled={busy} onClick={()=>{if(code){C('');S(false)}else close()}}>بازگشت</button>
     {!create&&<button type="button" className="text-action" disabled={busy} onClick={()=>choose('recover')}>رمز عبور را فراموش کرده‌ام</button>}
    </form>}

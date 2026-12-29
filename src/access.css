@@ -231,10 +231,6 @@
   font-size: 13px;
   color: var(--muted);
 }
-.mb-form .registration-check {
-  max-width: 100%;
-  overflow: hidden;
-}
 #backup-area {
   scroll-margin: 20px;
 }
@@ -242,9 +238,6 @@
   .mb-access-actions {
     max-width: 450px;
     margin-inline-start: auto;
-  }
-  .mb-form .registration-check {
-    justify-self: center;
   }
 }
 @media (max-width: 540px) {
@@ -603,10 +596,6 @@ dialog.access-modal {
   background: color-mix(in srgb, var(--negative) 9%, transparent);
   border-color: color-mix(in srgb, var(--negative) 36%, transparent);
 }
-.access-modal .access-content .registration-check {
-  width: 100%;
-  margin: 0;
-}
 .app .access-body .lock-now {
   display: flex;
   justify-content: flex-end;
@@ -794,11 +783,6 @@ dialog.access-modal {
   margin: 0;
   font-size: 13px;
   line-height: 1.9;
-}
-/* Keep the Turnstile frame mounted so expiration and retry still work. */
-.signin-screen .registration-check.verified,
-.access-modal .access-content .registration-check.verified {
-  display: none;
 }
 .signin-content .device-locked {
   margin-bottom: 18px;
@@ -1057,9 +1041,6 @@ input::-ms-reveal, input::-ms-clear { display:none !important; }
  .app .dashboard-section-switch::before {inset:-10px -1px}
  .app .dashboard-section-switch>span {width:20px;height:20px;flex-basis:20px}
 }
-.registration-check, .registration-check iframe {background:transparent!important}
-.registration-check iframe {height:70px!important;overflow:hidden}
-.registration-check.compact iframe {height:145px!important}
 .app .workspace-sync-row { cursor:default; }
 .app .workspace-sync-row > .dashboard-section-switch {margin-inline-start:auto;margin-inline-end:0}
 .workspace-sync-body{padding-top:0!important}
