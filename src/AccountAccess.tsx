@@ -314,8 +314,8 @@ export function CloudPanel({
                   </>
                 )}
               </div>
-              {create && <RegistrationCheck key={retry} url={url} onToken={V} />}
               {code && <CloudCode code={code} saved={saved} onSaved={setSaved} />}
+              {create && <RegistrationCheck key={retry} url={url} onToken={V} />}
               <button
                 className="primary"
                 disabled={busy || (create && (!verification || (!!code && !saved)))}

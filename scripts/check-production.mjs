@@ -28,7 +28,14 @@ const challenge=await (await get('/api/v1/registration/check?parent='+encodeURIC
 assert(challenge.includes('challenges.cloudflare.com/turnstile/') && challenge.includes('0x4AAAAAAHFI8agBvregNuzf'));
 const empty=await fetch(origin+'/api/v1/vault/'+randomBytes(32).toString('hex')+'/credentials',{redirect:'error',signal:AbortSignal.timeout(15000)});
 assert(empty.status===404 && (await empty.json()).error==='not found');
-console.log('Turnstile widget and D1 ledger lookup verified.');
+// Exercise Siteverify with a deliberately invalid token; the empty payload can never create an account.
+const testId=randomBytes(32).toString('hex');
+const rejected=await fetch(origin+'/api/v1/vault/'+testId+'/register',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Origin:origin,Authorization:'Bearer '+randomBytes(32).toString('hex'),'Content-Type':'application/json','X-Turnstile-Token':'invalid-production-smoke-test'},body:'{}'});
+const failure=await rejected.json();
+assert(rejected.status===403&&failure.error==='registration verification','Turnstile Siteverify expected HTTP 403, received '+rejected.status+(failure.reason?' ('+failure.reason+')':''));
+const absent=await fetch(origin+'/api/v1/vault/'+testId+'/credentials',{redirect:'error',signal:AbortSignal.timeout(15000)});
+assert(absent.status===404,'Invalid registration must not create a ledger');
+console.log('Turnstile widget, server-side token rejection and D1 ledger lookup verified.');
 // Register a disposable local device with no alarms; never attempt push delivery.
 const id=randomBytes(16).toString('hex'),auth=randomBytes(32).toString('hex');
 const publicKey=generateKeyPairSync('ec',{namedCurve:'prime256v1'}).publicKey.export({format:'jwk'});

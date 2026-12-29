@@ -1,7 +1,7 @@
 name: Check and deploy MONEYBOX on Cloudflare
 on:
   push:
-    branches: [setup/moneybox-cloudflare, main]
+    branches: [main]
 permissions:
   contents: read
 jobs:

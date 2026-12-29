@@ -91,6 +91,8 @@ test('cloud recovery preserves ledger and attachment across devices and revokes 
     await a.getByLabel('رمز عبور', { exact: true }).fill(old);
     await a.getByLabel('تکرار رمز عبور', { exact: true }).fill(old);
     await a.getByRole('button', { name: 'ساخت حساب', exact: true }).click();
+    expect(await a.locator('.cloud-code').evaluate(el=>el.nextElementSibling?.classList.contains('registration-check'))).toBe(true);
+    expect(await a.locator('.registration-check').evaluate(el=>el.nextElementSibling?.matches('button'))).toBe(true);
     await a.locator('.cloud-code input').check();
     await a.getByRole('button', { name: 'تأیید و ساخت حساب' }).click();
     await expect(a.getByRole('heading', { name: 'داشبورد', exact: true })).toBeVisible();
@@ -189,7 +191,20 @@ test('settings signup leaves the app unlocked and its original recovery code wor
     await press(a, 'ادامه');
     const code = await a.getByTestId('cloud-recovery-code').innerText();
     await expect(a.getByRole('button', { name: 'ایجاد حساب و همگام‌سازی' })).toBeDisabled();
+    expect(await a.locator('.cloud-code').evaluate(el=>el.nextElementSibling?.classList.contains('registration-check'))).toBe(true);
+    expect(await a.locator('.registration-check').evaluate(el=>el.nextElementSibling?.matches('button'))).toBe(true);
     await a.locator('.cloud-code input').check();
+    let rejected=false;
+    await a.route('**/api/v1/vault/*/register',async route=>{
+      if(rejected)return route.fallback();
+      rejected=true;
+      await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'registration verification',reason:'upstream-network'})});
+    });
+    await press(a, 'ایجاد حساب و همگام‌سازی');
+    await expect(a.getByRole('alert')).toContainText('بررسی امنیتی موقتاً در دسترس نیست');
+    await expect(a.getByTestId('cloud-recovery-code')).toHaveText(code);
+    await expect(a.locator('.cloud-code input')).toBeChecked();
+    await expect(a.getByRole('button', { name: 'ایجاد حساب و همگام‌سازی' })).toBeEnabled();
     await press(a, 'ایجاد حساب و همگام‌سازی');
     await expect(a.locator('.sidebar-bottom .sync-dot')).toHaveClass(/synced/);
     await expect(a.locator('.sync-last')).toBeVisible();

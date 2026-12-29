@@ -90,7 +90,7 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(dispatchReminderPu
  }
  if(req.method==='GET')return row?json({revision:row.revision,payload:dataPayload(JSON.parse(row.payload))}):json({error:'not found'},404);
  if(req.method==='POST'&&row)return json({error:'exists'},409);
- if(req.method==='POST'){const status=await verifyRegistration(req,env);if(status!==200)return json({error:'registration verification'},status)}
+ if(req.method==='POST'){let reason;const status=await verifyRegistration(req,env,undefined,value=>{reason=value});if(status!==200)return json({error:'registration verification',...(reason?{reason}:{})},status)}
  if(req.method==='PUT'&&!row)return json({error:'not found'},404);
  const length=Number(req.headers.get('Content-Length')||0);if(length>700000)return json({error:'too large'},413);
  const reader=req.body?.getReader();if(!reader)return json({error:'body'},400);let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>700000){await reader.cancel();return json({error:'too large'},413)}chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}let data;try{data=JSON.parse(new TextDecoder().decode(bytes))}catch{return json({error:'json'},400)}if(!validPayload(data?.payload))return json({error:'payload'},400);
